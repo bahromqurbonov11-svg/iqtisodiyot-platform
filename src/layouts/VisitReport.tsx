@@ -9,14 +9,15 @@ import { supabase } from '@/services/supabase';
  */
 export type SiteTotals = { visits: number; seconds: number };
 const Totals = createContext<SiteTotals | undefined>(undefined);
+let documentVisit = '';
 
 export function SiteStatsProvider({ children }: { children: ReactNode }) {
   const [totals, setTotals] = useState<SiteTotals>();
 
   useEffect(() => {
-    const key = 'econ-visit-id';
-    const visit = sessionStorage.getItem(key) ?? crypto.randomUUID();
-    sessionStorage.setItem(key, visit);
+    // A new page load is a new visit. In-app navigation shares this ID.
+    documentVisit ||= crypto.randomUUID();
+    let visit = documentVisit;
     let last = performance.now();
     let active = true;
     let wasVisible = !document.hidden;
@@ -28,16 +29,28 @@ export function SiteStatsProvider({ children }: { children: ReactNode }) {
       wasVisible = !document.hidden;
       if (!seconds && document.hidden) return;
       void supabase.rpc('econ_visit_report', { visit, elapsed: seconds }).then(({ data }) => {
-        if (active && data) setTotals(data);
+        if (active && data) setTotals(previous => previous ? {
+          visits: Math.max(previous.visits, data.visits),
+          seconds: Math.max(previous.seconds, data.seconds),
+        } : data);
       });
+    }
+    function restore(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      visit = documentVisit = crypto.randomUUID();
+      last = performance.now();
+      wasVisible = !document.hidden;
+      report();
     }
     report();
     const timer = window.setInterval(report, 15_000);
     document.addEventListener('visibilitychange', report);
+    window.addEventListener('pageshow', restore);
     return () => {
       active = false;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', report);
+      window.removeEventListener('pageshow', restore);
     };
   }, []);
 
