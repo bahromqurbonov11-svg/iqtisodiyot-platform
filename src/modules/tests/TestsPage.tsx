@@ -49,6 +49,7 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
   const [topic, setTopic] = useState(draft?.topic ?? initialTopic?.toString() ?? '');
   const [index, setIndex] = useState(draft?.index ?? 0);
   const [picked, setPicked] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<{ choice: number; correct: number }>();
   const pickTimer = useRef<number | undefined>(undefined);
   const resolving = useRef(false);
   const serverDeadline = useRef<number | undefined>(undefined);
@@ -62,7 +63,10 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
   const broad = !topic || topic.startsWith('-');
   const topicLocked = !broad && !access.allows(Number(topic));
   const available = counts[topic || 'all'];
-  const selectedCount = count === 'all' ? available : Number(count);
+  const countOptions = (broad ? [10, 15, 20, 30, 50, 100, 200] : [10, 20, 30, 45])
+    .filter(size => available === undefined || size <= available);
+  const effectiveCount = countOptions.includes(Number(count)) ? count : 'all';
+  const selectedCount = effectiveCount === 'all' ? available : Number(effectiveCount);
   const totalSeconds = (selectedCount ?? 0) * 90;
 
   useEffect(() => {
@@ -137,6 +141,7 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     setAttempt(undefined);
     setBusy(false);
     setPicked(null);
+    setFeedback(undefined);
     setRestart(true);
     resolving.current = false;
   }, at => {
@@ -204,20 +209,26 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     let nextDeadline = Date.now() + 90_000;
     let nextIndex = index + 1;
     if (attempt.deadline) {
-      const { data, error } = await supabase.rpc('econ_record_timed_answer', {
+      const { data, error } = await supabase.rpc('econ_record_timed_answer_with_feedback', {
         attempt_id: attempt.id, question_index: index, choice,
       });
       if (version !== generation.current) return;
       if (error || !Array.isArray(data?.answers)) {
+        setPicked(null);
         setMessage('Javobni saqlab bo‘lmadi. Qayta urining.');
         resolving.current = false;
-        if (navigator.onLine) setDeadline(0);
         return;
       }
       setMessage('');
       nextAnswers = data.answers;
       nextIndex = nextAnswers.length;
       nextDeadline = syncDeadline(data);
+      if (Number.isInteger(data.correctIndex) && nextIndex === index + 1) {
+        setFeedback({ choice: nextAnswers[index], correct: data.correctIndex });
+        await new Promise<void>(resolve => window.setTimeout(resolve, 2000));
+        if (version !== generation.current) return;
+        setFeedback(undefined);
+      }
     }
     setAnswers(nextAnswers);
     setIndex(nextIndex);
@@ -232,7 +243,7 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     setBusy(true);
     setMessage(notice);
     const { data, error } = await supabase.rpc('econ_start_selected_test', {
-      question_limit: broad ? (count === 'all' ? null : Number(count)) : 20,
+      question_limit: effectiveCount === 'all' ? null : Number(effectiveCount),
       wanted_topic: topic ? Number(topic) : null,
     });
     setBusy(false);
@@ -311,18 +322,18 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
                 </option>)}
                 </optgroup>
               </select>
-              {broad && (
+              {!topicLocked && (
                 <>
                   <label htmlFor="question-count">Savollar soni</label>
-                  <select className="search-control" id="question-count" value={count} onChange={event => setCount(event.target.value)}>
-                    {[10, 15, 20, 30, 50, 100, 200].filter(size => available === undefined || size <= available).map(size => <option key={size}>{size}</option>)}
-                    <option value="all">Barcha savollar{available !== undefined ? ` (${available} ta)` : ""}</option>
+                  <select className="search-control" id="question-count" value={effectiveCount} onChange={event => setCount(event.target.value)}>
+                    {countOptions.map(size => <option key={size} value={size}>{size} ta</option>)}
+                    {(broad || available !== 45) && <option value="all">Barcha savollar{available !== undefined ? ` (${available} ta)` : ""}</option>}
                   </select>
                   <p className="small muted">Jami vaqt: {Math.floor(totalSeconds / 60)} daqiqa {totalSeconds % 60 ? ` ${totalSeconds % 60} soniya` : ""}</p>
                 </>
               )}
               <ul className="test-pills" aria-label="Test shartlari">
-                <li><ListChecks size={16} aria-hidden /> {broad ? (selectedCount !== undefined ? selectedCount + ' ta savol' : 'Savollar soni tanlanadi') : 'Mavzu bo‘yicha 20 tagacha savol'}</li>
+                <li><ListChecks size={16} aria-hidden /> {selectedCount !== undefined ? selectedCount + ' ta savol' : 'Barcha mavjud savollar'}</li>
                 <li><Clock size={16} aria-hidden /> Har bir savolga 90 soniya</li>
                 <li><TimerOff size={16} aria-hidden /> Vaqt tugasa — javob xato hisoblanadi</li>
                 <li>Sahifa 3 soniya yoki ko‘proq yashirin qolsa, test yakunlanmagan urinish sifatida bekor qilinadi.</li>
@@ -341,9 +352,19 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
                   <h2>{attempt.questions[index].question}</h2>
                   <div className="stack">
                   {attempt.questions[index].options.map((option, choice) => (
-                    <button type="button" className={'test-option' + (picked === choice ? ' is-picked' : picked !== null ? ' is-dim' : '')} key={index + '-' + choice} disabled={picked !== null && picked !== choice} aria-pressed={picked === choice} onClick={() => choose(choice)}><b aria-hidden>{String.fromCharCode(65 + choice)}</b><span>{option}</span></button>
+                    <button type="button" className={'test-option' + (feedback
+                      ? choice === feedback.correct ? ' is-correct' : choice === feedback.choice ? ' is-incorrect' : ''
+                      : picked === choice ? ' is-picked' : picked !== null ? ' is-dim' : '')}
+                      key={index + '-' + choice} disabled={Boolean(feedback) || (picked !== null && picked !== choice)}
+                      aria-pressed={(feedback?.choice ?? picked) === choice} onClick={() => choose(choice)}>
+                      <b aria-hidden>{String.fromCharCode(65 + choice)}</b><span>{option}</span>
+                    </button>
                   ))}
                   </div>
+                  {feedback && <p role="status" className="test-answer-feedback">
+                    {feedback.choice === feedback.correct ? 'To‘g‘ri javob!' :
+                      `${feedback.choice === 4 ? 'Vaqt tugadi.' : 'Xato javob.'} To‘g‘ri javob: ${attempt.questions[index].options[feedback.correct]}`}
+                  </p>}
                 </TestCopyGuard>
               </Card>
             ) : <Button disabled={busy} onClick={() => void submitTest()}>Natijani hisoblash</Button>}

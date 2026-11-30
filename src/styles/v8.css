@@ -16,6 +16,11 @@
   .test-option:hover:not(.is-picked) b { background: #fff; color: var(--c-primary-dark); }
 }
 @media (prefers-reduced-motion: reduce) { .test-question { animation: none; } }
+.test-question .test-option.is-correct { opacity: 1; border-color: #21804d; background: #e3f5e9; color: #124c2d; }
+.test-question .test-option.is-incorrect { opacity: 1; border-color: #b93939; background: #fce8e8; color: #812528; }
+.test-question .test-option.is-correct b { background: #21804d; color: white; }
+.test-question .test-option.is-incorrect b { background: #b93939; color: white; }
+.test-answer-feedback { font-weight: 700; overflow-wrap: anywhere; }
 
 /* --- Marraga yugurish: telefonda maydon to‘liq ko‘rinsin --- */
 .hint-touch { display: none; }
