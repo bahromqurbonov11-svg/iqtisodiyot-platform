@@ -4,7 +4,7 @@ import { RouterProvider } from 'react-router-dom';
 import { router } from '@/app/router';
 import { SiteStatsProvider } from '@/layouts/VisitReport';
 import { TimeTracker } from '@/layouts/TimeTracker';
-import { LessonPresence } from '@/modules/lessons/LiveLesson';
+import { LessonPresence, LessonStatusBar } from '@/modules/lessons/LiveLesson';
 import { I18nProvider } from '@/i18n';
 import { AuthProviderRoot } from '@/services/auth/AuthContext';
 import { TopicAccessProvider } from '@/services/TopicAccess';
@@ -29,6 +29,7 @@ createRoot(document.getElementById('root')!).render(
         <TimeTracker />
         <LessonPresence />
         <SiteStatsProvider><TopicAccessProvider><RouterProvider router={router} /></TopicAccessProvider></SiteStatsProvider>
+        <LessonStatusBar />
       </AuthProviderRoot>
     </I18nProvider>
   </StrictMode>,

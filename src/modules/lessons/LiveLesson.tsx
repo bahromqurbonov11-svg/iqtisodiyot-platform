@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { paths } from '@/navigation/paths';
 import { Button, Card, PageHeader } from '@/components/ui';
 import { useAuth } from '@/services/auth/AuthContext';
 import { supabase } from '@/services/supabase';
@@ -62,6 +64,7 @@ export function LessonPresence() {
 
 export function StudentLessonPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const key = keyFor(user?.id ?? '');
   const [joined, setJoined] = useState(() => Boolean(localStorage.getItem(key)));
   const [code, setCode] = useState('');
@@ -82,6 +85,7 @@ export function StudentLessonPage() {
     window.dispatchEvent(new Event('lesson-presence-joined'));
     setJoined(true);
     setMessage('');
+    navigate(paths.home, { replace: true });
   }
   return <div className="stack"><PageHeader title="Jonli dars" />
     <Card title={joined ? 'Darsga qo‘shildingiz' : 'Darsga qo‘shilish'}>
@@ -94,6 +98,55 @@ export function StudentLessonPage() {
       {message && <p role="status">{message}</p>}
     </Card>
   </div>;
+}
+
+export function LessonStatusBar() {
+  const { user } = useAuth();
+  const adminId = user?.role === 'admin' ? user.id : undefined;
+  return adminId ? <AdminLessonStatusBar key={adminId} /> : null;
+}
+
+function AdminLessonStatusBar() {
+  const [lesson, setLesson] = useState<Lesson>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    let pending = false;
+    async function refresh() {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        const { data, error } = await lessonCall('report');
+        if (!active) return;
+        setFailed(Boolean(error));
+        if (!error) setLesson(data?.id ? data : undefined);
+      } finally { pending = false; }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 2000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+  if (!lesson) return null;
+  const offline = lesson.students.filter(student => !student.online);
+  return <aside className="lesson-dock" aria-label="Jonli dars holati">
+    <div className="lesson-dock__alerts" aria-live="polite">
+      {failed ? <p>Jonli dars holatini yangilab bo‘lmadi.</p> :
+        offline.map(student => <p key={student.id}>{student.name} · Saytda ko‘rinmayapti</p>)}
+    </div>
+    <div className="lesson-dock__bar">
+      <a href={'#' + paths.adminLesson}>Jonli dars · {lesson.students.length} ishtirokchi</a>
+      <ul aria-label="Ishtirokchilar holati">{lesson.students.map(student => {
+        const label = student.name + (student.online ? ' · Saytda' : ' · Saytda ko‘rinmayapti');
+        return <li key={student.id} title={label} aria-label={label}
+          className={student.online ? 'is-online' : 'is-offline'} />;
+      })}</ul>
+    </div>
+  </aside>;
 }
 
 export function AdminLessonPage() {
