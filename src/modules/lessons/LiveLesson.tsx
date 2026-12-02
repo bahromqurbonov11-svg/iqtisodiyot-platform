@@ -74,6 +74,12 @@ export function StudentLessonPage() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [redirecting, setRedirecting] = useState(false);
+  useEffect(() => {
+    if (!redirecting) return;
+    const timer = window.setTimeout(() => navigate(paths.home, { replace: true }), 3000);
+    return () => window.clearTimeout(timer);
+  }, [navigate, redirecting]);
   useEffect(() => {
     const ended = () => setJoined(false);
     window.addEventListener('lesson-presence-ended', ended);
@@ -89,16 +95,16 @@ export function StudentLessonPage() {
     window.dispatchEvent(new Event('lesson-presence-joined'));
     setJoined(true);
     setMessage('');
-    navigate(paths.home, { replace: true });
+    setRedirecting(true);
   }
   return <div className="stack"><PageHeader title="Jonli dars" />
     <Card title={joined ? 'Darsga qo‘shildingiz' : 'Darsga qo‘shilish'}>
-      {joined && <p role="status">Saytdagi mashg‘ulotingizni odatdagidek davom ettiring.</p>}
-      <form className="stack" onSubmit={event => void join(event)}>
+      {joined && <p role="status">{redirecting ? 'Darsga muvaffaqiyatli qo‘shildingiz. 3 soniyadan keyin bosh sahifa ochiladi.' : 'Saytdagi mashg‘ulotingizni odatdagidek davom ettiring.'}</p>}
+      {!redirecting && <form className="stack" onSubmit={event => void join(event)}>
         <label>Dars kodi <input className="search-control" inputMode="numeric" maxLength={6} value={code}
           onChange={event => setCode(event.target.value.replace(/\D/g, ''))} /></label>
         <Button type="submit" disabled={busy || code.length !== 6}>{joined ? 'Boshqa darsga qo‘shilish' : 'Darsga qo‘shilish'}</Button>
-      </form>
+      </form>}
       {message && <p role="status">{message}</p>}
     </Card>
   </div>;

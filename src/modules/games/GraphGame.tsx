@@ -5,6 +5,7 @@ import { paths } from '@/navigation/paths';
 import { useAuth } from '@/services/auth/AuthContext';
 import { saveGameRecord } from '@/modules/student/gameStats';
 import { useRecordGame } from './recordGame';
+import { useTimedGameRanking } from './TimedGameRanking';
 import { useAwayReset } from '@/services/useAwayReset';
 import { pickQuestions, type GraphQuestion } from './graph/questions';
 
@@ -127,6 +128,7 @@ export function Chart({ values }: { values: number[] }) {
 type Phase = 'intro' | 'play' | 'won' | 'lost';
 
 export function GraphGamePage() {
+  const ranking = useTimedGameRanking('graph');
   const { user } = useAuth();
   const recordGame = useRecordGame();
   const recordRef = useRef(recordGame);
@@ -157,6 +159,7 @@ export function GraphGamePage() {
     if (!ok || at === ROUND - 1) record('graph', 6, answers.current);
     if (!ok) { setPhase('lost'); return; }
     if (at === ROUND - 1) {
+      ranking.finish(ROUND);
       if (student && user) saveGameRecord(user.id, { game: 'graphwin', score: 1, total: 1 });
       setPhase('won');
       return;
@@ -184,6 +187,7 @@ export function GraphGamePage() {
   }, [phase, right, index, questions]);
 
   function start() {
+    ranking.start();
     window.clearTimeout(next.current);
     answers.current = [];
     setQuestions(pickQuestions(ROUND)); setIndex(0); setValues([0, 0, 0]); setRight(false);
@@ -199,6 +203,7 @@ export function GraphGamePage() {
       <PageHeader title="Grafikni boshqar" crumbs={[{ label: 'O‘yinlar', to: paths.games }, { label: 'Grafikni boshqar' }]}
         description="Talab, taklif va bozor narxini siljitib, vaziyatga mos grafik tuzing. Bitta xato — o‘yin tugaydi." />
 
+      {ranking.ranking}
       {phase === 'intro' && (
         <div className="gg-intro">
           <Card className="gg-hero">

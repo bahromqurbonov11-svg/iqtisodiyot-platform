@@ -117,6 +117,7 @@ export async function restoreSupabaseSession(): Promise<SessionUser | null> {
     return currentUser;
   } catch (err) {
     console.error('Profilni tiklashda xatolik:', err);
+    if (currentUser?.id === data.user.id) return currentUser;
     currentUser = null;
     return null;
   }
