@@ -13,7 +13,7 @@ type Visual = { title: string; values: number[]; labels: string[] };
 type Room = {
   code: string; topic: number; roundKind: 'quiz' | 'match' | 'graph' | null; visual: Visual | null;
   host: boolean; round: number; prompt: string | null; options: string[] | null;
-  nextKind: 'quiz' | 'match' | 'graph' | null; fixedRounds: boolean; serverNow: string;
+  nextKind: 'quiz' | 'match' | 'graph' | null; fixedRounds: boolean; serverNow: string; totalRounds?: number;
   deadline: string | null; closed: boolean; finished: boolean; answer: number | number[] | null;
   own: number | number[] | null; used: string[] | null; players: number; answered: number;
   top: { name: string; score: number }[];
@@ -48,6 +48,8 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
   const [params, setParams] = useSearchParams();
   const [code, setCode] = useState(params.get('xona') ?? '');
   const [topic, setTopic] = useState(11);
+  const [battleMode, setBattleMode] = useState('quiz');
+  const [roundCount, setRoundCount] = useState(10);
   const [room, setRoom] = useState<Room>();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -174,7 +176,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
   }
 
   return <div className="container page stack">
-    <PageHeader title={battle ? 'Battle' : 'Jonli aralash o‘yin'} description={battle ? 'Bir mavzu bo‘yicha 10 ta savol. Har savolga 30 soniya.' : '5 ta test, 3 ta moslashtirish va 2 ta grafik. Har bir raund uchun 100 soniya.'}
+    <PageHeader title={battle ? 'Battle' : 'Jonli aralash o‘yin'} description={battle ? 'Savollar doirasi, o‘yin turi va savollar sonini tanlang. Har savolga 30 soniya.' : '5 ta test, 3 ta moslashtirish va 2 ta grafik. Har bir raund uchun 100 soniya.'}
       crumbs={[{ label: 'O‘yinlar', to: paths.games }, { label: 'Jonli mashg‘ulot' }]} />
     {!user ? <Card title="Tizimga kirish"><p>Xona ochish yoki qo‘shilish uchun hisobingizga kiring.</p>
       <Button to={paths.login + (code ? '?xona=' + encodeURIComponent(code) + (battle ? '&battle=1' : '') : '')}>Tizimga kirish</Button></Card> : !room ? <>
@@ -187,10 +189,19 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
         </form>
       </Card>
       {(battle ? user.role === 'student' || user.role === 'admin' : user.role === 'admin') && <Card title={battle ? 'O‘yinni boshlash' : 'Mashg‘ulot ochish'}><div className="stack">
-        <label>Mavzu<select className="search-control" value={topic} onChange={event => setTopic(Number(event.target.value))}>
+        <label>{battle ? 'Savollar doirasi' : 'Mavzu'}<select className="search-control" value={topic} onChange={event => setTopic(Number(event.target.value))}>
+          {battle && <><option value={0}>Umumiy savollar</option><option value={-1}>1-semestr</option></>}
           {catalogService.getTopics().data.map(t => <option key={t.id} value={t.globalOrder}>{t.globalOrder}. {t.title}</option>)}
         </select></label>
-        <Button disabled={busy} onClick={() => void action('create', { topic })}>{battle ? 'Xona ochish' : 'Xona yaratish'}</Button>
+        {battle && <>
+          <label>O‘yin turi<select className="search-control" value={battleMode} onChange={event => setBattleMode(event.target.value)}>
+            <option value="quiz">Viktorina</option><option value="mixed">Aralash · viktorina, grafik va moslashtirish</option>
+          </select></label>
+          <label>Savollar soni<select className="search-control" value={roundCount} onChange={event => setRoundCount(Number(event.target.value))}>
+            {[5, 10, 15, 20].map(value => <option key={value}>{value}</option>)}
+          </select></label>
+        </>}
+        <Button disabled={busy} onClick={() => void action('create', battle ? { topic, mode: battleMode, count: roundCount } : { topic })}>{battle ? 'Xona ochish' : 'Xona yaratish'}</Button>
       </div></Card>}
     </> : <>
       <Card title={'Xona kodi ' + room.code}>
@@ -219,7 +230,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
       {(battle || !room.host) && !room.finished && <Card title="Jonli top uchlik" subtitle={battle ? 'To‘g‘ri javobga 100 ball va tezlik uchun 50 ballgacha bonus.' : 'To‘g‘ri javob uchun 100 ball va tezlikka qarab 99 ballgacha qo‘shimcha ball.'}>
         {room.top.length ? <ol>{room.top.map((row, i) => <li key={i}>{i + 1}. {row.name} · {row.score} ball</li>)}</ol> : <p>Ishtirokchilar kutilmoqda.</p>}
       </Card>}
-      {room.prompt && <Card title={room.round + (room.fixedRounds ? ' / 10' : '') + '-raund · ' + (room.roundKind ? titles[room.roundKind] : '')} subtitle={room.closed ? 'Raund yopildi' : seconds + ' soniya qoldi'}>
+      {room.prompt && <Card title={room.round + (room.fixedRounds ? ' / ' + (room.totalRounds ?? 10) : '') + '-raund · ' + (room.roundKind ? titles[room.roundKind] : '')} subtitle={room.closed ? 'Raund yopildi' : seconds + ' soniya qoldi'}>
         <div className="stack">
           <p style={{ whiteSpace: 'pre-line' }}><strong>{room.prompt}</strong></p>
           {!battle && room.host && !room.closed && <p className="small muted">Bu o‘qituvchi oynasi. Javoblarni xonaga qo‘shilgan talabalar belgilaydi.</p>}
@@ -229,7 +240,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
               <progress max={Math.max(...room.visual!.values.map(Math.abs), 1)} value={Math.abs(value)} aria-label={room.visual?.labels[i]} />
             </div>)}
           </Card>}
-          {room.roundKind === 'match' ? <MatchRound key={room.round} room={room} disabled={busy || seconds <= 0}
+          {room.roundKind === 'match' ? <MatchRound key={room.round} room={battle ? { ...room, host: false } : room} disabled={busy || seconds <= 0}
             submit={answer => void action('answer', { round: room.round, answer })} />
           : room.options ? room.options.map((option, i) => <button key={i} type="button"
             className={'test-option' + (room.own === i || (room.closed && room.answer === i) ? ' is-picked' : '')}
@@ -241,7 +252,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
               {room.closed && room.answered > 0 && room.distribution && <> · {room.distribution[i]} ta ovoz</>}
               {room.closed && room.answer === i && <> · <strong>To‘g‘ri javob</strong></>}
             </span>
-          </button>) : <GraphRound key={room.round} room={room} disabled={busy || seconds <= 0}
+          </button>) : <GraphRound key={room.round} room={battle ? { ...room, host: false } : room} disabled={busy || seconds <= 0}
             submit={answer => void action('answer', { round: room.round, answer })} />}
           {room.own != null && <p role="status">{roundFeedback(room)}</p>}
           {room.closed && !room.answered && <p role="status">Bu raundda javob kelmadi.</p>}
