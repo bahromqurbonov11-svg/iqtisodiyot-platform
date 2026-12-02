@@ -13,9 +13,11 @@ type Lesson = { id: string; code: string; students: Student[] };
 
 export function LessonPresence() {
   const { user } = useAuth();
+  const tabId = useRef<string | undefined>(undefined);
   const id = user?.role === 'student' ? user.id : undefined;
   useEffect(() => {
     if (!id) return;
+    tabId.current ??= crypto.randomUUID();
     const key = keyFor(id);
     let pending = false;
     let repeat = false;
@@ -32,7 +34,7 @@ export function LessonPresence() {
         : path.startsWith('/materiallar') ? 'Materiallar'
         : path.startsWith('/mavzular') ? 'Mavzular' : 'Sayt';
       try {
-        const { data, error } = await lessonCall('ping', { id: lesson, visible: !document.hidden, section });
+        const { data, error } = await lessonCall('ping', { id: lesson, tab: tabId.current, visible: !document.hidden, section });
         if (!error && !data?.id && localStorage.getItem(key) === lesson) {
           localStorage.removeItem(key);
           window.dispatchEvent(new Event('lesson-presence-ended'));
@@ -49,6 +51,7 @@ export function LessonPresence() {
     window.addEventListener('lesson-presence-joined', update);
     window.addEventListener('online', tick);
     window.addEventListener('hashchange', tick);
+    window.addEventListener('focus', tick);
     tick();
     return () => {
       active = false;
@@ -57,6 +60,7 @@ export function LessonPresence() {
       window.removeEventListener('lesson-presence-joined', update);
       window.removeEventListener('online', tick);
       window.removeEventListener('hashchange', tick);
+      window.removeEventListener('focus', tick);
     };
   }, [id]);
   return null;

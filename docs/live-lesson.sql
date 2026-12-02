@@ -19,6 +19,18 @@ create table if not exists public.econ_lesson_presence (
 alter table public.econ_lessons enable row level security;
 alter table public.econ_lesson_presence enable row level security;
 revoke all on public.econ_lessons, public.econ_lesson_presence from public, anon, authenticated;
+create table if not exists public.econ_lesson_tabs (
+  lesson uuid not null,
+  student uuid not null,
+  tab uuid not null,
+  visible boolean not null,
+  seen_at timestamptz not null,
+  section text,
+  primary key (lesson, student, tab),
+  foreign key (lesson, student) references public.econ_lesson_presence(lesson,student) on delete cascade
+);
+alter table public.econ_lesson_tabs enable row level security;
+revoke all on public.econ_lesson_tabs from public, anon, authenticated;
 
 create or replace function public.econ_live_lesson(action text, payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path=''
@@ -46,10 +58,15 @@ begin
     if not found then return '{}'::jsonb; end if;
     select coalesce(jsonb_agg(jsonb_build_object('id', p.student,
       'name', concat_ws(' ', u.first_name, u.last_name),
-      'online', p.visible and p.seen_at>now_at-interval '10 seconds',
-      'changedAt', case when p.visible then least(now_at,p.seen_at+interval '10 seconds') else p.seen_at end,
-      'section',p.section) order by u.last_name,u.first_name,p.student),'[]')
+      'online', coalesce(t.visible,p.visible) and coalesce(t.seen_at,p.seen_at)>now_at-interval '10 seconds',
+      'changedAt', case when coalesce(t.visible,p.visible) then least(now_at,coalesce(t.seen_at,p.seen_at)+interval '10 seconds') else coalesce(t.seen_at,p.seen_at) end,
+      'section',coalesce(t.section,p.section)) order by u.last_name,u.first_name,p.student),'[]')
     into roster from public.econ_lesson_presence p join public.profiles u on u.id=p.student
+    left join lateral (
+      select b.visible,b.seen_at,b.section from public.econ_lesson_tabs b
+      where b.lesson=p.lesson and b.student=p.student
+      order by (b.visible and b.seen_at>now_at-interval '10 seconds') desc, b.seen_at desc limit 1
+    ) t on true
     where p.lesson=lesson.id;
     return jsonb_build_object('id',lesson.id,'code',lesson.code,'students',roster);
   end if;
@@ -62,6 +79,16 @@ begin
     insert into public.econ_lesson_presence(lesson,student) values(lesson.id,uid)
       on conflict on constraint econ_lesson_presence_pkey do update set visible=true, seen_at=now_at;
   else
+    if payload->>'tab' is not null then
+      insert into public.econ_lesson_tabs (lesson,student,tab,visible,seen_at,section)
+      select l.id,uid,(payload->>'tab')::uuid,coalesce((payload->>'visible')::boolean,false),now_at,left(payload->>'section',24)
+      from public.econ_lessons l join public.econ_lesson_presence p on p.lesson=l.id and p.student=uid
+      where l.id=(payload->>'id')::uuid and l.ended_at is null and l.expires_at>now_at
+      on conflict on constraint econ_lesson_tabs_pkey do update
+        set visible=excluded.visible,seen_at=excluded.seen_at,section=excluded.section;
+      if not found then return '{}'::jsonb; end if;
+      return jsonb_build_object('id',payload->>'id');
+    end if;
     update public.econ_lesson_presence p set visible=coalesce((payload->>'visible')::boolean,false),
       seen_at=now_at, section=left(payload->>'section',24)
     from public.econ_lessons l where p.lesson=l.id and p.student=uid
