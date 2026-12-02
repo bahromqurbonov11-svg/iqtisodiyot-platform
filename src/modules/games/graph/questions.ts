@@ -7,7 +7,10 @@
  */
 export type Shift = -2 | -1 | 0 | 1 | 2;
 export type PriceLevel = -1 | 0 | 1;
-export interface GraphQuestion { id: number; prompt: string; answer: [Shift, Shift, PriceLevel] }
+export interface GraphQuestion {
+  id: number; prompt: string; answer: [Shift, Shift, PriceLevel];
+  quantity?: number; market?: number; gap?: number; fixedPrice?: number;
+}
 
 export const graphQuestions: GraphQuestion[] = [
   { id: 1, prompt: 'Aholi daromadi biroz oshdi (odatiy tovar). Shu bilan birga xaridorlar soni ham biroz ko‘paydi. Ikkala omilning kuchi bir xil. Narx bozorda erkin shakllanadi.', answer: [2, 0, 1] },
@@ -42,9 +45,9 @@ export const graphQuestions: GraphQuestion[] = [
   { id: 30, prompt: 'Talab keskin oshdi, taklif keskin kamaydi. Davlat narxni avvalgisidan pastroq qilib ushlab turdi.', answer: [2, -2, -1] },
 ];
 
-/** 30 ta savoldan tasodifiy 10 tasini tanlaydi (Fisher–Yates). */
-export function pickQuestions(count = 10): GraphQuestion[] {
-  const list = [...graphQuestions];
+/** Savollarni takrorsiz tanlaydi (Fisher–Yates). */
+export function pickQuestions(count = 10, additional: readonly GraphQuestion[] = []): GraphQuestion[] {
+  const list = [...graphQuestions, ...additional];
   for (let i = list.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [list[i], list[j]] = [list[j], list[i]];

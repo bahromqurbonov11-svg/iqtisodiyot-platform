@@ -8,6 +8,7 @@ import { useRecordGame } from './recordGame';
 import { useTimedGameRanking } from './TimedGameRanking';
 import { useAwayReset } from '@/services/useAwayReset';
 import { pickQuestions, type GraphQuestion } from './graph/questions';
+import { quantityQuestions } from './graph/quantityQuestions';
 
 const ROUND = 10;
 const SECONDS = 45;
@@ -64,14 +65,15 @@ export function GraphControls({ values, onChange, disabled }: {
   </>;
 }
 
-export function Chart({ values }: { values: number[] }) {
+export function Chart({ values, model }: { values: number[]; model?: GraphQuestion }) {
   const [d, s, p] = values;
   const dem = BASE_D + d * STEP;
   const sup = BASE_S - s * STEP;
   const q = (dem - sup) / 2;
   const eq = (dem + sup) / 2;
   /* Narx avvalgi narxga (60) nisbatan: p=0 — avvalgidek; p≠0 — yo‘nalish bozor muvozanati yo‘nalishiga mos bo‘lsa narx muvozanatda, aks holda davlat belgilagan daraja (±1 qadam). */
-  const price = p === 0 ? 60 : Math.sign(eq - 60) === p ? eq : 60 + p * STEP;
+  const price = model ? (model.fixedPrice === undefined ? eq : 60 + model.fixedPrice * STEP)
+    : p === 0 ? 60 : Math.sign(eq - 60) === p ? eq : 60 + p * STEP;
   const qd = dem - price;
   const qs = price - sup;
   const gap = Math.abs(qd - qs);
@@ -125,6 +127,17 @@ export function Chart({ values }: { values: number[] }) {
   );
 }
 
+function GraphChoice({ label, value, disabled, options, onChange }: {
+  label: string; value?: string; disabled: boolean; options: string[]; onChange: (value: string) => void;
+}) {
+  return <label>{label}
+    <select className="search-control" value={value ?? ''} disabled={disabled} onChange={event => onChange(event.target.value)}>
+      <option value="" disabled>Tanlang</option>
+      {options.map((option, index) => <option key={option} value={index - 1}>{option}</option>)}
+    </select>
+  </label>;
+}
+
 type Phase = 'intro' | 'play' | 'won' | 'lost';
 
 export function GraphGamePage() {
@@ -138,6 +151,7 @@ export function GraphGamePage() {
   const [questions, setQuestions] = useState<GraphQuestion[]>([]);
   const [index, setIndex] = useState(0);
   const [values, setValues] = useState([0, 0, 0]);
+  const [extra, setExtra] = useState<Record<string, string>>({});
   const [right, setRight] = useState(false);
   const [left, setLeft] = useState(SECONDS);
   const deadline = useRef(0);
@@ -166,13 +180,16 @@ export function GraphGamePage() {
     }
     setRight(true);
     next.current = window.setTimeout(() => {
-      setRight(false); setValues([0, 0, 0]); setIndex(at + 1); deadline.current = Date.now() + SECONDS * 1000; setLeft(SECONDS);
+      setRight(false); setValues([0, 0, 0]); setExtra({}); setIndex(at + 1); deadline.current = Date.now() + SECONDS * 1000; setLeft(SECONDS);
     }, 1100);
   }
 
   const submit = () => {
     if (!question || right) return;
-    finish(question.answer.every((v, i) => v === values[i]), index);
+    finish(question.answer.every((v, i) => v === values[i])
+      && (question.quantity === undefined || extra.quantity === String(question.quantity))
+      && (question.market === undefined || extra.market === String(question.market))
+      && (question.gap === undefined || extra.gap === String(question.gap)), index);
   };
 
   useEffect(() => {
@@ -190,7 +207,7 @@ export function GraphGamePage() {
     ranking.start();
     window.clearTimeout(next.current);
     answers.current = [];
-    setQuestions(pickQuestions(ROUND)); setIndex(0); setValues([0, 0, 0]); setRight(false);
+    setQuestions(pickQuestions(ROUND, quantityQuestions)); setIndex(0); setValues([0, 0, 0]); setExtra({}); setRight(false);
     deadline.current = Date.now() + SECONDS * 1000; setLeft(SECONDS); setPhase('play');
   }
 
@@ -209,7 +226,7 @@ export function GraphGamePage() {
           <Card className="gg-hero">
             <div className="gg-hero__badge"><Crown size={40} aria-hidden /></div>
             <h2>Saytdagi eng qiyin topshiriq</h2>
-            <p>30 ta murakkab savoldan tasodifiy 10 tasi beriladi. Har bir savolga {SECONDS} soniya. Birinchi xato yoki vaqt tugashi o‘yinni yakunlaydi, xatoning sababi ko‘rsatilmaydi.</p>
+            <p>60 ta savoldan tasodifiy 10 tasi beriladi. Har bir savolga {SECONDS} soniya. Birinchi xato yoki vaqt tugashi o‘yinni yakunlaydi.</p>
             <ul className="gg-rules">
               <li><Heart size={18} aria-hidden /> <span>Faqat bitta imkoniyat: xato qilsangiz, o‘yin tugaydi.</span></li>
               <li><Timer size={18} aria-hidden /> <span>Har bir savol uchun {SECONDS} soniya.</span></li>
@@ -226,7 +243,7 @@ export function GraphGamePage() {
       {phase === 'play' && question && (
         <div className="gg-layout">
           <Card className="gg-board" title="Bozor grafigi">
-            <Chart values={values} />
+            <Chart values={values} model={question.quantity === undefined ? undefined : question} />
             <div className="gg-legend"><span className="gg-legend__d">Talab</span><span className="gg-legend__s">Taklif</span><span className="gg-legend__p">Bozor narxi</span></div>
           </Card>
           <Card className={'gg-panel' + (right ? ' is-right' : '')}>
@@ -240,7 +257,18 @@ export function GraphGamePage() {
             <p className="gg-qno">{index + 1} / {ROUND} · Topshiriq</p>
             <p className="gg-prompt" key={question.id}>{question.prompt}</p>
             <GraphControls values={values} onChange={setValues} disabled={right} />
-            {right ? <p className="gg-ok" role="status">✓ To‘g‘ri! Keyingi savol…</p> : <Button size="lg" onClick={submit}>Javobni tekshirish</Button>}
+            {question.quantity !== undefined && <>
+              <p className="small muted">Shu grafik modelida bir xil kuchdagi siljishlar teng qadamga ega. Miqdor amalda sotilgan hajmni bildiradi. Davlat ortiqcha mahsulotni xarid qilmaydi.</p>
+              <GraphChoice label="Sotilgan miqdor" value={extra.quantity} disabled={right}
+                options={['Kamayadi', 'O‘zgarmaydi', 'Oshadi']} onChange={value => setExtra({...extra, quantity: value})} />
+              <GraphChoice label="Bozor holati" value={extra.market} disabled={right}
+                options={['Taqchillik', 'Muvozanat', 'Ortiqcha taklif']} onChange={value => setExtra({...extra, market: value})} />
+              {question.gap !== undefined && <GraphChoice label="Taqchillik yoki ortiqcha taklif miqdori" value={extra.gap} disabled={right}
+                options={['Kamayadi', 'O‘zgarmaydi', 'Oshadi']} onChange={value => setExtra({...extra, gap: value})} />}
+            </>}
+            {right ? <p className="gg-ok" role="status">✓ To‘g‘ri! Keyingi savol…</p> :
+              <Button size="lg" disabled={question.quantity !== undefined && (!extra.quantity || !extra.market || (question.gap !== undefined && !extra.gap))}
+                onClick={submit}>Javobni tekshirish</Button>}
           </Card>
         </div>
       )}
