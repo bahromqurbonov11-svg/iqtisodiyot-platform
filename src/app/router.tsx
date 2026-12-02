@@ -22,6 +22,7 @@ import { CabinetResultsPage } from '@/modules/student/CabinetResultsPage';
 import { CabinetProfilePage } from '@/modules/student/CabinetProfilePage';
 
 import { AdminOverviewPage } from '@/modules/admin/AdminOverviewPage';
+import { AdminLessonPage, StudentLessonPage } from '@/modules/lessons/LiveLesson';
 import { AdminLearnersPage } from '@/modules/admin/AdminLearnersPage';
 import { AdminContentPage } from '@/modules/admin/AdminContentPage';
 import { AdminIntegrationPage } from '@/modules/admin/AdminIntegrationPage';
@@ -115,6 +116,7 @@ export const router = createHashRouter([
     path: '/kabinet',
     element: <DashboardLayout role="student" />,
     children: [
+      { path: 'jonli-dars', element: <StudentLessonPage /> },
       {
         index: true,
         element: <CabinetOverviewPage />,
@@ -135,6 +137,7 @@ export const router = createHashRouter([
     path: '/admin',
     element: <DashboardLayout role="admin" />,
     children: [
+      { path: 'jonli-dars', element: <AdminLessonPage /> },
       {
         index: true,
         element: <AdminOverviewPage />,

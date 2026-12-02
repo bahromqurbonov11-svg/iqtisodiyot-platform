@@ -18,10 +18,12 @@ export const paths = {
 
   cabinet: '/kabinet',
   cabinetResults: '/kabinet/natijalar',
+  cabinetLesson: '/kabinet/jonli-dars',
   cabinetProfile: '/kabinet/profil',
 
   admin: '/admin',
   adminLearners: '/admin/talabalar',
+  adminLesson: '/admin/jonli-dars',
   adminContent: '/admin/kontent',
   adminIntegration: '/admin/integratsiya',
   analytics: '/admin/analitika',

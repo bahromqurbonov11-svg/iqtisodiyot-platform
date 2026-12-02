@@ -30,6 +30,7 @@ export const studentMenu: { title: string; items: NavItem[] }[] = [
       { to: paths.home, label: 'Bosh sahifa', icon: Home, end: true },
       { to: paths.cabinet, label: 'Umumiy ko‘rinish', icon: LayoutDashboard, end: true },
       { to: paths.cabinetResults, label: 'Mening natijalarim', icon: BarChart3 },
+      { to: paths.cabinetLesson, label: 'Jonli dars', icon: Users },
       { to: paths.cabinetProfile, label: 'Profil', icon: User },
     ],
   },
@@ -51,6 +52,7 @@ export const adminMenu: { title: string; items: NavItem[] }[] = [
     items: [
       { to: paths.admin, label: 'Umumiy ko‘rinish', icon: LayoutDashboard, end: true },
       { to: paths.adminLearners, label: 'Talabalar', icon: Users },
+      { to: paths.adminLesson, label: 'Jonli dars', icon: Users },
       { to: paths.adminContent, label: 'O‘quv materiallari', icon: FolderCog },
     ],
   },
