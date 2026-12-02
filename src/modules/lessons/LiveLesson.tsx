@@ -15,6 +15,7 @@ export function LessonPresence() {
   const { user } = useAuth();
   const tabId = useRef<string | undefined>(undefined);
   const id = user?.role === 'student' ? user.id : undefined;
+  const [confirmed, setConfirmed] = useState<{ student: string; lesson: string }>();
   useEffect(() => {
     if (!id) return;
     tabId.current ??= crypto.randomUUID();
@@ -35,7 +36,11 @@ export function LessonPresence() {
         : path.startsWith('/mavzular') ? 'Mavzular' : 'Sayt';
       try {
         const { data, error } = await lessonCall('ping', { id: lesson, tab: tabId.current, visible: !document.hidden, section });
-        if (!error && !data?.id && localStorage.getItem(key) === lesson) {
+        if (!id || !active || error || localStorage.getItem(key) !== lesson) return;
+        if (data?.id) {
+          setConfirmed(previous => previous?.student === id && previous.lesson === lesson ? previous : { student: id, lesson });
+        } else {
+          setConfirmed(undefined);
           localStorage.removeItem(key);
           window.dispatchEvent(new Event('lesson-presence-ended'));
         }
@@ -63,7 +68,8 @@ export function LessonPresence() {
       window.removeEventListener('focus', tick);
     };
   }, [id]);
-  return null;
+  return id && confirmed?.student === id && localStorage.getItem(keyFor(id)) === confirmed.lesson
+    ? <div className="student-live-badge" role="status">🟢 Jonli darsdasiz</div> : null;
 }
 
 export function StudentLessonPage() {
