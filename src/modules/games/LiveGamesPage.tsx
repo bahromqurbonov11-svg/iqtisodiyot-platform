@@ -36,8 +36,15 @@ export function LiveGamesPage() {
   return <LiveGame key={user?.id ?? 'guest'} />;
 }
 
-function LiveGame() {
+export function BattlePage() {
   const { user } = useAuth();
+  return <LiveGame key={user?.id ?? 'guest'} battle />;
+}
+
+function LiveGame({ battle = false }: { battle?: boolean }) {
+  const { user } = useAuth();
+  const rpc = battle ? 'econ_battle' : 'econ_live_mixed';
+  const roundSeconds = battle ? 30 : ROUND_SECONDS;
   const [params, setParams] = useSearchParams();
   const [code, setCode] = useState(params.get('xona') ?? '');
   const [topic, setTopic] = useState(11);
@@ -52,8 +59,8 @@ function LiveGame() {
   const roomId = room?.code;
   const savedCode = params.get('xona');
   const seconds = room?.deadline
-    ? Math.max(0, Math.min(ROUND_SECONDS, Math.ceil((Date.parse(room.deadline) - now - clockOffset.current) / 1000)))
-    : ROUND_SECONDS;
+    ? Math.max(0, Math.min(roundSeconds, Math.ceil((Date.parse(room.deadline) - now - clockOffset.current) / 1000)))
+    : roundSeconds;
 
   async function action(operation: string, payload: object = {}, overrideCode = roomId ?? code) {
     if (locked.current) return;
@@ -61,13 +68,14 @@ function LiveGame() {
     const version = ++sequence.current;
     setBusy(true);
     setMessage('');
-    const { data, error } = await supabase.rpc('econ_live_mixed', { operation, room_code: overrideCode, payload });
+    const { data, error } = await supabase.rpc(rpc, { operation, room_code: overrideCode, payload });
     if (version === sequence.current) {
       if (error || !data) {
         setMessage(operation === 'join' ? 'Xona topilmadi yoki mashg‘ulot tugagan.'
           : error?.message === 'Round closed' ? 'Raund vaqti tugadi. Keyingi raundni kuting.'
           : error?.message === 'Waiting for answers' ? 'Ayrim talabalar hali javob bermadi.'
           : error?.message === 'Question bank exhausted' ? 'Bu mavzudagi barcha savollar berildi.'
+          : error?.message === 'Topic unavailable' ? 'Bu mavzu hozir siz uchun yopiq.'
           : 'Amal bajarilmadi. Xona holatini tekshirib, qayta urining.');
       } else {
         const next = data as Room;
@@ -88,14 +96,14 @@ function LiveGame() {
     if (!user || !savedCode || roomId) return;
     let active = true;
     const version = sequence.current;
-    void supabase.rpc('econ_live_mixed', { operation: 'state', room_code: savedCode }).then(({ data, error }) => {
+    void supabase.rpc(rpc, { operation: 'state', room_code: savedCode }).then(({ data, error }) => {
       if (!active || version !== sequence.current || error || !data) return;
       if (data.serverNow) clockOffset.current = Date.parse(data.serverNow) - Date.now();
       setNow(Date.now());
       setRoom(data);
     });
     return () => { active = false; };
-  }, [user, savedCode, roomId]);
+  }, [user, savedCode, roomId, rpc]);
 
   useEffect(() => {
     if (!roomId || room?.finished) return;
@@ -105,7 +113,7 @@ function LiveGame() {
       if (locked.current || polling || document.hidden) return;
       polling = true;
       const version = sequence.current;
-      const { data, error } = await supabase.rpc('econ_live_mixed', { operation: 'state', room_code: roomId });
+      const { data, error } = await supabase.rpc(rpc, { operation: 'state', room_code: roomId });
       polling = false;
       if (!active || version !== sequence.current) return;
       setConnectionLost(Boolean(error || !data));
@@ -126,7 +134,7 @@ function LiveGame() {
       window.removeEventListener('online', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [roomId, room?.finished]);
+  }, [roomId, room?.finished, rpc]);
 
   useEffect(() => {
     if (!room?.deadline || room.closed) return;
@@ -166,10 +174,10 @@ function LiveGame() {
   }
 
   return <div className="container page stack">
-    <PageHeader title="Jonli aralash o‘yin" description="5 ta test, 3 ta moslashtirish va 2 ta grafik. Har bir raund uchun 100 soniya."
+    <PageHeader title={battle ? 'Battle' : 'Jonli aralash o‘yin'} description={battle ? 'Bir mavzu bo‘yicha 10 ta savol. Har savolga 30 soniya.' : '5 ta test, 3 ta moslashtirish va 2 ta grafik. Har bir raund uchun 100 soniya.'}
       crumbs={[{ label: 'O‘yinlar', to: paths.games }, { label: 'Jonli mashg‘ulot' }]} />
-    {!user ? <Card title="Mashg‘ulotga kirish"><p>Telefoningizda sayt hisobiga kiring, so‘ng o‘qituvchi bergan xona kodini kiriting.</p>
-      <Button to={paths.login + (code ? '?xona=' + encodeURIComponent(code) : '')}>Tizimga kirish</Button></Card> : !room ? <>
+    {!user ? <Card title="Tizimga kirish"><p>Xona ochish yoki qo‘shilish uchun hisobingizga kiring.</p>
+      <Button to={paths.login + (code ? '?xona=' + encodeURIComponent(code) + (battle ? '&battle=1' : '') : '')}>Tizimga kirish</Button></Card> : !room ? <>
       <Card title="Xonaga qo‘shilish">
         <form className="stack" onSubmit={event => { event.preventDefault(); void action('join'); }}>
           <label htmlFor="live-code">Xona kodi</label>
@@ -178,11 +186,11 @@ function LiveGame() {
           <Button type="submit" disabled={busy || code.length !== 6}>Qo‘shilish</Button>
         </form>
       </Card>
-      {user.role === 'admin' && <Card title="Mashg‘ulot ochish"><div className="stack">
+      {(battle ? user.role === 'student' || user.role === 'admin' : user.role === 'admin') && <Card title={battle ? 'O‘yinni boshlash' : 'Mashg‘ulot ochish'}><div className="stack">
         <label>Mavzu<select className="search-control" value={topic} onChange={event => setTopic(Number(event.target.value))}>
           {catalogService.getTopics().data.map(t => <option key={t.id} value={t.globalOrder}>{t.globalOrder}. {t.title}</option>)}
         </select></label>
-        <Button disabled={busy} onClick={() => void action('create', { topic })}>Xona yaratish</Button>
+        <Button disabled={busy} onClick={() => void action('create', { topic })}>{battle ? 'Xona ochish' : 'Xona yaratish'}</Button>
       </div></Card>}
     </> : <>
       <Card title={'Xona kodi ' + room.code}>
@@ -194,7 +202,8 @@ function LiveGame() {
             try { await navigator.clipboard.writeText(window.location.href); setMessage('Xona havolasi nusxalandi.'); }
             catch { setMessage('Xona kodini talabalarga yuboring.'); }
           }}>Havolani nusxalash</Button>
-          {!room.finished && <>
+          {battle && !room.finished && !room.round && <Button disabled={busy || room.players < 2} onClick={() => void action('start')}>O‘yinni boshlash</Button>}
+          {!battle && !room.finished && <>
             {(!room.fixedRounds || room.round < 10) && <Button disabled={busy || (room.round > 0 && !room.closed)} onClick={start}>{room.round ? 'Keyingi raund' : 'Birinchi raund'}</Button>}
             {room.round > 0 && !room.closed && room.players > 0 && room.answered === room.players &&
               <Button disabled={busy} onClick={() => void action('close')}>Raundni yakunlash</Button>}
@@ -207,13 +216,13 @@ function LiveGame() {
         <p><strong>{room.personal.place}-o‘rin</strong> / {room.players} · <strong>{room.personal.score} ball</strong></p>
         <p>{room.personal.responses} ta javobdan {room.personal.correct} tasi to‘g‘ri.</p>
       </Card>}
-      {!room.host && !room.finished && <Card title="Jonli top uchlik" subtitle="To‘g‘ri javob uchun 100 ball va tezlikka qarab 99 ballgacha qo‘shimcha ball.">
+      {(battle || !room.host) && !room.finished && <Card title="Jonli top uchlik" subtitle={battle ? 'To‘g‘ri javobga 100 ball va tezlik uchun 50 ballgacha bonus.' : 'To‘g‘ri javob uchun 100 ball va tezlikka qarab 99 ballgacha qo‘shimcha ball.'}>
         {room.top.length ? <ol>{room.top.map((row, i) => <li key={i}>{i + 1}. {row.name} · {row.score} ball</li>)}</ol> : <p>Ishtirokchilar kutilmoqda.</p>}
       </Card>}
       {room.prompt && <Card title={room.round + (room.fixedRounds ? ' / 10' : '') + '-raund · ' + (room.roundKind ? titles[room.roundKind] : '')} subtitle={room.closed ? 'Raund yopildi' : seconds + ' soniya qoldi'}>
         <div className="stack">
           <p style={{ whiteSpace: 'pre-line' }}><strong>{room.prompt}</strong></p>
-          {room.host && !room.closed && <p className="small muted">Bu o‘qituvchi oynasi. Javoblarni xonaga qo‘shilgan talabalar belgilaydi.</p>}
+          {!battle && room.host && !room.closed && <p className="small muted">Bu o‘qituvchi oynasi. Javoblarni xonaga qo‘shilgan talabalar belgilaydi.</p>}
           {room.visual && <Card title={room.visual.title}>
             {room.visual.values.map((value, i) => <div key={i} className="analytics-bar">
               <span>{room.visual?.labels[i]} · {value}</span>
@@ -225,7 +234,7 @@ function LiveGame() {
           : room.options ? room.options.map((option, i) => <button key={i} type="button"
             className={'test-option' + (room.own === i || (room.closed && room.answer === i) ? ' is-picked' : '')}
             style={{ transform: 'none', boxSizing: 'border-box' }}
-            disabled={busy || room.host || room.closed || seconds <= 0 || room.own != null}
+            disabled={busy || (!battle && room.host) || room.closed || seconds <= 0 || room.own != null}
             onClick={() => void action('answer', { round: room.round, answer: i })}>
             <b>{String.fromCharCode(65 + i)}</b>
             <span>{option}
@@ -238,8 +247,8 @@ function LiveGame() {
           {room.closed && !room.answered && <p role="status">Bu raundda javob kelmadi.</p>}
         </div>
       </Card>}
-      {!room.round && !room.finished && <p role="status">O‘qituvchi birinchi raundni boshlashini kuting.</p>}
-      {room.ranking && <Card title={room.finished ? 'Yakuniy reyting' : 'Joriy reyting'}>
+      {!room.round && !room.finished && <p role="status">{battle ? 'Kamida ikki kishi yig‘ilgach, xona egasi o‘yinni boshlaydi.' : 'O‘qituvchi birinchi raundni boshlashini kuting.'}</p>}
+      {room.ranking && <Card title={room.finished ? 'Yakuniy reyting' : battle ? 'Ishtirokchilar' : 'Joriy reyting'}>
         {room.ranking.length ? <div className="table-wrap"><table className="table">
           <thead><tr><th>O‘rin</th><th>Talaba</th><th>Ball</th><th>To‘g‘ri javob</th><th>Yuborilgan javob</th></tr></thead>
           <tbody>{room.ranking.map((row, i) => <tr key={i}><td data-label="O‘rin">{i + 1}</td>

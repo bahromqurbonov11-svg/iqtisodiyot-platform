@@ -64,6 +64,7 @@ export function GamesPage() {
         <h2 id="live-games">Jonli mashg‘ulot</h2>
         <div className="presentation-actions">
           <Button to={paths.game('jonli')} icon={<Users size={18} />}>Jonli aralash o‘yin</Button>
+          <Button to={paths.game('battle')} icon={<Users size={18} />}>Battle</Button>
         </div>
       </section>
 

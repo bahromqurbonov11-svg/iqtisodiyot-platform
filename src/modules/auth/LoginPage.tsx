@@ -1,6 +1,6 @@
 
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
 import { Button, Notice } from '@/components/ui';
 import { paths } from '@/navigation/paths';
@@ -10,6 +10,7 @@ import { AuthShell } from './AuthShell';
 export function LoginPage() {
   const { provider } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -35,7 +36,10 @@ export function LoginPage() {
 
     try {
       await provider.signIn(login, password);
-      navigate(paths.home, { replace: true });
+      const code = params.get('xona')?.toUpperCase();
+      const destination = params.get('battle') === '1' && code && /^[A-F0-9]{6}$/.test(code)
+        ? paths.game('battle') + '?xona=' + code : paths.home;
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(
         err instanceof Error
