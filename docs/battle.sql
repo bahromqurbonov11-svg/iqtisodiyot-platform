@@ -72,7 +72,7 @@ begin
     maximum := case when requested=-1 then least(12,maximum) when requested>0 then requested else maximum end;
     if (select count(distinct lower(btrim(question))) from public.econ_test_questions
       where topic between 1 and maximum and (requested<=0 or topic=requested)) <
-      case when mode_choice='mixed' then ((total+2)/3)+3*((total+1)/3) else total end
+      (case when mode_choice='mixed' then ((total+2)/3)+3*((total+1)/3) else total end)
     then raise exception 'Question bank exhausted'; end if;
     loop
       candidate := upper(substr(gen_random_uuid()::text,1,6));

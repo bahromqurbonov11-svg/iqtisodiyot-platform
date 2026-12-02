@@ -254,7 +254,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
             </span>
           </button>) : <GraphRound key={room.round} room={battle ? { ...room, host: false } : room} disabled={busy || seconds <= 0}
             submit={answer => void action('answer', { round: room.round, answer })} />}
-          {room.own != null && <p role="status">{roundFeedback(room)}</p>}
+          {room.own != null && <p role="status">{roundFeedback(room, battle)}</p>}
           {room.closed && !room.answered && <p role="status">Bu raundda javob kelmadi.</p>}
         </div>
       </Card>}
@@ -274,10 +274,10 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
   </div>;
 }
 
-function roundFeedback(room: Room) {
+function roundFeedback(room: Room, battle: boolean) {
   if (!room.closed) return 'Javobingiz qabul qilindi.';
   if (JSON.stringify(room.own) === JSON.stringify(room.answer)) return 'Javobingiz to‘g‘ri. Tezlik bonusi qo‘shildi.';
-  if (Array.isArray(room.own) && Array.isArray(room.answer) && room.answer.length === 3) {
+  if (!battle && Array.isArray(room.own) && Array.isArray(room.answer) && room.answer.length === 3) {
     const answer = room.answer;
     const correct = room.own.filter((value, index) => value === answer[index]).length;
     return '3 qismdan ' + correct + ' tasi to‘g‘ri · ' + Math.round(correct * 100 / 3) + ' ball.';
