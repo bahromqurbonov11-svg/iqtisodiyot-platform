@@ -1,0 +1,14 @@
+.macro-game { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.macro-plot, .macro-panel, .macro-score { background: #fff; padding: clamp(.75rem, 3vw, 1.5rem); border: 1px solid #dce8e4; border-radius: 1.25rem; }
+.macro-score { grid-column: 1 / -1; margin: 0; font-weight: 700; }
+.macro-plot svg { display: block; width: 100%; color: #183d34; fill: currentColor; }
+.macro-demand { color: #216aaf; }
+.macro-supply { color: #954517; }
+.macro-curve { transition: transform .3s ease; }
+.macro-panel h2 { font-size: 1.3rem; }
+.macro-panel fieldset { min-width: 0; margin: 0 0 .8rem; padding: .5rem; border: 1px solid #dce8e4; border-radius: .75rem; }
+.macro-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
+.macro-options button { padding: .4rem; min-height: 44px; border: 1px solid #b5cec4; border-radius: .5rem; font: inherit; color: #183d34; background: #f2f7f4; overflow-wrap: anywhere; }
+.macro-options button[aria-pressed="true"] { background: #23644f; color: white; }
+@media (max-width: 760px) { .macro-game { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .macro-curve { transition: none; } }

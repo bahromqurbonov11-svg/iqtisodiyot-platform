@@ -34,6 +34,10 @@ const gdpDetective: GameCard = {
   slug: 'yaim-detektivi', title: 'YaIM detektivi', text: 'Konveyerdagi bitimlarni saralang va ikki marta hisoblangan mahsulotni toping.',
   meta: '13-mavzu', cta: 'O‘ynash', color: 'var(--g-teal)', icon: PackageSearch,
 };
+const macroShocks: GameCard = {
+  slug: 'iqtisodiy-zarbalar', title: 'Iqtisodiy zarbalar', text: 'Yalpi talab va taklif chiziqlarini siljitib, yangi makroiqtisodiy muvozanatni toping.',
+  meta: '14-mavzu', cta: 'O‘ynash', color: 'var(--g-blue)', icon: SlidersHorizontal,
+};
 
 function GameTile({ g, query, index }: { g: GameCard; query: string; index: number }) {
   const Icon = g.icon;
@@ -116,6 +120,7 @@ export function GamesPage() {
         <h2 id="macro-games-h">Iqtisodiyot nazariyasi 2</h2>
         <div className="game-tiles game-tiles--3">
           <GameTile g={gdpDetective} query="" index={0} />
+          <GameTile g={macroShocks} query="" index={1} />
         </div>
       </section>
 

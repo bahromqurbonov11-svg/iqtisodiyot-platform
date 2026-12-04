@@ -38,7 +38,7 @@ export function GameScene({ slug }: { slug: string }) {
         </g>
       </>}
 
-      {slug === 'grafikni-boshqar' && <>
+      {(slug === 'grafikni-boshqar' || slug === 'iqtisodiy-zarbalar') && <>
         <rect width="320" height="150" fill="#eaf1ff" />
         <rect x="14" y="12" width="292" height="126" rx="12" fill="#fff" stroke="#c7d6f5" />
         {[40, 66, 92, 118].map((y) => <line key={y} x1="30" x2="294" y1={y} y2={y} stroke="#e4ebfa" />)}
