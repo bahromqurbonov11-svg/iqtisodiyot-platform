@@ -8,6 +8,9 @@ import { supabase } from '@/services/supabase';
 const keyFor = (id: string) => 'econ-live-lesson:' + id;
 const lessonCall = (action: string, payload: object = {}) =>
   supabase.rpc('econ_live_lesson', { action, payload });
+function reportLesson() {
+  return lessonCall('report').abortSignal(AbortSignal.timeout(4500));
+}
 type Student = { id: string; name: string; online: boolean; changedAt: string; section?: string };
 type Lesson = { id: string; code: string; students: Student[] };
 
@@ -137,7 +140,7 @@ function AdminLessonStatusBar() {
       if (pending || document.hidden) return;
       pending = true;
       try {
-        const { data, error } = await lessonCall('report');
+        const { data, error } = await reportLesson();
         if (!active) return;
         setFailed(Boolean(error));
         if (!error) setLesson(data?.id ? data : undefined);
@@ -159,14 +162,14 @@ function AdminLessonStatusBar() {
       {failed ? <p>Jonli dars holatini yangilab bo‘lmadi.</p> :
         offline.map(student => <p key={student.id}>{student.name} · Saytda ko‘rinmayapti</p>)}
     </div>
-    <div className="lesson-dock__bar">
+    {!failed && <div className="lesson-dock__bar">
       <a href={'#' + paths.adminLesson}>Jonli dars · {lesson.students.length} ishtirokchi</a>
       <ul aria-label="Ishtirokchilar holati">{lesson.students.map(student => {
         const label = student.name + (student.online ? ' · Saytda' : ' · Saytda ko‘rinmayapti');
         return <li key={student.id} title={label} aria-label={label}
           className={student.online ? 'is-online' : 'is-offline'} />;
       })}</ul>
-    </div>
+    </div>}
   </aside>;
 }
 
@@ -174,7 +177,8 @@ export function AdminLessonPage() {
   const [lesson, setLesson] = useState<Lesson>();
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<Student[]>([]);
+  const [reportFailed, setReportFailed] = useState(false);
   const previous = useRef<Lesson | undefined>(undefined);
   const pending = useRef(false);
   useEffect(() => {
@@ -183,8 +187,9 @@ export function AdminLessonPage() {
       if (pending.current) return;
       pending.current = true;
       try {
-        const { data, error } = await lessonCall('report');
+        const { data, error } = await reportLesson();
         if (!mounted) return;
+        setReportFailed(Boolean(error));
         if (error) { setMessage('Dars holatini yangilab bo‘lmadi.'); return; }
         setMessage('');
         const next = data?.id ? data as Lesson : undefined;
@@ -192,7 +197,12 @@ export function AdminLessonPage() {
         if (next && before?.id === next.id) {
           const active = new Set(before.students.filter(student => student.online).map(student => student.id));
           const left = next.students.filter(student => !student.online && active.has(student.id));
-          if (left.length) setNotice(left.map(student => student.name).join(', ') + ' — saytda ko‘rinmayapti.');
+          setNotice(current => {
+            const alerted = new Set([...current, ...left].map(student => student.id));
+            return next.students.filter(student => !student.online && alerted.has(student.id));
+          });
+        } else {
+          setNotice([]);
         }
         previous.current = next;
         setLesson(next);
@@ -210,7 +220,8 @@ export function AdminLessonPage() {
       if (error) { setMessage('Amal bajarilmadi. Kod band bo‘lsa, boshqa kod tanlang.'); return; }
       previous.current = data?.id ? data : undefined;
       setLesson(previous.current);
-      setNotice('');
+      setNotice([]);
+      setReportFailed(false);
       setMessage('');
     } finally { pending.current = false; }
   }
@@ -225,10 +236,11 @@ export function AdminLessonPage() {
       </form>
     </Card> : <>
       <Card title={'Dars kodi ' + lesson.code}>
-        <p>{online.length} ta saytda · {offline.length} ta saytda ko‘rinmayapti</p>
+        <p>{reportFailed ? 'Aloqa tiklanishi kutilmoqda.' : `${online.length} ta saytda · ${offline.length} ta saytda ko‘rinmayapti`}</p>
         <Button variant="secondary" onClick={() => void change('end')}>Darsni yakunlash</Button>
       </Card>
-      <p role="alert">{notice}</p>
+      {!reportFailed && <>
+      <p role="alert">{notice.length > 0 && notice.map(student => student.name).join(', ') + ' — saytda ko‘rinmayapti.'}</p>
       <Card title="🟢 Saytda">
         {online.length ? <ul>{online.map(student => <li key={student.id}>{student.name}{student.section && ' · ' + student.section}</li>)}</ul>
           : <p>Hozircha faol ishtirokchi yo‘q.</p>}
@@ -238,6 +250,7 @@ export function AdminLessonPage() {
           <strong>{student.name}</strong> · {new Date(student.changedAt).toLocaleTimeString('uz-UZ', { timeZone: 'Asia/Tashkent' })}
         </li>)}</ul> : <p>Qizil holatdagi talabalar yo‘q.</p>}
       </Card>
+      </>}
     </>}
     {message && <p role="status">{message}</p>}
   </div>;
