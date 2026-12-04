@@ -73,6 +73,16 @@ export function GameScene({ slug }: { slug: string }) {
         </g>
       </>}
 
+      {slug === 'yaim-detektivi' && <>
+        <rect width="320" height="150" fill="#d7f1e8" />
+        <rect x="16" y="74" width="288" height="36" rx="18" fill="#23544a" />
+        {[36, 70, 104, 138, 172, 206, 240, 274].map(x => <circle key={x} cx={x} cy="92" r="8" fill="#83bba8" />)}
+        <g className="scene-card scene-card--0">
+          <rect x="114" y="27" width="90" height="49" rx="8" fill="#fff7db" stroke="#b99145" strokeWidth="2" />
+          <path d="M128 43h60m-60 13h40" stroke="#b99145" strokeWidth="5" strokeLinecap="round" />
+        </g>
+      </>}
+
       {slug === 'moslashtirish' && <>
         <rect width="320" height="150" fill="#e4f6f2" />
         {[0, 1, 2].map((i) => (

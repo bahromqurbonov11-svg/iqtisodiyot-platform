@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, BookOpen, Crosshair, Flag, GitCompareArrows, Lightbulb, SlidersHorizontal, Timer, Users, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BookOpen, Crosshair, Flag, GitCompareArrows, Lightbulb, PackageSearch, SlidersHorizontal, Timer, Users, type LucideIcon } from 'lucide-react';
 import { Badge, Button, PageHeader } from '@/components/ui';
 import { Reveal } from '@/components/motion/Motion';
 import { GameScene } from './GameScene';
@@ -29,6 +29,11 @@ const byTopic: GameCard[] = [
   { slug: 'moslashtirish', title: 'Tushunchalarni moslashtirish', text: 'Ikki bosqichda atama va ta’riflarni to‘g‘ri juftlang.', meta: '10 ta juftlik', cta: 'O‘yinni ochish', color: 'var(--g-teal)', icon: GitCompareArrows, perTopic: true },
   { slug: 'vaziyatli-qaror', title: 'Vaziyatni tahlil qiling', text: 'Tahlil doskasiga tushuncha va uni asoslaydigan kartani joylashtiring.', meta: '10 ta vaziyat', cta: 'O‘yinni ochish', color: 'var(--g-violet)', icon: Lightbulb, perTopic: true },
 ];
+
+const gdpDetective: GameCard = {
+  slug: 'yaim-detektivi', title: 'YaIM detektivi', text: 'Konveyerdagi bitimlarni saralang va ikki marta hisoblangan mahsulotni toping.',
+  meta: '13-mavzu', cta: 'O‘ynash', color: 'var(--g-teal)', icon: PackageSearch,
+};
 
 function GameTile({ g, query, index }: { g: GameCard; query: string; index: number }) {
   const Icon = g.icon;
@@ -104,6 +109,13 @@ export function GamesPage() {
         </div>
         <div className="game-tiles game-tiles--3">
           {arcade.map((g, i) => <GameTile key={g.slug} g={g} query="" index={i} />)}
+        </div>
+      </section>
+
+      <section className="games-section" aria-labelledby="macro-games-h">
+        <h2 id="macro-games-h">Iqtisodiyot nazariyasi 2</h2>
+        <div className="game-tiles game-tiles--3">
+          <GameTile g={gdpDetective} query="" index={0} />
         </div>
       </section>
 
