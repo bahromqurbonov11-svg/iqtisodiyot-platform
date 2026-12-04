@@ -63,9 +63,17 @@ begin
       'section',coalesce(t.section,p.section)) order by u.last_name,u.first_name,p.student),'[]')
     into roster from public.econ_lesson_presence p join public.profiles u on u.id=p.student
     left join lateral (
-      select b.visible,b.seen_at,b.section from public.econ_lesson_tabs b
-      where b.lesson=p.lesson and b.student=p.student
-      order by (b.visible and b.seen_at>now_at-interval '10 seconds') desc, b.seen_at desc limit 1
+      select signal.visible,signal.seen_at,signal.section from (
+        select b.visible,b.seen_at,b.section from public.econ_lesson_tabs b
+        where b.lesson=p.lesson and b.student=p.student
+        union all
+        select p.visible,p.seen_at,p.section
+        where not exists (
+          select from public.econ_lesson_tabs b
+          where b.lesson=p.lesson and b.student=p.student and b.seen_at>=p.seen_at
+        )
+      ) signal
+      order by (signal.visible and signal.seen_at>now_at-interval '10 seconds') desc, signal.seen_at desc limit 1
     ) t on true
     where p.lesson=lesson.id;
     return jsonb_build_object('id',lesson.id,'code',lesson.code,'students',roster);

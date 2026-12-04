@@ -16,6 +16,7 @@ export function LessonPresence() {
   const tabId = useRef<string | undefined>(undefined);
   const id = user?.role === 'student' ? user.id : undefined;
   const [confirmed, setConfirmed] = useState<{ student: string; lesson: string }>();
+  const [connected, setConnected] = useState(false);
   useEffect(() => {
     if (!id) return;
     tabId.current ??= crypto.randomUUID();
@@ -35,8 +36,12 @@ export function LessonPresence() {
         : path.startsWith('/materiallar') ? 'Materiallar'
         : path.startsWith('/mavzular') ? 'Mavzular' : 'Sayt';
       try {
-        const { data, error } = await lessonCall('ping', { id: lesson, tab: tabId.current, visible: !document.hidden, section });
-        if (!id || !active || error || localStorage.getItem(key) !== lesson) return;
+        const visible = !document.hidden;
+        const { data, error } = await lessonCall('ping', { id: lesson, tab: tabId.current, visible, section })
+          .abortSignal(AbortSignal.timeout(4500));
+        if (!id || !active || localStorage.getItem(key) !== lesson) return;
+        if (error) { setConnected(false); return; }
+        setConnected(visible);
         if (data?.id) {
           setConfirmed(previous => previous?.student === id && previous.lesson === lesson ? previous : { student: id, lesson });
         } else {
@@ -69,7 +74,7 @@ export function LessonPresence() {
     };
   }, [id]);
   return id && confirmed?.student === id && localStorage.getItem(keyFor(id)) === confirmed.lesson
-    ? <div className="student-live-badge" role="status">🟢 Jonli darsdasiz</div> : null;
+    ? <div className="student-live-badge" role="status">{connected ? '🟢 Jonli darsdasiz' : 'Dars bilan aloqa tiklanmoqda'}</div> : null;
 }
 
 export function StudentLessonPage() {
