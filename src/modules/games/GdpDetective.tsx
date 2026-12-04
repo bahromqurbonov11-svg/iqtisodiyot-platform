@@ -33,7 +33,13 @@ const correctTotal = deals.reduce((total, deal) => total + (deal.bin === 'final'
 export function GdpDetective() {
   const [answers, setAnswers] = useState<Partial<Record<string, Bin>>>({});
   const [index, setIndex] = useState(0);
-  const deal = deals[index];
+  const [mode, setMode] = useState<'solo' | 'teams'>();
+  const [teamNames, setTeamNames] = useState(['1-jamoa', '2-jamoa']);
+  const teams = teamNames.map((name, team) => ({
+    name: name.trim() || (team + 1) + '-jamoa',
+    points: deals.filter((item, position) => position % 2 === team && answers[item.id] === item.bin).length,
+  }));
+  const deal = mode ? deals[index] : undefined;
   const answer = deal && answers[deal.id];
   const score = deals.filter(item => answers[item.id] === item.bin).length;
   const total = deals.reduce((sum, item) => sum + (answers[item.id] === 'final' ? item.value : 0), 0);
@@ -43,10 +49,36 @@ export function GdpDetective() {
     if (deal && !answer) setAnswers(previous => previous[deal.id] ? previous : { ...previous, [deal.id]: bin });
   }
 
+  function reset() {
+    setAnswers({});
+    setIndex(0);
+    setMode(undefined);
+  }
+
   return <div className="container page gdp-game">
     <PageHeader crumbs={[{ label: 'O‘yinlar', to: paths.games }, { label: 'YaIM detektivi' }]}
       title="YaIM detektivi" description="13-mavzu · Bitimlarni joriy yil YaIMiga ta’siri bo‘yicha saralang." />
-    <div className="gdp-board">
+    {!mode ? <div className="gdp-board">
+      <h2>O‘yin rejimini tanlang</h2>
+      <p>Jamoaviy rejimda ikki jamoa bitta ekranda navbat bilan o‘ynaydi. Har biriga beshtadan bitim beriladi.</p>
+      <div className="gdp-team-names">
+        {teamNames.map((name, team) => <label key={team}>
+          {team + 1}-jamoa nomi
+          <input className="search-control" maxLength={30} value={name}
+            onChange={event => setTeamNames(names => names.map((value, position) => position === team ? event.target.value : value))} />
+        </label>)}
+      </div>
+      <div className="presentation-actions">
+        <Button onClick={() => setMode('teams')}>Jamoaviy o‘yinni boshlash</Button>
+        <Button variant="secondary" onClick={() => setMode('solo')}>Yakka o‘ynash</Button>
+      </div>
+    </div> : <div className="gdp-board">
+      {mode === 'teams' && <div className="gdp-team-scores" aria-label="Jamoalar ballari">
+        {teams.map((team, position) => <div key={position} data-active={Boolean(deal) && index % 2 === position}>
+          <span>{team.name}{deal && index % 2 === position && ' · Navbat sizda'}</span>
+          <strong>{team.points} / 5</strong>
+        </div>)}
+      </div>}
       <div className="gdp-dashboard">
         <div><span>Saralandi</span><strong>{Object.keys(answers).length} / {deals.length}</strong></div>
         <div><span>To‘g‘ri</span><strong>{score}</strong></div>
@@ -77,8 +109,11 @@ export function GdpDetective() {
           {answer && <Button onClick={() => setIndex(index + 1)}>{index === deals.length - 1 ? 'Natijani ko‘rish' : 'Keyingi bitim'}</Button>}
         </div>
       </> : <div className="gdp-feedback">
-        <div><h2>Hisob yakunlandi</h2><p>{score} / {deals.length} ta bitim to‘g‘ri saralandi. To‘g‘ri YaIM <strong>{correctTotal} birlik</strong>.</p></div>
-        <Button onClick={() => { setAnswers({}); setIndex(0); }}>Qayta o‘ynash</Button>
+        <div><h2>Hisob yakunlandi</h2>
+          {mode === 'teams' && <p><strong>{teams[0].points === teams[1].points ? 'Durang' : 'G‘olib — ' + (teams[0].points > teams[1].points ? teams[0].name : teams[1].name)}</strong></p>}
+          <p>{score} / {deals.length} ta bitim to‘g‘ri saralandi. To‘g‘ri YaIM <strong>{correctTotal} birlik</strong>.</p>
+        </div>
+        <Button onClick={reset}>Qayta o‘ynash</Button>
       </div>}
       {duplicateChains.length > 0 && <div className="gdp-duplicates" aria-live="polite">
         {duplicateChains.map(chain => <div key={chain.input}>
@@ -91,6 +126,6 @@ export function GdpDetective() {
           <strong>{item.title}</strong> · {answers[item.id] === item.bin ? 'To‘g‘ri' : 'Xato'}. {item.explanation}
         </li>)}</ul>
       </details>}
-    </div>
+    </div>}
   </div>;
 }
