@@ -6,6 +6,7 @@ import { useAuth } from '@/services/auth/AuthContext';
 import { supabase } from '@/services/supabase';
 import { paths } from '@/navigation/paths';
 import { debatePresets } from '@/data/debates';
+import { catalogService } from '@/services/catalog.service';
 import './debate.css';
 
 type Phase = 'lobby' | 'vote' | 'floor' | 'judge' | 'revote' | 'finished';
@@ -128,6 +129,8 @@ function CreateForm({ busy, create }: { busy: boolean; create: (question: string
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState(['Ha, qo‘shilaman', 'Yo‘q, qo‘shilmayman']);
   const filled = options.filter(option => option.trim()).length;
+  const topics = catalogService.getTopics().data.filter(item => debatePresets.some(preset => preset.topic === item.globalOrder));
+  const [topic, setTopic] = useState(() => topics[0].globalOrder);
   function submit(event: FormEvent) {
     event.preventDefault();
     create(question, options);
@@ -135,8 +138,11 @@ function CreateForm({ busy, create }: { busy: boolean; create: (question: string
   return <Card title="Yangi debat ochish">
     <form className="stack" onSubmit={submit}>
       <fieldset className="debate-presets">
-        <legend>Tayyor debatlar · tanlang, keyin “Debatni ochish” tugmasini bosing</legend>
-        {debatePresets.map(preset => <button key={preset.title} type="button"
+        <legend>Tayyor debatlar · mavzuni va savolni tanlang, keyin “Debatni ochish” tugmasini bosing</legend>
+        <select className="search-control" aria-label="Debat mavzusi" value={topic} onChange={event => setTopic(Number(event.target.value))}>
+          {topics.map(item => <option key={item.id} value={item.globalOrder}>{item.globalOrder}. {item.title}</option>)}
+        </select>
+        {debatePresets.filter(preset => preset.topic === topic).map(preset => <button key={preset.title} type="button"
           className={question === preset.question ? 'is-on' : ''} aria-pressed={question === preset.question}
           onClick={() => { setQuestion(preset.question); setOptions([...preset.options]); }}>
           <small>{preset.topic}-mavzu</small><strong>{preset.title}</strong><span>{preset.question}</span>

@@ -96,3 +96,4 @@ p.debate-pop { display: block; }
 .debate-presets button:hover { transform: translateY(-2px); border-color: var(--c-primary); }
 .debate-presets button.is-on { border-color: var(--c-primary); background: var(--c-mint); }
 .debate-presets small { color: var(--c-primary); font-weight: 700; }
+.debate-presets select { grid-column: 1 / -1; }
