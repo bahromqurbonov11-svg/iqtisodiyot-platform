@@ -5,6 +5,7 @@ import { Button, Card, PageHeader } from '@/components/ui';
 import { useAuth } from '@/services/auth/AuthContext';
 import { supabase } from '@/services/supabase';
 import { paths } from '@/navigation/paths';
+import { debatePresets } from '@/data/debates';
 import './debate.css';
 
 type Phase = 'lobby' | 'vote' | 'floor' | 'judge' | 'revote' | 'finished';
@@ -133,6 +134,14 @@ function CreateForm({ busy, create }: { busy: boolean; create: (question: string
   }
   return <Card title="Yangi debat ochish">
     <form className="stack" onSubmit={submit}>
+      <fieldset className="debate-presets">
+        <legend>Tayyor debatlar · tanlang, keyin “Debatni ochish” tugmasini bosing</legend>
+        {debatePresets.map(preset => <button key={preset.title} type="button"
+          className={question === preset.question ? 'is-on' : ''} aria-pressed={question === preset.question}
+          onClick={() => { setQuestion(preset.question); setOptions([...preset.options]); }}>
+          <small>{preset.topic}-mavzu</small><strong>{preset.title}</strong><span>{preset.question}</span>
+        </button>)}
+      </fieldset>
       <label>Asosiy masala
         <textarea className="search-control" rows={3} maxLength={500} value={question}
           placeholder="Masalan: davlat asosiy oziq-ovqat narxlarini belgilashi kerakmi?"

@@ -89,3 +89,10 @@ p.debate-pop { display: block; }
   .debate-board *, .debate-in, .debate-in *, .debate-pop, .debate-choice, .debate-stamp, .debate-waiting i, .debate-result, .debate-track i { animation: none !important; transition: none !important; }
   .debate-confetti { display: none; }
 }
+
+.debate-presets { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border: 0; padding: 0; margin: 0; min-width: 0; }
+.debate-presets legend { margin-bottom: .5rem; font-weight: 700; }
+.debate-presets button { display: grid; gap: .35rem; align-content: start; text-align: left; font: inherit; color: inherit; background: var(--c-surface); border: 2px solid var(--c-line-strong); border-radius: 16px; padding: 1rem; cursor: pointer; transition: transform .2s, border-color .2s; overflow-wrap: anywhere; }
+.debate-presets button:hover { transform: translateY(-2px); border-color: var(--c-primary); }
+.debate-presets button.is-on { border-color: var(--c-primary); background: var(--c-mint); }
+.debate-presets small { color: var(--c-primary); font-weight: 700; }
