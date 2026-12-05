@@ -8,6 +8,330 @@ export interface DebatePreset {
 
 export const debatePresets: DebatePreset[] = [
   {
+    topic: 1,
+    title: 'Magistratura yoki ish',
+    question: 'Bitiruvchi oldida ikki yo‘l: magistraturada o‘qish yoki darhol ishga kirish. Muqobil xarajatni hisobga olsak, qaysi biri oqilona?',
+    options: [
+      'Magistratura: bugungi daromaddan voz kechish keyin qoplanadi',
+      'Ish: tajriba va daromadni ikki yilga kechiktirish qimmatga tushadi',
+    ],
+  },
+  {
+    topic: 1,
+    title: 'Soliq imtiyozi',
+    question: 'Kichik biznes uchun soliq stavkasi pasaytirildi, bir yildan so‘ng shu toifadan tushum biroz kamaydi. Imtiyoz bekor qilinsinmi?',
+    options: [
+      'Ha, byudjetga tushum kamaygan bo‘lsa, imtiyoz o‘zini oqlamadi',
+      'Yo‘q, biznes, bandlik va soliq bazasi o‘sishini ham kutib baholash kerak',
+    ],
+  },
+  {
+    topic: 1,
+    title: 'Bepul narsa bormi',
+    question: 'Shahar markazidagi katta yer maydonida nima qurilsin: hamma uchun bepul bog‘mi yoki ish o‘rni beradigan savdo majmuasi?',
+    options: [
+      'Bog‘: dam olish va toza havo daromaddan muhimroq',
+      'Savdo majmuasi: ish o‘rni va soliq tushumi shahar uchun zarurroq',
+    ],
+  },
+  {
+    topic: 2,
+    title: 'Robot yoki ishchi',
+    question: 'Tikuvchilik fabrikasi avtomat liniya olsa, unumdorlik ikki baravar oshadi, lekin ishchilarning uchdan biri ortiqcha bo‘lib qoladi. Liniya olinsinmi?',
+    options: [
+      'Ha, unumdorlik oshmasa, korxona raqobatda yutqazadi va hamma ishsiz qoladi',
+      'Yo‘q, ish o‘rinlari saqlanib, unumdorlik bosqichma-bosqich oshirilsin',
+    ],
+  },
+  {
+    topic: 2,
+    title: 'Uzun ish kuni',
+    question: 'Korxona ko‘proq mahsulot chiqarmoqchi. Ish kunini uzaytirish to‘g‘rimi yoki texnologiya va malakaga pul tikish kerakmi?',
+    options: [
+      'Ish vaqtini haq to‘lab uzaytirish: natija tez va xarajati aniq',
+      'Texnologiya va malaka: charchagan ishchining unumi baribir pasayadi',
+    ],
+  },
+  {
+    topic: 2,
+    title: 'To‘rt kunlik hafta',
+    question: 'Ish haftasi to‘rt kunga qisqartirilsa, mehnat unumdorligi shuncha oshib, mahsulot kamaymaydimi?',
+    options: [
+      'Ha, dam olgan xodim qisqa vaqtda ham shuncha ish qiladi',
+      'Yo‘q, ko‘p sohada mahsulot va daromad kamayadi',
+    ],
+  },
+  {
+    topic: 3,
+    title: 'Davlat korxonasi',
+    question: 'Zarar ko‘rayotgan davlat korxonasini xususiy investorga sotish kerakmi yoki davlatda qoldirib, boshqaruvini yangilash kerakmi?',
+    options: [
+      'Sotilsin: xususiy mulkdor o‘z pulini tejaydi va samarali boshqaradi',
+      'Davlatda qolsin: yaxshi rahbar va nazorat bilan ham tuzatish mumkin',
+    ],
+  },
+  {
+    topic: 3,
+    title: 'Reja yoki bozor',
+    question: 'Universitetda qaysi yo‘nalishga nechta talaba qabul qilinishini kim hal qilgani ma’qul?',
+    options: [
+      'Davlat rejasi: mamlakatga kerakli mutaxassislar kafolatlanadi',
+      'Bozor talabi: talaba va ish beruvchining tanlovi hal qilsin',
+    ],
+  },
+  {
+    topic: 3,
+    title: 'Yotoqxona kimniki',
+    question: 'Talabalar yotoqxonasini kim boshqargani yaxshi: davlat universitetimi yoki xususiy kompaniya?',
+    options: [
+      'Universitet: narx arzon va hamma talaba uchun ochiq bo‘ladi',
+      'Xususiy kompaniya: sharoit va xizmat sifati raqobat tufayli yaxshilanadi',
+    ],
+  },
+  {
+    topic: 4,
+    title: 'Brend narxi',
+    question: 'Bir xil matodan tikilgan ikki futbolkaning biri brend yorlig‘i uchun uch baravar qimmat. Bu narx adolatlimi?',
+    options: [
+      'Ha, xaridor uchun naflilik faqat mato emas, obro‘ va ishonch ham',
+      'Yo‘q, qiymatni mehnat va xarajat belgilaydi, yorliq ortiqcha haq',
+    ],
+  },
+  {
+    topic: 4,
+    title: 'Barter qaytsa',
+    question: 'Qo‘shni xizmat almashish ilovasi ochildi: dars berib, evaziga ta’mir xizmati olasiz. Bunday ayirboshlash pul o‘rnini bosa oladimi?',
+    options: [
+      'Ha, ishonchli ilova bo‘lsa, ko‘p xizmatni pulsiz almashsa bo‘ladi',
+      'Yo‘q, umumiy o‘lchovsiz adolatli nisbat va qulay almashuv bo‘lmaydi',
+    ],
+  },
+  {
+    topic: 4,
+    title: 'Raqamli pul',
+    question: 'Kriptovalyuta kelajakda oddiy pulning barcha vazifalarini bajara oladimi?',
+    options: [
+      'Ha, texnologiya rivoji pulning yangi shaklini yaratadi',
+      'Yo‘q, qiymati keskin o‘zgaradigan narsa o‘lchov va jamg‘arma bo‘lolmaydi',
+    ],
+  },
+  {
+    topic: 5,
+    title: 'Onlayn bozor',
+    question: 'Onlayn marketpleyslar an’anaviy bozor va do‘konlarni siqib chiqarsa, bu jamiyat uchun foydalimi?',
+    options: [
+      'Foydali: narx ochiq, tanlov katta, vositachilar kamayadi',
+      'Zararli: mayda savdogarlar ishsiz qoladi, platforma kuchi oshib ketadi',
+    ],
+  },
+  {
+    topic: 5,
+    title: 'Konsert chiptasi',
+    question: 'Mashhur xonanda konsertiga chiptalar tugagach, ular ikki baravar qimmatga qayta sotilmoqda. Qayta sotish taqiqlansinmi?',
+    options: [
+      'Taqiqlansin: chayqovchi qiymat yaratmaydi, muxlisdan ortiqcha pul oladi',
+      'Taqiqlanmasin: narx talabni ko‘rsatadi, chipta eng qadrlaganga yetadi',
+    ],
+  },
+  {
+    topic: 5,
+    title: 'Davlat aralashsinmi',
+    question: 'Bozor o‘zi hamma muammoni hal qila oladimi? Masalan, havoni ifloslantirayotgan zavodlar masalasida.',
+    options: [
+      'Bozor yetarli: xaridor va raqobat iflos ishlab chiqaruvchini jazolaydi',
+      'Davlat kerak: ifloslanish narxda aks etmaydi, qoida va to‘lov zarur',
+    ],
+  },
+  {
+    topic: 6,
+    title: 'Taksi tarifi',
+    question: 'Yomg‘irli kechada taksi ilovasi narxni ikki baravar oshiradi. Bu adolatlimi?',
+    options: [
+      'Adolatli: yuqori narx ko‘proq haydovchini yo‘lga chiqaradi',
+      'Adolatsiz: odamning iloji yo‘qligidan foydalanilmoqda',
+    ],
+  },
+  {
+    topic: 6,
+    title: 'Oshxonada narx',
+    question: 'Universitet oshxonasida tushlik narxi pastdan belgilab qo‘yilsa, talabalar yutadimi?',
+    options: [
+      'Yutadi: har bir talaba arzon ovqatlana oladi',
+      'Yutqazadi: navbat, taqchillik va sifat pasayishi boshlanadi',
+    ],
+  },
+  {
+    topic: 6,
+    title: 'Uy ijarasi',
+    question: 'Sentyabrda talabalar ko‘payib, ijara narxi ko‘tariladi. Davlat ijara narxiga yuqori chegara qo‘ysinmi?',
+    options: [
+      'Qo‘ysin: talaba va kam daromadli oilalar himoyalanadi',
+      'Qo‘ymasin: taklif kamayadi, yechim ko‘proq uy va yotoqxona qurish',
+    ],
+  },
+  {
+    topic: 7,
+    title: 'Yagona yetkazuvchi',
+    question: 'Faraz qiling: ikki yirik yetkazib berish ilovasi birlashib, bitta platforma bo‘lmoqchi. Bunga ruxsat berilsinmi?',
+    options: [
+      'Ruxsat: yirik platforma xarajatni tejaydi va xizmatni yaxshilaydi',
+      'Rad etilsin: raqobat yo‘qolsa, narx va komissiya oshadi',
+    ],
+  },
+  {
+    topic: 7,
+    title: 'Tabiiy monopoliya',
+    question: 'Elektr tarmog‘iga bir nechta xususiy kompaniya kiritilsa, iste’molchi yutadimi?',
+    options: [
+      'Yutadi: raqobat xizmatni yaxshilaydi va isrofni kamaytiradi',
+      'Yutmaydi: tarmoqni takrorlash qimmat, bitta nazoratli korxona arzonroq',
+    ],
+  },
+  {
+    topic: 7,
+    title: 'Reklama kurashi',
+    question: 'Blogerga raqib kafeni yomonlash uchun haq to‘lash holatlari bor. Blogerlar reklamasi qat’iy tartibga solinsinmi?',
+    options: [
+      'Ha, yashirin va yolg‘on reklama g‘irrom raqobat, javobgarlik bo‘lsin',
+      'Yo‘q, auditoriya o‘zi ajratadi, ortiqcha qoida kichik biznesga zarar',
+    ],
+  },
+  {
+    topic: 8,
+    title: 'Talaba chegirmasi',
+    question: 'Kinoteatr va transport talabalarga arzon narx qo‘ysa, boshqalarga nisbatan adolatlimi?',
+    options: [
+      'Adolatli: daromadi kamroq guruh uchun narx farqi foydali',
+      'Adolatsiz: bir xizmatga hamma bir xil narx to‘lashi kerak',
+    ],
+  },
+  {
+    topic: 8,
+    title: 'Shaxsiy narx',
+    question: 'Internet-do‘kon sizning qidiruvlaringizga qarab narxni boshqalardan qimmatroq ko‘rsatsa, bunga yo‘l qo‘yilsinmi?',
+    options: [
+      'Yo‘l qo‘yilsin: bu ham talabga qarab narx belgilash',
+      'Taqiqlansin: shaxsiy ma’lumotdan foydalanib aldash hisoblanadi',
+    ],
+  },
+  {
+    topic: 8,
+    title: 'Narx urushi',
+    question: 'Raqib narxni 20 foiz tushirdi. Sizning firmangiz nima qilishi kerak?',
+    options: [
+      'Javoban narxni tushirish: mijozni yo‘qotsak, qaytarish qiyin',
+      'Narxni saqlab, sifat va xizmatni oshirish: narx urushida hamma yutqazadi',
+    ],
+  },
+  {
+    topic: 9,
+    title: 'Baho yoki tajriba',
+    question: 'Ish beruvchi sifatida kimni tanlaysiz: a’lo baholi, tajribasiz bitiruvchinimi yoki o‘rtacha baholi, ikki yil ishlagan talabanimi?',
+    options: [
+      'A’lochi: puxta bilim va intizom uzoq muddatda ustun keladi',
+      'Tajribali: amaliy ko‘nikma darhol natija beradi',
+    ],
+  },
+  {
+    topic: 9,
+    title: 'Ishbay yoki oylik',
+    question: 'Kafe ofitsiantlariga qat’iy oylik to‘lagan ma’qulmi yoki savdodan foiz?',
+    options: [
+      'Qat’iy oylik: barqaror daromad va jamoada tinchlik',
+      'Savdodan foiz: yaxshi ishlagan ko‘proq oladi, xizmat yaxshilanadi',
+    ],
+  },
+  {
+    topic: 9,
+    title: 'Maosh sir bo‘lsinmi',
+    question: 'Korxonada barcha xodimlarning ish haqi ochiq e’lon qilinishi kerakmi?',
+    options: [
+      'Ochiq bo‘lsin: asossiz farq va kamsitish kamayadi',
+      'Sir qolsin: ochiqlik hasad va nizolarni ko‘paytiradi',
+    ],
+  },
+  {
+    topic: 10,
+    title: 'Startap yoki lavozim',
+    question: 'Sizga ikkita taklif: yirik bankda barqaror ish yoki do‘stlar bilan startap ochish. Qaysi biri to‘g‘ri tanlov?',
+    options: [
+      'Bank: tajriba, aloqalar va jamg‘arma yig‘ib, keyin biznes ochish',
+      'Startap: yoshlikda tavakkal arzon, xatodan ham o‘rganiladi',
+    ],
+  },
+  {
+    topic: 10,
+    title: 'Qarzga biznes',
+    question: 'Tajribasiz talaba biznes ochish uchun bank krediti olishi kerakmi?',
+    options: [
+      'Ha, aniq hisob-kitob bo‘lsa, kredit imkoniyatni tezlashtiradi',
+      'Yo‘q, avval kichik o‘z mablag‘i bilan g‘oyani sinab ko‘rish kerak',
+    ],
+  },
+  {
+    topic: 10,
+    title: 'Franshiza yoki o‘z brend',
+    question: 'Qahvaxona ochmoqchisiz. Mashhur franshizani olasizmi yoki o‘z brendingizni yaratasizmi?',
+    options: [
+      'Franshiza: sinalgan model va tanilgan nom xatarni kamaytiradi',
+      'O‘z brendi: erkinlik katta, to‘lovsiz va foyda butunlay o‘zingizniki',
+    ],
+  },
+  {
+    topic: 11,
+    title: 'Aziza ishdan ketsinmi',
+    question: 'Aziza qandolat sexi ochsa, oyiga 8 mln so‘m buxgalteriya foydasi ko‘radi, lekin 6 mln maosh, 2 mln ijara va 1 mln depozit foizidan voz kechadi. Sex ochsinmi?',
+    options: [
+      'Ochsin: sex kelajakda kengayadi va foyda o‘sadi',
+      'Ochmasin: ichki xarajatlar hisobga olinsa, iqtisodiy foyda manfiy',
+    ],
+  },
+  {
+    topic: 11,
+    title: 'Zarardagi kafe',
+    question: 'Kafe yozda zarar ko‘ryapti: tushum o‘zgaruvchi xarajatlarni qoplaydi, ijarani esa to‘liq qoplamaydi. Vaqtincha yopilsinmi?',
+    options: [
+      'Ishlashda davom etsin: doimiy xarajatning bir qismi baribir qoplanadi',
+      'Yopilsin: zarar ko‘rib ishlash qarzni va xatarni oshiradi',
+    ],
+  },
+  {
+    topic: 11,
+    title: 'Arzon xomashyo',
+    question: 'Foydani oshirish uchun korxona arzonroq, ammo sifati pastroq xomashyoga o‘tishi to‘g‘rimi?',
+    options: [
+      'To‘g‘ri: narx ham tushsa, arzon mahsulotga xaridor topiladi',
+      'Noto‘g‘ri: obro‘ va mijoz yo‘qoladi, foydani unumdorlik bilan oshirish kerak',
+    ],
+  },
+  {
+    topic: 12,
+    title: 'Suv pullik bo‘lsinmi',
+    question: 'Fermerlar sug‘orish suvi uchun to‘liq haq to‘lashi kerakmi?',
+    options: [
+      'Ha, pullik suv tejashga va tomchilatib sug‘orishga undaydi',
+      'Yo‘q, xarajat oshib, oziq-ovqat qimmatlashadi va kichik fermer qiynaladi',
+    ],
+  },
+  {
+    topic: 12,
+    title: 'Katta klaster yoki oila',
+    question: 'Qishloq xo‘jaligini qaysi biri yaxshiroq rivojlantiradi: yirik agroklasterlarmi yoki oilaviy fermer xo‘jaliklarimi?',
+    options: [
+      'Klaster: sarmoya, texnologiya va qayta ishlash bir joyda',
+      'Oilaviy xo‘jalik: yer egasi ko‘proq g‘amxo‘r, daromad qishloqda qoladi',
+    ],
+  },
+  {
+    topic: 12,
+    title: 'Yerga uy qurilsinmi',
+    question: 'Shahar chekkasidagi unumdor ekin yeriga uy-joy majmuasi qurishga ruxsat berilsinmi?',
+    options: [
+      'Berilsin: uy-joyga talab katta, yer ko‘proq daromad keltiradi',
+      'Berilmasin: unumdor yer cheklangan va uni qayta tiklab bo‘lmaydi',
+    ],
+  },
+  {
     topic: 13,
     title: 'YaIM va farovonlik',
     question: 'Real YaIM o‘sishi aholi farovonligi oshganini isbotlaydimi?',
