@@ -1,0 +1,91 @@
+.debate-board:fullscreen { background: var(--c-paper); padding: 2rem 4vw; overflow: auto; font-size: 1.25rem; }
+.debate-bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
+.debate-code { font-size: 2rem; letter-spacing: .15em; color: var(--c-primary-dark); }
+.debate-stage { color: var(--c-primary); font-weight: 700; }
+.debate-question { font-size: clamp(1.6rem, 3.6vw, 3rem); line-height: 1.2; overflow-wrap: anywhere; }
+.debate-phone-question { font-size: 1.2rem; overflow-wrap: anywhere; }
+.debate-join { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
+.debate-join img { width: min(280px, 100%); image-rendering: pixelated; border-radius: 12px; }
+.debate-join p { flex: 1 1 240px; }
+.debate-options { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.debate-options li { display: flex; gap: .75rem; align-items: center; padding: 1rem; border: 3px solid; border-radius: 16px; background: var(--c-surface); font-size: 1.25rem; overflow-wrap: anywhere; }
+.debate-options b { color: #fff; border-radius: 10px; padding: .25rem .75rem; }
+.debate-count { font-size: 1.5rem; font-weight: 700; }
+.debate-results { display: grid; gap: .75rem; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 16px; padding: 1.25rem; }
+.debate-results small { color: var(--c-muted); font-weight: 400; }
+.debate-result > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; overflow-wrap: anywhere; }
+.debate-track { height: 18px; border-radius: 9px; background: var(--c-line); overflow: hidden; margin-top: .25rem; }
+.debate-track--rated { background: var(--c-danger); }
+.debate-track i { display: block; height: 100%; background: var(--c-success); transition: width .6s; }
+.debate-verdict { font-size: 1.35rem; font-weight: 700; }
+.debate-hand { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.debate-speaker { border: 4px solid; border-radius: 20px; background: var(--c-surface); padding: 1.5rem; text-align: center; display: grid; gap: .5rem; justify-items: center; }
+.debate-speaker h3 { font-size: clamp(1.8rem, 4vw, 3.2rem); }
+.debate-judge { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.debate-judge button { min-height: 96px; border-radius: 16px; border: 3px solid; font: inherit; font-weight: 700; cursor: pointer; background: var(--c-surface); overflow-wrap: anywhere; }
+.debate-yes { border-color: var(--c-success) !important; color: #1c5c3c; }
+.debate-no { border-color: var(--c-danger) !important; color: #8f2f27; }
+.debate-yes.is-on { background: var(--c-success); color: #fff; }
+.debate-no.is-on { background: var(--c-danger); color: #fff; }
+.debate-judge button:disabled { cursor: default; opacity: .7; }
+.is-supported { color: #1c6b43; }
+.is-rejected { color: #a3352b; }
+.debate-options li.is-winner { background: var(--c-success-soft); border-width: 6px; }
+
+/* Interaktiv effektlar */
+.debate-steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; padding: 0; margin: 0; }
+.debate-steps li { text-align: center; font-size: .85rem; color: var(--c-muted); border-top: 6px solid var(--c-line); padding-top: .35rem; border-radius: 4px; transition: border-color .4s; overflow-wrap: anywhere; }
+.debate-steps li.is-past { border-color: var(--c-primary); }
+.debate-steps li.is-now { border-color: var(--c-accent); color: var(--c-ink); font-weight: 800; }
+.debate-in { animation: debate-in .5s ease both; }
+.debate-pop { display: inline-block; animation: debate-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+p.debate-pop { display: block; }
+.debate-roster { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: 0; }
+.debate-roster li { padding: .35rem .8rem; border-radius: 99px; background: var(--c-surface); border: 2px solid var(--c-line-strong); animation: debate-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; transition: background .3s, border-color .3s; overflow-wrap: anywhere; }
+.debate-roster li.is-done { background: var(--c-success-soft); border-color: var(--c-success); font-weight: 700; }
+.debate-ring-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: center; }
+.debate-ring { width: 110px; height: 110px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(var(--c-surface) 58%, transparent 60%), conic-gradient(var(--c-success) calc(var(--p) * 1%), var(--c-line) 0); font-size: 2.2rem; font-weight: 800; }
+.debate-options li { animation: debate-in .5s ease both; }
+.debate-options li:nth-child(2) { animation-delay: .12s; }
+.debate-options li:nth-child(3) { animation-delay: .24s; }
+.debate-options li:nth-child(4) { animation-delay: .36s; }
+.debate-choice { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 84px; padding: 1rem; text-align: left; font: inherit; font-size: 1.1rem; font-weight: 600; color: var(--c-ink); background: var(--c-surface); border: 3px solid var(--side); border-radius: 18px; cursor: pointer; transition: transform .2s, background .25s, opacity .25s; overflow-wrap: anywhere; }
+.debate-choice b { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: var(--side); color: #fff; font-size: 1.3rem; }
+.debate-choice:active { transform: scale(.96); }
+.debate-choice.is-on { background: var(--side); color: #fff; transform: scale(1.02); }
+.debate-choice.is-on b { background: #fff; color: var(--side); animation: debate-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+.debate-choice.is-off { opacity: .6; }
+.debate-judge button { display: grid; place-content: center; justify-items: center; gap: .25rem; transition: transform .2s, background .25s; }
+.debate-judge button i { font-style: normal; font-size: 2.2rem; }
+.debate-judge button:active { transform: scale(.94); }
+.debate-judge button.is-on { transform: scale(1.04); }
+.debate-judge button.is-on i { animation: debate-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+.debate-mic { justify-self: center; align-self: center; margin-inline: auto; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 2.4rem; animation: debate-pulse 1.4s ease-in-out infinite; }
+.debate-clock { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.debate-speaker { animation: debate-in .5s ease both; }
+.debate-hand { animation: debate-in .4s ease both; padding: .6rem .8rem; border-radius: 14px; background: var(--c-mint-soft); }
+.debate-hand-up { animation: debate-wave 1.2s ease-in-out infinite; }
+.debate-stamp { text-align: center; padding: 1.25rem; border: 4px solid currentColor; border-radius: 20px; animation: debate-stamp .6s cubic-bezier(.2, 1.5, .4, 1) both; }
+.debate-stamp.is-supported { background: var(--c-success-soft); }
+.debate-stamp.is-rejected { background: var(--c-danger-soft); }
+.debate-stamp span { font-size: 3rem; }
+.debate-track i { animation: debate-grow .9s ease-out both; transform-origin: left; }
+.debate-result { animation: debate-in .5s ease both; }
+.debate-waiting { display: flex; gap: .6rem; justify-content: center; padding: 1rem; }
+.debate-waiting i { width: 16px; height: 16px; border-radius: 50%; background: var(--c-primary); animation: debate-bounce 1s ease-in-out infinite; }
+.debate-waiting i:nth-child(2) { animation-delay: .15s; }
+.debate-waiting i:nth-child(3) { animation-delay: .3s; }
+.debate-confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+.debate-confetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; animation: debate-fall 3s linear both; }
+@keyframes debate-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes debate-pop { from { transform: scale(.4); opacity: 0; } }
+@keyframes debate-stamp { from { transform: scale(2) rotate(-8deg); opacity: 0; } }
+@keyframes debate-grow { from { transform: scaleX(0); } }
+@keyframes debate-pulse { 50% { transform: scale(1.12); box-shadow: 0 0 0 16px rgba(39, 110, 89, .15); } }
+@keyframes debate-bounce { 50% { transform: translateY(-10px); } }
+@keyframes debate-wave { 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg); } }
+@keyframes debate-fall { to { transform: translateY(110vh) rotate(720deg); opacity: .3; } }
+@media (prefers-reduced-motion: reduce) {
+  .debate-board *, .debate-in, .debate-in *, .debate-pop, .debate-choice, .debate-stamp, .debate-waiting i, .debate-result, .debate-track i { animation: none !important; transition: none !important; }
+  .debate-confetti { display: none; }
+}

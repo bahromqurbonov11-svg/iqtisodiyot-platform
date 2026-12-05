@@ -80,6 +80,7 @@ export const router = createHashRouter([
       { path: '/oyinlar/dars-rejimi', lazy: async () => ({ Component: (await import('@/modules/games/GroupGames')).ClassroomGated }) },
       { path: '/oyinlar/biznes-yolak', lazy: async () => ({ Component: (await import('@/modules/games/GroupGames')).BusinessGated }) },
       { path: '/oyinlar/jonli', lazy: async () => ({ Component: (await import('@/modules/games/LiveGamesPage')).LiveGamesPage }) },
+      { path: '/oyinlar/debat', lazy: async () => ({ Component: (await import('@/modules/games/DebatePage')).DebatePage }) },
       { path: '/oyinlar/battle', lazy: async () => ({ Component: (await import('@/modules/games/LiveGamesPage')).BattlePage }) },
       { path: '/oyinlar/yaim-detektivi', lazy: async () => ({ Component: (await import('@/modules/games/GdpDetective')).GdpDetective }) },
       { path: '/oyinlar/iqtisodiy-zarbalar', lazy: async () => ({ Component: (await import('@/modules/games/MacroShocks')).MacroShocks }) },

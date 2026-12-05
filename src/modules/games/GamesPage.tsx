@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, BookOpen, Crosshair, Flag, GitCompareArrows, Lightbulb, PackageSearch, SlidersHorizontal, Timer, Users, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BookOpen, Crosshair, Flag, GitCompareArrows, Lightbulb, MessagesSquare, PackageSearch, SlidersHorizontal, Timer, Users, type LucideIcon } from 'lucide-react';
 import { Badge, Button, PageHeader } from '@/components/ui';
 import { Reveal } from '@/components/motion/Motion';
 import { GameScene } from './GameScene';
@@ -74,6 +74,7 @@ export function GamesPage() {
         <div className="presentation-actions">
           <Button to={paths.game('jonli')} icon={<Users size={18} />}>Jonli aralash o‘yin</Button>
           <Button to={paths.game('battle')} icon={<Users size={18} />}>Battle</Button>
+          <Button to={paths.game('debat')} icon={<MessagesSquare size={18} />}>Debat</Button>
         </div>
       </section>
 

@@ -37,8 +37,9 @@ export function LoginPage() {
     try {
       await provider.signIn(login, password);
       const code = params.get('xona')?.toUpperCase();
-      const destination = params.get('battle') === '1' && code && /^[A-F0-9]{6}$/.test(code)
-        ? paths.game('battle') + '?xona=' + code : paths.home;
+      const room = params.get('battle') === '1' ? 'battle' : params.get('debat') === '1' ? 'debat' : null;
+      const destination = room && code && /^[A-F0-9]{6}$/.test(code)
+        ? paths.game(room) + '?xona=' + code : paths.home;
       navigate(destination, { replace: true });
     } catch (err) {
       setError(
