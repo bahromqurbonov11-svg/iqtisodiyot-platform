@@ -5,9 +5,10 @@ import { Card, PageHeader } from '@/components/ui';
 import { catalogService } from '@/services/catalog.service';
 import { TopicAccessNotice, useTopicAccess } from '@/services/TopicAccess';
 import { paths } from '@/navigation/paths';
-import { loadTopicContent } from './topicContent';
+import { openTopicContent } from './topicContent';
 import { tr, useI18n } from '@/i18n';
 import { useTexts } from '@/i18n/remote';
+import { LectureFigure, figureKey } from './LectureFigure';
 
 type Block =
   | { type: 'heading' | 'paragraph'; text: string }
@@ -47,31 +48,36 @@ export function LecturesPage() {
 function LectureReader({ number }: { number: number }) {
   useI18n();
   const [blocks, setBlocks] = useState<Block[]>();
+  const [images, setImages] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useTexts((blocks ?? []).flatMap(block => block.type === 'table' ? block.rows.flat().map(cell => cell.text)
-    : block.type === 'image' ? [] : [block.text]));
+    : [block.type === 'image' ? figureKey(block.src) : block.text]));
   const [fontSize, setFontSize] = useState(16);
   useEffect(() => {
     let active = true;
-    const images: string[] = [];
-    void loadTopicContent(number).then(async zip => {
-      const file = zip.file('lecture.json');
-      if (!file) throw new Error('Lecture unavailable');
-      const content = JSON.parse(await file.async('string')) as Block[];
-      const prepared = await Promise.all(content.map(async block => {
-        if (block.type !== 'image') return block;
-        const image = zip.file(block.src);
-        if (!image) throw new Error('Lecture image unavailable');
-        const blob = await image.async('blob');
-        if (!active) return block;
-        const src = URL.createObjectURL(new Blob([blob], { type: 'image/png' }));
-        images.push(src);
-        return { ...block, src };
+    const urls: string[] = [];
+    // Avval matn ko‘rsatiladi, chizmalar kelgan sari o‘z joyiga tushadi.
+    void openTopicContent(number).then(async read => {
+      const content = JSON.parse(await (await read('lecture.json')).text()) as Block[];
+      if (!active) return;
+      setBlocks(content);
+      await Promise.all(content.map(async block => {
+        if (block.type !== 'image') return;
+        const image = await read(block.src);
+        if (!active) return;
+        const url = URL.createObjectURL(new Blob([image], { type: 'image/png' }));
+        urls.push(url);
+        setImages(loaded => ({ ...loaded, [block.src]: url }));
       }));
-      if (active) setBlocks(prepared);
     }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; images.forEach(src => URL.revokeObjectURL(src)); };
-  }, [number]);
+    return () => { active = false; urls.forEach(url => URL.revokeObjectURL(url)); };
+  }, [number, attempt]);
+  function retry() {
+    setFailed(false);
+    setImages({});
+    setAttempt(value => value + 1);
+  }
   return <Card className="lecture-reader">
     <div className="presentation-actions lecture-reading-tools" role="group" aria-label={tr('Matn kattaligi')}>
       <button type="button" className="btn btn--secondary" aria-label={tr('Matnni kichraytirish')} disabled={fontSize <= 14}
@@ -80,11 +86,14 @@ function LectureReader({ number }: { number: number }) {
         onClick={() => setFontSize(size => size + 2)}>A+</button>
       <span aria-live="polite">{`${fontSize} px`}</span>
     </div>
-    {failed && <p role="alert">{tr('Ma’ruzani yuklab bo‘lmadi. Sahifani yangilang.')}</p>}
+    {failed && <div role="alert">
+      <p>{blocks ? tr('Ayrim chizmalar yuklanmadi. Internet aloqasini tekshiring.') : tr('Ma’ruzani yuklab bo‘lmadi. Internet aloqasini tekshiring.')}</p>
+      <button type="button" className="btn btn--secondary" onClick={retry}>{tr('Qayta urinish')}</button>
+    </div>}
     {!failed && !blocks && <p role="status">{tr('Ma’ruza yuklanmoqda…')}</p>}
     <div style={{ fontSize }}>{blocks?.map((block, i) => {
       if (block.type === 'heading') return <h2 key={i}>{tr(block.text)}</h2>;
-      if (block.type === 'image') return <img key={i} src={block.src} alt={tr('Ma’ruzadagi chizma')} loading="lazy" />;
+      if (block.type === 'image') return <LectureFigure key={i} name={block.src} src={images[block.src]} failed={failed} />;
       if (block.type === 'table') return <div key={i} className="lecture-table-scroll" tabIndex={0} aria-label={tr('Ma’ruza jadvali')}>
         <table><tbody>{block.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => (
           <td key={cellIndex} colSpan={cell.span}>{tr(cell.text)}</td>

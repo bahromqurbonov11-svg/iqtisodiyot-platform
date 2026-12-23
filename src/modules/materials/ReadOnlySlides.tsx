@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Presentation } from 'lucide-react';
-import { loadTopicContent } from './topicContent';
+import { openTopicContent } from './topicContent';
 import { topicStyle } from '@/modules/catalog/topicStyle';
 import { tr, useI18n } from '@/i18n';
 import { useTexts } from '@/i18n/remote';
@@ -23,10 +23,8 @@ export function ReadOnlySlides({ number }: { number: number }) {
 
   useEffect(() => {
     let active = true;
-    void loadTopicContent(number).then(async zip => {
-      const file = zip.file('slides.json');
-      if (!file) throw new Error('Slides unavailable');
-      const pages = JSON.parse(await file.async('string')) as string[][];
+    void openTopicContent(number).then(async read => {
+      const pages = JSON.parse(await (await read('slides.json')).text()) as string[][];
       if (active) setSlides(pages);
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };

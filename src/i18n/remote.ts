@@ -20,6 +20,12 @@ async function request(locale: 'ru' | 'en', texts: string[]) {
   addTranslations(locale, data as Record<string, string>);
 }
 
+/** Matnlar tarjimasini kutib oladi (rasm va fayl ichidagi yozuvlar uchun). */
+export async function loadTexts(locale: 'ru' | 'en', texts: string[]) {
+  const missing = [...new Set(texts)].filter(text => text.trim() && !hasTranslation(text));
+  for (let i = 0; i < missing.length; i += BATCH) await request(locale, missing.slice(i, i + BATCH));
+}
+
 /** Ko‘rsatiladigan matnlarni beradi; tarjima kelguncha tr() o‘zbekchasini qaytarib turadi. */
 export function useTexts(texts: readonly (string | null | undefined)[]) {
   const { locale } = useI18n();
