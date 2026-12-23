@@ -10,7 +10,8 @@ export function AdminLearnersPage() {
   const [group, setGroup] = useState('');
   const [query, setQuery] = useState('');
   const students = (data?.students ?? []).filter(student =>
-    (!group || String(student.group_id) === group) && student.name.toLocaleLowerCase('uz').includes(query.trim().toLocaleLowerCase('uz')));
+    (!group || (group === 'ungrouped' ? student.group_id == null : String(student.group_id) === group)) && student.name.toLocaleLowerCase('uz').includes(query.trim().toLocaleLowerCase('uz')));
+  const ungrouped = data?.students.filter(student => student.group_id == null).length ?? 0;
   return <>
     <PageHeader eyebrow="Administrator paneli" title="Talabalar va guruhlar" />
     <Card className="mt-5">
@@ -23,13 +24,14 @@ export function AdminLearnersPage() {
         <label>Guruh<select className="search-control" value={group} onChange={e => setGroup(e.target.value)}>
           <option value="">Barcha guruhlar</option>
           {data.groups.map(g => <option key={g.id} value={g.id}>{g.name} ({data.students.filter(s => s.group_id === g.id).length})</option>)}
+          {(ungrouped > 0 || group === 'ungrouped') && <option value="ungrouped">Guruhsiz ({ungrouped})</option>}
         </select></label>
         <label>Ism yoki familiya<input type="search" className="search-control" value={query} onChange={e => setQuery(e.target.value)} /></label>
         <p>{students.length} ta talaba</p>
         {students.length > 0 && <ul className="admin-roster">
           {students.map(s => <li key={s.id}>
             <strong>{s.name || 'Ismi kiritilmagan'}</strong>
-            <span>{data.groups.find(g => g.id === s.group_id)?.name ?? 'Guruh biriktirilmagan'}</span>
+            <span>{data.groups.find(g => g.id === s.group_id)?.name ?? 'Guruhsiz'}</span>
             <Link to={paths.analytics + '?talaba=' + s.id}>Natijalar</Link>
           </li>)}
         </ul>}
