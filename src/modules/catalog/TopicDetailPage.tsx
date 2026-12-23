@@ -23,6 +23,8 @@ import { paths } from '@/navigation/paths';
 import { NotFoundPage } from '@/modules/public/NotFoundPage';
 import { SlidesList } from '@/modules/materials/SlidesList';
 import { materialsService } from '@/services/materials.service';
+import { repairSlideText } from './slideText';
+import { downloadBytes } from '@/services/download';
 import { supabase } from '@/services/supabase';
 import { useAuth } from '@/services/auth/AuthContext';
 
@@ -375,13 +377,12 @@ function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; on
 
     async function open() {
       try {
-        const [result, { parse }, { renderSlide }] = await Promise.all([
-          supabase.storage.from('learning-resources').download(file.file_path),
+        const [original, { parse }, { renderSlide }] = await Promise.all([
+          downloadBytes('learning-resources', file.file_path),
           import('@pagus-kit/core'),
           import('@pagus-kit/renderer'),
         ]);
-        if (result.error || !result.data) throw new Error('Presentation unavailable');
-        const bytes = await translatePresentation(await result.data.arrayBuffer());
+        const bytes = await translatePresentation(original.buffer as ArrayBuffer);
         const [presentation, links] = await Promise.all([parse(bytes), readSlideLinks(bytes).catch(() => null)]);
         if (presentation.slides.length === 0) throw new Error('Presentation is empty');
         if (active) setDeck({ presentation, renderSlide, links });
@@ -399,7 +400,7 @@ function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; on
     try {
       const current = deck.presentation.slides[slide];
       const { svg } = deck.renderSlide(current, deck.presentation.slideSize);
-      const animatedSvg = renderAnimationStep(repairSlideArtwork(svg), current.animations, step);
+      const animatedSvg = renderAnimationStep(repairSlideArtwork(repairSlideText(svg)), current.animations, step);
       const url = URL.createObjectURL(new Blob([animatedSvg], { type: 'image/svg+xml' }));
       setImage(url);
       return () => URL.revokeObjectURL(url);

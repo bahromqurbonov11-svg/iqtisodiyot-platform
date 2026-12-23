@@ -64,6 +64,10 @@ Hozir `demoAuthProvider` — haqiqiy kirish yo‘q, faqat “demo ko‘rish reji
 - Savol uchala tilda ham bitta savol: natija va tahlil o‘zbekcha manba bo‘yicha saqlanadi.
 - Savol yoki slayd matni o‘zgarsa, tarjimasi ham yangilanishi kerak; ungacha o‘zgargan joy o‘zbekcha ko‘rinadi.
 - `.pptx` fayl brauzerda tarjima qilinadi (`src/i18n/pptx.ts`), asl fayl o‘zgarmaydi.
+- Tarjima ramkaga sig‘masa, shrift o‘lchab kichraytiriladi (`src/i18n/textFit.ts`); muqovalar ham shunday (`src/i18n/cover.ts`).
+- Ma’ruza chizmalari rasm bo‘lib qoladi: `LectureFigure.tsx` so‘zlarni ustidan yozadi. Joylashuvi `figureLayout.json` da,
+  so‘zlari bazada (`chizma <nom>` kaliti). Chizma almashsa, ikkalasi ham yangilanadi; ungacha asl rasm ko‘rinadi.
+- Fayllar `src/services/download.ts` orqali olinadi: ulanish qotib qolsa, yopilib to‘xtagan joyidan davom etadi.
 
 ## O‘quv materiallari (v0.3.0 dan)
 

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Presentation } from "lucide-react";
-import { supabase } from "@/services/supabase";
+import { downloadBytes } from "@/services/download";
+import { repairSlideText } from "@/modules/catalog/slideText";
+import { useSlideCover } from "./SlideCover";
 import { tr, useI18n } from '@/i18n';
 import { translatePresentation } from '@/i18n/pptx';
 
@@ -8,6 +10,7 @@ export function FirstSlidePreview({ filePath, publicUrl, floating = false, fallb
   filePath?: string; publicUrl?: string; floating?: boolean; fallbackTopic?: number;
 }) {
   const { locale } = useI18n();
+  const cover = useSlideCover(fallbackTopic);
   const frame = useRef<HTMLDivElement>(null);
   const [imageUrl, setImageUrl] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -20,10 +23,7 @@ export function FirstSlidePreview({ filePath, publicUrl, floating = false, fallb
     async function load() {
       try {
         const bytes = filePath
-          ? supabase.storage.from('learning-resources').download(filePath).then(({ data, error }) => {
-              if (error || !data) throw new Error('Presentation unavailable');
-              return data.arrayBuffer();
-            })
+          ? downloadBytes('learning-resources', filePath).then(data => data.buffer as ArrayBuffer)
           : fetch(publicUrl!).then((response) => {
               if (!response.ok) throw new Error('Presentation unavailable');
               return response.arrayBuffer();
@@ -36,7 +36,7 @@ export function FirstSlidePreview({ filePath, publicUrl, floating = false, fallb
         if (!active) return;
         if (!deck.slides[0]) throw new Error('No first slide');
         const { svg } = renderSlide(deck.slides[0], deck.slideSize);
-        previewUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        previewUrl = URL.createObjectURL(new Blob([repairSlideText(svg)], { type: 'image/svg+xml' }));
         setImageUrl(previewUrl);
       } catch {
         if (active) setFailed(true);
@@ -62,7 +62,7 @@ export function FirstSlidePreview({ filePath, publicUrl, floating = false, fallb
         <img src={imageUrl} alt={tr('Taqdimotning birinchi slaydi')} onError={() => setFailed(true)}
           style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
       ) : fallbackTopic ? (
-        <img src={import.meta.env.BASE_URL + 'slide-covers/' + fallbackTopic + '.svg'}
+        <img src={cover}
           alt={tr('{0}-mavzu taqdimotining birinchi slaydi', fallbackTopic)} loading="lazy"
           style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
       ) : <Presentation size={27} aria-label={failed ? tr('Oldindan ko‘rish mavjud emas') : tr('Taqdimot')} />}
