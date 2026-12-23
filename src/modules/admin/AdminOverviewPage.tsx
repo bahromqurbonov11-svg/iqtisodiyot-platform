@@ -55,7 +55,7 @@ export function AdminOverviewPage() {
       <PageHeader
         eyebrow={tr('Administrator paneli')}
         title={tr('Umumiy ko‘rinish')}
-        description={`${appConfig.subject.name} · ${appConfig.subject.code}`}
+        description={`${tr(appConfig.subject.name)} · ${appConfig.subject.code}`}
         actions={<Button to={paths.analytics} iconRight={<ArrowRight size={16} />}>{tr('Analitika')}</Button>}
       />
 

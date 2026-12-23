@@ -29,7 +29,8 @@
 .site-nav__link.is-active { color: var(--c-primary-dark); background: var(--c-mint); }
 .site-nav__mobile-actions { display: none; }
 .site-header__actions { display: flex; align-items: center; gap: 10px; }
-.site-header__login { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; padding: 8px 10px; color: var(--c-ink-soft); }
+.site-header__login { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; padding: 8px 10px; color: var(--c-ink-soft); }
+.site-header__login svg { flex-shrink: 0; }
 .site-header__login:hover { color: var(--c-primary); }
 .site-header__burger { display: none; }
 .site-main { min-height: 60vh; }

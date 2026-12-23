@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 
 const words = /\p{L}{2}/u;
-const notText = /^(#|var\(|https?:|\/|\.{0,2}\/|[a-z0-9]+([-_:.][a-z0-9]+)*$)/;
+const notText = /^(?!\d+-)(#|var\(|https?:|\/|\.{0,2}\/|[a-z0-9]+([-_:.][a-z0-9]+)*$)/;
 const ignoredKeys = new Set(['id', 'to', 'color', 'icon', 'kind', 'tone', 'key', 'code', 'type', 'document', 'origin', 'group', 'tier']);
 const keys = { ui: new Set(), data: new Set(), cases: new Set(), glossary: new Set() };
 

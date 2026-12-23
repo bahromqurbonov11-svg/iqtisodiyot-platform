@@ -15,7 +15,8 @@
     "build:single": "tsc --noEmit && vite build --mode single",
     "preview": "vite preview --host 127.0.0.1",
     "pretypecheck": "npm run materials",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "i18n:check": "node scripts/i18n-check.mjs"
   },
   "dependencies": {
     "@pagus-kit/core": "0.1.1",

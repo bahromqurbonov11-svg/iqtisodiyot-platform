@@ -159,7 +159,7 @@ export function AboutPage() {
           </nav>
           <div className="about-hero__grid">
           <div>
-          <div className="eyebrow about-hero__eyebrow">{tr('Fan kodi {0} · {1}', subject.code, appConfig.organization.name)}</div>
+          <div className="eyebrow about-hero__eyebrow">{tr('Fan kodi {0} · {1}', subject.code, tr(appConfig.organization.name))}</div>
           <h1 className="about-hero__title" lang={locale}>{title}</h1>
           <p className="about-hero__lead">
             {tr('Fan iqtisodiy tafakkurni shakllantiradi: cheklangan resurslar sharoitida tanlov, bozor mexanizmlari, makroiqtisodiy jarayonlar hamda davlatning iqtisodiyotdagi rolini tahlil qilishga o‘rgatadi.')}

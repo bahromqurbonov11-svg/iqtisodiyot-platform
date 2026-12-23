@@ -15,7 +15,7 @@ export function Footer() {
         <div className="site-footer__about">
           <Brand />
           <p className="muted small">
-            {tr('{0}. Fan kodi {1}. Platforma talabalar bilimidagi bo‘shliqlarni aniqlash va o‘qituvchiga tahliliy ma’lumot berish uchun ishlab chiqilgan.', appConfig.organization.name, appConfig.subject.code)}
+            {tr('{0}. Fan kodi {1}. Platforma talabalar bilimidagi bo‘shliqlarni aniqlash va o‘qituvchiga tahliliy ma’lumot berish uchun ishlab chiqilgan.', tr(appConfig.organization.name), appConfig.subject.code)}
           </p>
           <address className="small" style={{ fontStyle: 'normal', marginTop: 12, lineHeight: 1.65 }}>
             <div>{tr('Mualliflar:')}</div>

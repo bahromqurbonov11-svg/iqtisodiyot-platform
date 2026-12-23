@@ -197,7 +197,7 @@ export function AdminContentPage() {
       return;
     }
 
-    if (!window.confirm(tr('"{0}" resursi o‘chirilsinmi?', resource.title))) {
+    if (!window.confirm(tr('"{0}" resursi o‘chirilsinmi?', fileTitle(resource.title)))) {
       return;
     }
 
