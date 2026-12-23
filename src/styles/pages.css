@@ -477,7 +477,7 @@ a.mastery-list__name:hover { color: var(--c-primary); }
 .lecture-reader p { max-width:70ch; margin-inline:auto; }
 .lecture-table-scroll td { font-size:max(14px, .9em); }
 .lecture-reading-tools .btn { min-height:44px; min-width:44px; }
-.site-header__inner > .site-language-select { min-width:0; max-width:7rem; }
+.site-header__inner > .site-language-select { flex:0 0 auto; min-width:0; max-width:7rem; }
 .table-wrap { overflow-x:auto; }
 :where(a,button,input,select,summary,[tabindex]):focus-visible { outline:3px solid #a86b16; outline-offset:2px; }
 @media (pointer:coarse) {
