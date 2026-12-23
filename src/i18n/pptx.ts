@@ -2,7 +2,8 @@ import { supabase } from '@/services/supabase';
 import { addTranslations, getLocale, hasTranslation, tr } from './translate';
 
 const DRAWING = 'http://schemas.openxmlformats.org/drawingml/2006/main';
-const PARTS = /^ppt\/(slides\/slide\d+|charts\/chart\d+|diagrams\/(data|drawing)\d+)\.xml$/;
+const CHART = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
+const PARTS = /^ppt\/(slides\/slide\d+|slideLayouts\/slideLayout\d+|charts\/chart\d+|diagrams\/(data|drawing)\d+)\.xml$/;
 
 /**
  * Taqdimotning tarjima nusxasini brauzerning o‘zida yasaydi: dizayn, rasm va animatsiya asl
@@ -22,8 +23,11 @@ export async function translatePresentation(bytes: ArrayBuffer): Promise<ArrayBu
     .map(node => ({ node, runs: Array.from(node.getElementsByTagNameNS(DRAWING, 't')) }))
     .map(item => ({ ...item, text: item.runs.map(run => run.textContent ?? '').join('') }))
     .filter(item => item.text.trim());
+  // Grafikdagi qator va ustun nomlari abzasda emas, grafikning o‘z matn keshida turadi.
+  const labels = documents.flatMap(({ xml }) => Array.from(xml.getElementsByTagNameNS(CHART, 'strCache')))
+    .flatMap(cache => Array.from(cache.getElementsByTagNameNS(CHART, 'v')));
 
-  const missing = [...new Set(paragraphs.map(item => item.text))].filter(text => !hasTranslation(text));
+  const missing = [...new Set([...paragraphs.map(item => item.text), ...labels.map(label => label.textContent ?? '')])].filter(text => text.trim() && !hasTranslation(text));
   for (let i = 0; i < missing.length; i += 200) {
     const { data } = await supabase.rpc('econ_translate', { texts: missing.slice(i, i + 200), target: locale });
     if (data) addTranslations(locale, data as Record<string, string>);
@@ -34,6 +38,7 @@ export async function translatePresentation(bytes: ArrayBuffer): Promise<ArrayBu
     writeRuns(runs, tr(text));
     shrink(runs, text.length, tr(text).length);
   }
+  labels.forEach(label => { if (hasTranslation(label.textContent ?? '')) label.textContent = tr(label.textContent!); });
   const serializer = new XMLSerializer();
   documents.forEach(({ name, xml }) => zip.file(name, serializer.serializeToString(xml)));
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
@@ -61,7 +66,9 @@ function writeRuns(runs: Element[], text: string) {
 /** Tarjima ancha uzun chiqsa, matn o‘z ramkasidan toshmasligi uchun shrift biroz kichrayadi. */
 function shrink(runs: Element[], before: number, after: number) {
   if (after <= before * 1.12) return;
-  const scale = Math.max(0.78, Math.sqrt((before * 1.08) / after));
+  // Bir qatorli sarlavha yangi qatorga tushmasligi kerak, uzun matnda esa ikkala o‘lcham kichrayadi.
+  const fit = (before * 1.08) / after;
+  const scale = Math.max(0.78, before < 40 ? fit : Math.sqrt(fit));
   for (const run of runs) {
     const style = run.parentElement?.getElementsByTagNameNS(DRAWING, 'rPr')[0];
     const size = Number(style?.getAttribute('sz'));

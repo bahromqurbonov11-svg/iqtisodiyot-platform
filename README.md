@@ -88,7 +88,7 @@ Agar keyinchalik Next.js kerak bo‘lsa, `modules/` va `components/` deyarli o�
 src/
 ├── app/router.tsx          Barcha marshrutlar
 ├── config/app.config.ts    organization_id, subject_id, API manzili, funksiya bayroqlari
-├── i18n/                   Tarjimalar (uz — asosiy, ru — keyingi bosqich)
+├── i18n/                   Tarjimalar (uz — asosiy, ru va en)
 ├── styles/                 Dizayn tizimi: tokens.css → base → components → layout → pages
 ├── components/
 │   ├── ui/                 Button, Card, Badge, Notice, PageHeader, Stat, Tabs

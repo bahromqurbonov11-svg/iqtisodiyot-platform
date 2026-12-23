@@ -1,5 +1,5 @@
 import { LanguageSelect } from '@/components/LanguageSelect';
-import { tr, useI18n } from '@/i18n';
+import { sourceText, tr, useI18n } from '@/i18n';
 
 import { useEffect, useState } from 'react';
 import {
@@ -99,7 +99,7 @@ export function DashboardLayout({
           {menu.map((group) => (
             <div key={group.title} className="dash__group">
               <div className="dash__group-title">
-                {sections[group.title] ?? group.title}
+                {sections[sourceText(group.title)] ?? group.title}
               </div>
 
               {group.items.map((it) => (

@@ -321,7 +321,7 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
                 <option value="-2">{tr('2-semestr')}</option>
                 <optgroup label={tr('Mavzular')}>
                 {topics.map((item) => <option key={item.id} value={item.globalOrder} disabled={!access.allows(item.globalOrder)}>
-                  {item.globalOrder}. {item.title}{access.allows(item.globalOrder) ? '' : ' · Yopiq'}
+                  {item.globalOrder}. {item.title}{access.allows(item.globalOrder) ? '' : ' · ' + tr('Yopiq')}
                 </option>)}
                 </optgroup>
               </select>
