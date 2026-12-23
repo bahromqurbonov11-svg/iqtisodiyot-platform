@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/services/auth/AuthContext';
 import { paths } from '@/navigation/paths';
+import { tr, useI18n } from '@/i18n';
 
 /**
  * Ro‘yxatdan o‘tmagan mehmonlarga eslatma jadvali.
@@ -26,6 +27,7 @@ function load(): State {
 }
 
 export function RegistrationReminder() {
+  useI18n();
   const { user, ready } = useAuth();
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -58,11 +60,11 @@ export function RegistrationReminder() {
 
   return <dialog ref={dialog} className="target-dialog" aria-labelledby="registration-reminder-title">
     <div className="stack">
-      <h2 id="registration-reminder-title">Platformadan to‘liq foydalaning</h2>
-      <p>Ro‘yxatdan o‘tsangiz, test ishlash, natijalaringizni kabinetda ko‘rish va o‘yin reytingida qatnashish imkoniga ega bo‘lasiz.</p>
+      <h2 id="registration-reminder-title">{tr('Platformadan to‘liq foydalaning')}</h2>
+      <p>{tr('Ro‘yxatdan o‘tsangiz, test ishlash, natijalaringizni kabinetda ko‘rish va o‘yin reytingida qatnashish imkoniga ega bo‘lasiz.')}</p>
       <div className="presentation-actions">
-        <Link className="btn btn--primary" to={paths.register} onClick={() => dialog.current?.close()}>Ro‘yxatdan o‘tish</Link>
-        <button type="button" autoFocus className="btn btn--secondary" onClick={() => dialog.current?.close()}>Keyinroq</button>
+        <Link className="btn btn--primary" to={paths.register} onClick={() => dialog.current?.close()}>{tr('Ro‘yxatdan o‘tish')}</Link>
+        <button type="button" autoFocus className="btn btn--secondary" onClick={() => dialog.current?.close()}>{tr('Keyinroq')}</button>
       </div>
     </div>
   </dialog>;

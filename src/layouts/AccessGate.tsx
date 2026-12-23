@@ -2,8 +2,10 @@
 import { Brand } from '@/components/Brand';
 import { Button } from '@/components/ui';
 import { paths } from '@/navigation/paths';
+import { tr, useI18n } from '@/i18n';
 
 export function AccessGate({ required }: { required: 'student' | 'admin' }) {
+  useI18n();
   const isAdmin = required === 'admin';
 
   return (
@@ -11,12 +13,12 @@ export function AccessGate({ required }: { required: 'student' | 'admin' }) {
       <div className="gate__card">
         <Brand />
         <div className="gate__icon"><Lock size={26} /></div>
-        <h1 className="gate__title">{isAdmin ? 'Administrator paneli' : 'Talaba kabineti'}</h1>
+        <h1 className="gate__title">{isAdmin ? tr('Administrator paneli') : tr('Talaba kabineti')}</h1>
         <p className="muted">
-          {isAdmin ? 'Fan administratori hisobi bilan kiring.' : 'Tasdiqlangan talaba hisobi bilan kiring.'}
+          {isAdmin ? tr('Fan administratori hisobi bilan kiring.') : tr('Tasdiqlangan talaba hisobi bilan kiring.')}
         </p>
-        <Button to="/kirish" size="lg" block>Kirish</Button>
-        <Button to={paths.home} variant="ghost" icon={<ArrowLeft size={16} />}>Bosh sahifaga qaytish</Button>
+        <Button to="/kirish" size="lg" block>{tr('Kirish')}</Button>
+        <Button to={paths.home} variant="ghost" icon={<ArrowLeft size={16} />}>{tr('Bosh sahifaga qaytish')}</Button>
       </div>
     </div>
   );

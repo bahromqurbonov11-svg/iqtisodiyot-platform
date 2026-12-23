@@ -6,7 +6,7 @@ import { Brand } from '@/components/Brand';
 import { Button } from '@/components/ui';
 import { publicMenu } from '@/navigation/menus';
 import { paths } from '@/navigation/paths';
-import { useI18n } from '@/i18n';
+import { tr, useI18n } from '@/i18n';
 import { useAuth } from '@/services/auth/AuthContext';
 import { MobileTabBar } from './MobileTabBar';
 import { SiteActivityBar } from './VisitReport';
@@ -32,14 +32,14 @@ export function PublicLayout() {
       <ScrollProgress />
       <RegistrationReminder />
       <button type="button" className="skip-link" onClick={() => mainRef.current?.focus()}>
-        Asosiy mazmunga o‘tish
+        {tr('Asosiy mazmunga o‘tish')}
       </button>
 
       <header className="site-header">
         <SiteActivityBar />
         <div className="container site-header__inner">
           <Brand showSchool />
-          <nav className={`site-nav${open ? ' is-open' : ''}`} aria-label="Asosiy navigatsiya">
+          <nav className={`site-nav${open ? ' is-open' : ''}`} aria-label={tr('Asosiy navigatsiya')}>
             {publicMenu(t).map((m) => (
               <NavLink key={m.to} to={m.to} className={({ isActive }) => `site-nav__link${isActive ? ' is-active' : ''}`}>
                 {m.icon && <m.icon className="site-nav__icon" size={17} aria-hidden />}

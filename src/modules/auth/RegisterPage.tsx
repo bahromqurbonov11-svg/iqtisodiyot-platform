@@ -6,6 +6,7 @@ import { Button, Notice } from '@/components/ui';
 import { paths } from '@/navigation/paths';
 import { supabase } from '@/services/supabase';
 import { AuthShell } from './AuthShell';
+import { tr, useI18n } from '@/i18n';
 
 type StudentGroup = {
   id: number;
@@ -13,6 +14,7 @@ type StudentGroup = {
 };
 
 export function RegisterPage() {
+  useI18n();
   const navigate = useNavigate();
 
   const [groups, setGroups] = useState<StudentGroup[]>([]);
@@ -30,7 +32,7 @@ export function RegisterPage() {
         .order('id');
 
       if (groupError) {
-        setError('Guruhlar ro‘yxatini yuklab bo‘lmadi.');
+        setError(tr('Guruhlar ro‘yxatini yuklab bo‘lmadi.'));
         return;
       }
 
@@ -83,7 +85,7 @@ export function RegisterPage() {
         !groups.some((group) => group.id === groupId)
       ) {
         throw new Error(
-          'Barcha maydonlarni to‘g‘ri to‘ldiring.'
+          tr('Barcha maydonlarni to‘g‘ri to‘ldiring.')
         );
       }
 
@@ -105,7 +107,7 @@ export function RegisterPage() {
           : null;
         throw new Error(
           payload?.error ?? data?.error ??
-          'Ro‘yxatdan o‘tishda xatolik yuz berdi.'
+          tr('Ro‘yxatdan o‘tishda xatolik yuz berdi.')
         );
       }
 
@@ -124,7 +126,7 @@ export function RegisterPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Noma’lum xatolik yuz berdi.'
+          : tr('Noma’lum xatolik yuz berdi.')
       );
     } finally {
       setLoading(false);
@@ -133,19 +135,18 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      title="Ro‘yxatdan o‘tish"
-      subtitle="Ma’lumotlaringizni kiriting va talaba hisobini yarating."
+      title={tr('Ro‘yxatdan o‘tish')}
+      subtitle={tr('Ma’lumotlaringizni kiriting va talaba hisobini yarating.')}
       aside={
         <div className="auth__aside-inner">
           <div className="eyebrow eyebrow--light">
-            Talabalar uchun
+            {tr('Talabalar uchun')}
           </div>
 
-          <h2>Shaxsiy hisobingizni yarating</h2>
+          <h2>{tr('Shaxsiy hisobingizni yarating')}</h2>
 
           <p>
-            Ro‘yxatdan o‘tgach, login va parolingiz
-            orqali tizimga kirishingiz mumkin.
+            {tr('Ro‘yxatdan o‘tgach, login va parolingiz orqali tizimga kirishingiz mumkin.')}
           </p>
         </div>
       }
@@ -153,7 +154,7 @@ export function RegisterPage() {
       <form className="form mt-5" onSubmit={onSubmit}>
         <div className="form__row">
           <label className="field">
-            <span>Familiya</span>
+            <span>{tr('Familiya')}</span>
             <input
               name="last_name"
               autoComplete="family-name"
@@ -162,7 +163,7 @@ export function RegisterPage() {
           </label>
 
           <label className="field">
-            <span>Ism</span>
+            <span>{tr('Ism')}</span>
             <input
               name="first_name"
               autoComplete="given-name"
@@ -173,11 +174,11 @@ export function RegisterPage() {
 
         <label className="register-external">
           <input type="checkbox" checked={external} onChange={event => setExternal(event.target.checked)} />
-          <span>Soliq oliy maktabi talabasi emasman</span>
+          <span>{tr('Soliq oliy maktabi talabasi emasman')}</span>
         </label>
-        {external && <p className="small muted">Bu hisobda yopiq o‘quv fayllarini yuklab olish cheklangan.</p>}
+        {external && <p className="small muted">{tr('Bu hisobda yopiq o‘quv fayllarini yuklab olish cheklangan.')}</p>}
         {!external && <label className="field">
-          <span>Guruh</span>
+          <span>{tr('Guruh')}</span>
 
           <select
             name="group_id"
@@ -185,7 +186,7 @@ export function RegisterPage() {
             required
           >
             <option value="" disabled>
-              Guruhni tanlang
+              {tr('Guruhni tanlang')}
             </option>
 
             {groups.filter(group => group.id !== 900000).map((group) => (
@@ -200,20 +201,20 @@ export function RegisterPage() {
         </label>}
 
         <label className="field">
-          <span>Login</span>
+          <span>{tr('Login')}</span>
 
           <input
             name="username"
             autoComplete="username"
             required
             pattern="[A-Za-z0-9_]{4,30}"
-            title="4–30 ta lotin harfi, raqam yoki pastki chiziq"
-            placeholder="talaba01"
+            title={tr('4–30 ta lotin harfi, raqam yoki pastki chiziq')}
+            placeholder={'talaba01'}
           />
         </label>
 
         <label className="field">
-          <span>Parol</span>
+          <span>{tr('Parol')}</span>
 
           <input
             name="password"
@@ -224,18 +225,17 @@ export function RegisterPage() {
             required
           />
         </label>
-        <p className="small muted">Parol kamida 10 ta belgidan iborat bo‘lsin.</p>
+        <p className="small muted">{tr('Parol kamida 10 ta belgidan iborat bo‘lsin.')}</p>
 
         {error && (
-          <Notice kind="stage" title="Xatolik">
+          <Notice kind="stage" title={tr('Xatolik')}>
             {error}
           </Notice>
         )}
 
         {success && (
           <p className="text-success" role="status">
-            Hisobingiz yaratildi.
-            Endi tizimga kirishingiz mumkin.
+            {tr('Hisobingiz yaratildi. Endi tizimga kirishingiz mumkin.')}
           </p>
         )}
 
@@ -247,17 +247,17 @@ export function RegisterPage() {
           disabled={loading || groups.length === 0}
         >
           {loading
-            ? 'Saqlanmoqda...'
-            : 'Ro‘yxatdan o‘tish'}
+            ? tr('Saqlanmoqda...')
+            : tr('Ro‘yxatdan o‘tish')}
         </Button>
 
         <p className="small center muted">
-          Hisobingiz bormi?{' '}
+          {tr('Hisobingiz bormi?')}{' '}
           <Link
             to={paths.login}
             className="link"
           >
-            Tizimga kirish
+            {tr('Tizimga kirish')}
           </Link>
         </p>
       </form>

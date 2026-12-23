@@ -11,8 +11,10 @@ import { ResearchLinkAdminCard } from './ResearchLinkAdminCard';
 import { BadgeShelf } from '@/modules/student/BadgeShelf';
 import { useAuth } from '@/services/auth/AuthContext';
 import { useTopicAccess } from '@/services/TopicAccess';
+import { tr, useI18n } from '@/i18n';
 
 export function AdminOverviewPage() {
+  useI18n();
   const { user } = useAuth();
   const access = useTopicAccess();
   const [topicDraft, setTopicDraft] = useState<number>();
@@ -27,7 +29,7 @@ export function AdminOverviewPage() {
       access.setMaximum(data);
       setTopicDraft(undefined);
     }
-    setTopicMessage(error ? 'Cheklovni saqlab bo‘lmadi.' : 'Cheklov saqlandi.');
+    setTopicMessage(error ? tr('Cheklovni saqlab bo‘lmadi.') : tr('Cheklov saqlandi.'));
     setTopicSaving(false);
   }
   const [limit, setLimit] = useState<number>();
@@ -36,7 +38,7 @@ export function AdminOverviewPage() {
 
   useEffect(() => {
     void supabase.rpc('econ_runner_topic_limit').then(({ data, error }) => {
-      if (error) setMessage('O‘yin sozlamalarini yuklab bo‘lmadi.');
+      if (error) setMessage(tr('O‘yin sozlamalarini yuklab bo‘lmadi.'));
       else setLimit(data);
     });
   }, []);
@@ -46,62 +48,62 @@ export function AdminOverviewPage() {
     setSaving(true);
     const { error } = await supabase.rpc('econ_runner_topic_limit', { maximum: limit });
     setSaving(false);
-    setMessage(error ? 'Chegarani saqlab bo‘lmadi.' : 'Chegara saqlandi.');
+    setMessage(error ? tr('Chegarani saqlab bo‘lmadi.') : tr('Chegara saqlandi.'));
   }
   return (
     <>
       <PageHeader
-        eyebrow="Administrator paneli"
-        title="Umumiy ko‘rinish"
+        eyebrow={tr('Administrator paneli')}
+        title={tr('Umumiy ko‘rinish')}
         description={`${appConfig.subject.name} · ${appConfig.subject.code}`}
-        actions={<Button to={paths.analytics} iconRight={<ArrowRight size={16} />}>Analitika</Button>}
+        actions={<Button to={paths.analytics} iconRight={<ArrowRight size={16} />}>{tr('Analitika')}</Button>}
       />
 
       <LoyaltyAdminCard />
       <ResearchLinkAdminCard />
-      <Card title="Mavzu materiallari va testlariga kirish" subtitle="Tanlangan mavzugacha materiallar va testlar ochiq. Talaba har bir mavzu testida 80 foizdan yuqori natija bilan keyingi mavzuni ochishi mumkin." className="mt-5">
+      <Card title={tr('Mavzu materiallari va testlariga kirish')} subtitle={tr('Tanlangan mavzugacha materiallar va testlar ochiq. Talaba har bir mavzu testida 80 foizdan yuqori natija bilan keyingi mavzuni ochishi mumkin.')} className="mt-5">
         <div className="stack">
-          <label htmlFor="public-topic-limit">Materiallari va testi ochiq bo‘ladigan oxirgi mavzu</label>
+          <label htmlFor="public-topic-limit">{tr('Materiallari va testi ochiq bo‘ladigan oxirgi mavzu')}</label>
           <select id="public-topic-limit" className="search-control" value={topicDraft ?? access.maximum ?? ''}
             disabled={access.maximum === null || topicSaving} onChange={event => {
               setTopicDraft(Number(event.target.value));
               setTopicMessage('');
             }}>
-            <option value="" disabled>{access.failed ? 'Sozlamani yuklab bo‘lmadi' : 'Yuklanmoqda…'}</option>
-            <option value="0">Barcha mavzularda materiallar va testlar yopiq</option>
+            <option value="" disabled>{access.failed ? tr('Sozlamani yuklab bo‘lmadi') : tr('Yuklanmoqda…')}</option>
+            <option value="0">{tr('Barcha mavzularda materiallar va testlar yopiq')}</option>
             {catalogService.getTopics().data.map(topic => <option key={topic.id} value={topic.globalOrder}>
               {topic.globalOrder}. {topic.title}
             </option>)}
           </select>
-          <Button disabled={topicDraft === undefined || topicSaving} onClick={() => void saveTopicAccess()}>Cheklovni saqlash</Button>
+          <Button disabled={topicDraft === undefined || topicSaving} onClick={() => void saveTopicAccess()}>{tr('Cheklovni saqlash')}</Button>
           {topicMessage && <p role="status">{topicMessage}</p>}
         </div>
       </Card>
       {user && <BadgeShelf userId={user.id} topics={new Map()} loading={false} />}
 
-      <Card title="Marraga yugurish va Mergan · Savollar" className="mt-5">
+      <Card title={tr('Marraga yugurish va Mergan · Savollar')} className="mt-5">
         <div className="stack">
-          <label htmlFor="runner-topic-limit">Savol chiqadigan oxirgi mavzu</label>
+          <label htmlFor="runner-topic-limit">{tr('Savol chiqadigan oxirgi mavzu')}</label>
           <select id="runner-topic-limit" className="search-control" value={limit ?? ''} disabled={limit === undefined || saving}
             onChange={event => setLimit(Number(event.target.value))}>
-            {limit === undefined && <option value="">Yuklanmoqda…</option>}
+            {limit === undefined && <option value="">{tr('Yuklanmoqda…')}</option>}
             {catalogService.getTopics().data.map(topic => (
               <option key={topic.id} value={topic.globalOrder}>{topic.globalOrder}. {topic.title}</option>
             ))}
           </select>
-          <Button disabled={limit === undefined || saving} onClick={() => void saveLimit()}>Chegarani saqlash</Button>
+          <Button disabled={limit === undefined || saving} onClick={() => void saveLimit()}>{tr('Chegarani saqlash')}</Button>
           {message && <p role="status">{message}</p>}
         </div>
       </Card>
-      <Card title="Sayt statistikasi" subtitle="Barcha tashriflar va saytda o‘tkazilgan vaqt" className="mt-5">
+      <Card title={tr('Sayt statistikasi')} subtitle={tr('Barcha tashriflar va saytda o‘tkazilgan vaqt')} className="mt-5">
         <SiteStatTiles />
       </Card>
 
-      <Card title="Tezkor o‘tish" className="mt-5">
+      <Card title={tr('Tezkor o‘tish')} className="mt-5">
         <div className="presentation-actions">
-          <Button to={paths.analytics} variant="secondary">Natijalar va analitika</Button>
-          <Button to={paths.topics} variant="secondary">Mavzular</Button>
-          <Button to={paths.games} variant="secondary">O‘yinlar</Button>
+          <Button to={paths.analytics} variant="secondary">{tr('Natijalar va analitika')}</Button>
+          <Button to={paths.topics} variant="secondary">{tr('Mavzular')}</Button>
+          <Button to={paths.games} variant="secondary">{tr('O‘yinlar')}</Button>
         </div>
       </Card>
     </>

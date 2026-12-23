@@ -7,10 +7,14 @@ import { catalogService } from '@/services/catalog.service';
 import { supabase } from '@/services/supabase';
 import { paths } from '@/navigation/paths';
 import cases from '@/data/cases.json';
+import { tr, useI18n } from '@/i18n';
+import { useDictionary, useTexts } from '@/i18n/remote';
 
 const catalog = paths.materials + '?tur=keyslar';
 
 export function CasesPage() {
+  const { locale } = useI18n();
+  useDictionary('cases');
   const [params, setParams] = useSearchParams();
   const topic = params.get('mavzu') ?? '';
   const current = cases.find(item => String(item.id) === params.get('keys'));
@@ -44,43 +48,43 @@ export function CasesPage() {
     const near = (item?: (typeof cases)[number]) => item ? catalog + '&keys=' + item.id + (topic ? '&mavzu=' + topic : '') : undefined;
     const prev = near(list[at - 1]);
     const next = near(list[at + 1]);
-    const title = current.title.charAt(0) + current.title.slice(1).toLowerCase();
+    const title = locale === 'uz' ? current.title.charAt(0) + current.title.slice(1).toLowerCase() : tr(current.title);
     return (
       <div className="container page">
-        <nav className="crumbs" aria-label="Yo‘l">
-          <Link to={paths.materials}>Materiallar</Link> <span aria-hidden>›</span>{' '}
-          <Link to={catalog + (topic ? '&mavzu=' + topic : '')}>Keyslar</Link> <span aria-hidden>›</span>{' '}
-          <span aria-current="page">{current.id}-keys</span>
+        <nav className="crumbs" aria-label={tr('Yo‘l')}>
+          <Link to={paths.materials}>{tr('Materiallar')}</Link> <span aria-hidden>›</span>{' '}
+          <Link to={catalog + (topic ? '&mavzu=' + topic : '')}>{tr('Keyslar')}</Link> <span aria-hidden>›</span>{' '}
+          <span aria-current="page">{tr('{0}-keys', current.id)}</span>
         </nav>
         <header className="case-hero">
-          <span className="case-hero__no"><BookOpen size={18} aria-hidden /> {current.id}-keys</span>
+          <span className="case-hero__no"><BookOpen size={18} aria-hidden />{' '}{tr('{0}-keys', current.id)}</span>
           <h1>{title}</h1>
-          <p>{current.topic}-mavzu · {topicName(current.topic)}</p>
+          <p>{tr('{0}-mavzu · {1}', current.topic, topicName(current.topic))}</p>
           <ul className="case-hero__meta">
-            <li><Clock size={15} aria-hidden /> ~{minutes} daqiqa o‘qish</li>
-            {problems.length > 0 && <li><AlertTriangle size={15} aria-hidden /> {problems.length} ta muammo</li>}
-            {tasks.length > 0 && <li><ListChecks size={15} aria-hidden /> {tasks.length} ta topshiriq</li>}
+            <li><Clock size={15} aria-hidden />{' '}{tr('~{0} daqiqa o‘qish', minutes)}</li>
+            {problems.length > 0 && <li><AlertTriangle size={15} aria-hidden />{' '}{tr('{0} ta muammo', problems.length)}</li>}
+            {tasks.length > 0 && <li><ListChecks size={15} aria-hidden />{' '}{tr('{0} ta topshiriq', tasks.length)}</li>}
           </ul>
         </header>
         <div className="case-layout case-layout--split">
           <article className="case-paper">
-            <h2 className="case-sec"><span><BookOpen size={17} aria-hidden /></span> Vaziyat tavsifi</h2>
-            <div className="case-text">{story.map((line, index) => <p key={index}>{line}</p>)}</div>
+            <h2 className="case-sec"><span><BookOpen size={17} aria-hidden /></span>{' '}{tr('Vaziyat tavsifi')}</h2>
+            <div className="case-text">{story.map((line, index) => <p key={index}>{tr(line)}</p>)}</div>
             {problems.length > 0 && (
               <>
-                <h2 className="case-sec case-sec--problems"><span><AlertTriangle size={17} aria-hidden /></span> {problems.length > 1 ? 'Muammolar' : 'Muammo'}</h2>
-                <ol className="case-tasks case-problems">{problems.map((item, index) => <li key={index}><b>{index + 1}</b><p>{item}</p></li>)}</ol>
+                <h2 className="case-sec case-sec--problems"><span><AlertTriangle size={17} aria-hidden /></span> {problems.length > 1 ? tr('Muammolar') : tr('Muammo')}</h2>
+                <ol className="case-tasks case-problems">{problems.map((item, index) => <li key={index}><b>{index + 1}</b><p>{tr(item)}</p></li>)}</ol>
               </>
             )}
             {tasks.length > 0 && (
               <>
-                <h2 className="case-sec case-sec--tasks"><span><ListChecks size={17} aria-hidden /></span> Topshiriqlar</h2>
-                <ol className="case-tasks">{tasks.map((task, index) => <li key={index}><b>{index + 1}</b><p>{task}</p></li>)}</ol>
+                <h2 className="case-sec case-sec--tasks"><span><ListChecks size={17} aria-hidden /></span>{' '}{tr('Topshiriqlar')}</h2>
+                <ol className="case-tasks">{tasks.map((task, index) => <li key={index}><b>{index + 1}</b><p>{tr(task)}</p></li>)}</ol>
               </>
             )}
-            <nav className="case-nav" aria-label="Keyslar orasida">
-              {prev ? <Link to={prev} onClick={() => window.scrollTo(0, 0)}>← Oldingi keys</Link> : <span />}
-              {next ? <Link to={next} onClick={() => window.scrollTo(0, 0)}>Keyingi keys →</Link> : <span />}
+            <nav className="case-nav" aria-label={tr('Keyslar orasida')}>
+              {prev ? <Link to={prev} onClick={() => window.scrollTo(0, 0)}>{tr('← Oldingi keys')}</Link> : <span />}
+              {next ? <Link to={next} onClick={() => window.scrollTo(0, 0)}>{tr('Keyingi keys →')}</Link> : <span />}
             </nav>
           </article>
           <aside className="case-side"><CaseSolution key={current.id} id={current.id} /></aside>
@@ -91,26 +95,26 @@ export function CasesPage() {
 
   return (
     <div className="container page">
-      <PageHeader crumbs={[{ label: 'Materiallar', to: paths.materials }, { label: 'Keyslar' }]}
-        title="Iqtisodiy keyslar" description="Mavzuni tanlang va amaliy vaziyatni tahlil qiling." />
+      <PageHeader crumbs={[{ label: tr('Materiallar'), to: paths.materials }, { label: tr('Keyslar') }]}
+        title={tr('Iqtisodiy keyslar')} description={tr('Mavzuni tanlang va amaliy vaziyatni tahlil qiling.')} />
       <Card className="case-filter">
-        <label htmlFor="case-topic">Mavzu</label>
+        <label htmlFor="case-topic">{tr('Mavzu')}</label>
         <select id="case-topic" className="search-control" value={topic} onChange={event => {
           const value = event.target.value;
           setParams(value ? { tur: 'keyslar', mavzu: value } : { tur: 'keyslar' });
         }}>
-          <option value="">Barcha mavzular</option>
+          <option value="">{tr('Barcha mavzular')}</option>
           {topics.filter(item => cases.some(entry => entry.topic === item.globalOrder)).map(item => (
             <option key={item.id} value={item.globalOrder}>{item.globalOrder}. {item.title}</option>
           ))}
         </select>
-        <p className="small muted">{shown.length} ta keys</p>
+        <p className="small muted">{tr('{0} ta keys', shown.length)}</p>
       </Card>
       <div className="grid grid--3 mt-5">
         {shown.map(item => (
           <Link key={item.id} to={catalog + '&keys=' + item.id + (topic ? '&mavzu=' + topic : '')} className="card card--pad case-tile" onClick={() => window.scrollTo(0, 0)}>
-            <span className="case-tile__number"><BookOpen size={17} aria-hidden /> {item.id}-keys</span>
-            <strong>{item.title}</strong>
+            <span className="case-tile__number"><BookOpen size={17} aria-hidden />{' '}{tr('{0}-keys', item.id)}</span>
+            <strong>{tr(item.title)}</strong>
             <span className="small muted">{topicName(item.topic)}</span>
             <ChevronRight size={18} aria-hidden />
           </Link>
@@ -121,11 +125,15 @@ export function CasesPage() {
 }
 
 function CaseSolution({ id }: { id: number }) {
+  useI18n();
   const { user } = useAuth();
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<{ solution: string; conclusion: string }>();
+
+  const conclusion = answer?.conclusion.replace(/^Xulosa[.:]?\s*/i, '') ?? '';
+  useTexts(conclusion.split('\n'));
 
   async function unlock(event: FormEvent) {
     event.preventDefault();
@@ -134,43 +142,51 @@ function CaseSolution({ id }: { id: number }) {
     const { data, error } = await supabase.rpc('econ_unlock_case', { case_id: id, access_code: code });
     setBusy(false);
     if (data?.status === 'ok') { setAnswer(data); setCode(''); }
-    else if (data?.status === 'wrong') setMessage('Kod xato.');
-    else if (data?.status === 'wait') setMessage('Urinishlar chegarasiga yetdingiz. 15 daqiqadan keyin qayta urinib ko‘ring.');
-    else setMessage(error ? 'Yechimni yuklab bo‘lmadi. Qayta urinib ko‘ring.' : 'Yechim hozircha mavjud emas.');
+    else if (data?.status === 'wrong') setMessage(tr('Kod xato.'));
+    else if (data?.status === 'wait') setMessage(tr('Urinishlar chegarasiga yetdingiz. 15 daqiqadan keyin qayta urinib ko‘ring.'));
+    else setMessage(error ? tr('Yechimni yuklab bo‘lmadi. Qayta urinib ko‘ring.') : tr('Yechim hozircha mavjud emas.'));
   }
 
-  if (!user) return <Card title="Yechim va xulosa"><Button to={paths.login}>Kabinetga kirish</Button></Card>;
+  if (!user) return <Card title={tr('Yechim va xulosa')}><Button to={paths.login}>{tr('Kabinetga kirish')}</Button></Card>;
   return answer ? (
-    <Card title="Yechim va xulosa" className="case-reading">
+    <Card title={tr('Yechim va xulosa')} className="case-reading">
       <div className="case-text">
-        <h3><UnlockKeyhole size={17} aria-hidden /> Yechim</h3>
+        <h3><UnlockKeyhole size={17} aria-hidden />{' '}{tr('Yechim')}</h3>
         <SolutionSteps text={answer.solution} />
-        <h3>Xulosa</h3>
-        <p>{answer.conclusion.replace(/^Xulosa[.:]?\s*/i, '')}</p>
+        <h3>{tr('Xulosa')}</h3>
+        <p>{trLines(conclusion)}</p>
       </div>
     </Card>
   ) : (
-    <Card title="Yechim va xulosa">
+    <Card title={tr('Yechim va xulosa')}>
       <form className="stack" onSubmit={event => void unlock(event)}>
-        <label htmlFor="case-code"><LockKeyhole size={16} aria-hidden /> O‘qituvchi bergan kod</label>
+        <label htmlFor="case-code"><LockKeyhole size={16} aria-hidden />{' '}{tr('O‘qituvchi bergan kod')}</label>
         <input id="case-code" className="search-control" type="password" autoComplete="off" inputMode="numeric"
           maxLength={5} pattern="[0-9]{5}" required value={code} onChange={event => setCode(event.target.value)} />
-        <Button disabled={busy || code.length !== 5} type="submit">Yechimni ochish</Button>
+        <Button disabled={busy || code.length !== 5} type="submit">{tr('Yechimni ochish')}</Button>
         {message && <p role="status">{message}</p>}
       </form>
     </Card>
   );
 }
 
+const stepHeading = /^(\d+\s*[-–.]\s*topshiriq\s+yechimi)[.:]?\s*/iu;
+const stepText = (part: string) => part.replace(stepHeading, '');
+/** Uzun yechim qatorma-qator tarjima qilinadi. */
+const trLines = (text: string) => text.split('\n').map(line => tr(line)).join('\n');
+
 function SolutionSteps({ text }: { text: string }) {
+  useI18n();
+  const parts = text.replace(/^Yechim[.:]?\s*/i, '').split(/(?=^\d+\s*[-–.]\s*topshiriq\s+yechimi\b)/gimu).filter(Boolean);
+  useTexts(parts.flatMap(part => stepText(part).split('\n')));
   return (
     <div className="stack">
-      {text.replace(/^Yechim[.:]?\s*/i, '').split(/(?=^\d+\s*[-–.]\s*topshiriq\s+yechimi\b)/gimu).filter(Boolean).map((part, index) => {
-        const step = part.match(/^(\d+\s*[-–.]\s*topshiriq\s+yechimi)[.:]?\s*/iu);
+      {parts.map((part, index) => {
+        const step = part.match(stepHeading);
         return (
           <section className="case-step" key={index}>
-            {step && <h4>{step[1]}</h4>}
-            <p>{step ? part.slice(step[0].length) : part}</p>
+            {step && <h4>{tr('{0}-topshiriq yechimi', parseInt(step[1], 10))}</h4>}
+            <p>{trLines(stepText(part))}</p>
           </section>
         );
       })}

@@ -1,6 +1,7 @@
 import { supabase } from '@/services/supabase';
 import { useAuth } from '@/services/auth/AuthContext';
 import { saveGameRecord } from '@/modules/student/gameStats';
+import { questionSource } from '@/i18n/remote';
 
 export function useRecordGame() {
   const { user } = useAuth();
@@ -12,7 +13,8 @@ export function useRecordGame() {
     if (user.role !== 'student') return;
     void supabase.rpc('econ_record_game', {
       event_id: crypto.randomUUID(), game_type: game, topic_number: topic,
-      score: answers.filter(answer => answer.correct).length, answers,
+      score: answers.filter(answer => answer.correct).length,
+      answers: answers.map(answer => ({ ...answer, question: questionSource(answer.question) })),
     }).then(({ error }) => { if (error) console.warn('O‘yin natijasi saqlanmadi', error.code); });
   };
 }

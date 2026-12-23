@@ -3,17 +3,19 @@ import { TrendingUp } from 'lucide-react';
 import { Badge } from '@/components/ui';
 import type { MaterialCategory } from '@/data/materials';
 import { loadResearchLink } from '@/services/researchLink';
+import { tr, useI18n } from '@/i18n';
 
 export function ResearchTile({ category }: { category: MaterialCategory }) {
+  useI18n();
   const [url, setUrl] = useState<string | null>(null);
-  const [status, setStatus] = useState('Yuklanmoqda…');
+  const [status, setStatus] = useState(tr('Yuklanmoqda…'));
 
   useEffect(() => {
     let active = true;
     void loadResearchLink().then(result => {
       if (!active) return;
       setUrl(result.url);
-      setStatus(result.error ? 'Havolani yuklab bo‘lmadi' : 'Havola hali qo‘shilmagan');
+      setStatus(result.error ? tr('Havolani yuklab bo‘lmadi') : tr('Havola hali qo‘shilmagan'));
     });
     return () => { active = false; };
   }, []);
@@ -24,7 +26,7 @@ export function ResearchTile({ category }: { category: MaterialCategory }) {
     <span className="cat-card__icon"><TrendingUp size={22} aria-hidden /></span>
     <strong>{category.title}</strong>
     <span className="small muted" style={{ flex: 1 }}>{category.description}</span>
-    <span className="cat-card__foot"><Badge tone={url ? 'success' : 'info'}>{url ? 'Yangi varaqda ochish' : status}</Badge></span>
+    <span className="cat-card__foot"><Badge tone={url ? 'success' : 'info'}>{url ? tr('Yangi varaqda ochish') : status}</Badge></span>
   </>;
 
   return url

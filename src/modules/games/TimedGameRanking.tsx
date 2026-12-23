@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/services/auth/AuthContext';
 import { supabase } from '@/services/supabase';
 import { GameTopThree, type RankedPlayer } from './GameTopThree';
+import { tr } from '@/i18n';
 
 export function useTimedGameRanking(game: string, topic = 0) {
   const { user } = useAuth();
@@ -38,6 +39,6 @@ export function useTimedGameRanking(game: string, topic = 0) {
     start: () => { started.current = performance.now(); },
     finish,
     ranking: <GameTopThree players={user ? players : undefined} signedIn={Boolean(user)} error={error}
-      description={game === 'graph' ? 'Barcha topshiriqni eng tez bajarganlar.' : 'To‘g‘ri javoblar soni bo‘yicha. Teng bo‘lsa, tezroq yakunlagan oldinda.'} />,
+      description={game === 'graph' ? tr('Barcha topshiriqni eng tez bajarganlar.') : tr('To‘g‘ri javoblar soni bo‘yicha. Teng bo‘lsa, tezroq yakunlagan oldinda.')} />,
   };
 }

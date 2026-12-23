@@ -1,3 +1,4 @@
+import { localized } from '@/i18n';
 /** O‘qituvchi bir bosishda ochadigan tayyor debat mavzulari. */
 export interface DebatePreset {
   topic: number;
@@ -6,7 +7,7 @@ export interface DebatePreset {
   options: [string, string];
 }
 
-export const debatePresets: DebatePreset[] = [
+export const debatePresets: DebatePreset[] = localized([
   {
     topic: 1,
     title: 'Magistratura yoki ish',
@@ -682,4 +683,4 @@ export const debatePresets: DebatePreset[] = [
       'Yo‘q, bitta aktiv narxi tushsa, zaxira keskin kamayadi',
     ],
   },
-];
+]);

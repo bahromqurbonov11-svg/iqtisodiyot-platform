@@ -8,6 +8,7 @@ import { paths } from '@/navigation/paths';
 import { debatePresets } from '@/data/debates';
 import { catalogService } from '@/services/catalog.service';
 import './debate.css';
+import { localized, sourceText, tr, useI18n } from '@/i18n';
 
 type Phase = 'lobby' | 'vote' | 'floor' | 'judge' | 'revote' | 'finished';
 type Speech = { id: string; name: string; side: number; agree: number; disagree: number };
@@ -27,26 +28,28 @@ const letter = (i: number) => String.fromCharCode(65 + i);
 const percent = (part: number, total: number) => (total ? Math.round((part * 100) / total) : 0);
 /** Ko‘pchilik tasdiqlasa dalil qo‘llab-quvvatlanadi; teng yoki kam bo‘lsa rad etiladi. */
 const supported = (speech: Speech) => speech.agree > speech.disagree;
-const stages: Record<Phase, string> = {
+const stages: Record<Phase, string> = localized({
   lobby: 'Talabalar qo‘shilmoqda', vote: '1-bosqich · Fikringizni tanlang', floor: '2-bosqich · Fikrni asoslash',
   judge: '2-bosqich · Auditoriya bahosi', revote: 'Yakuniy qayta ovoz', finished: 'Debat yakunlandi',
-};
+});
 
 function errorText(message: string | undefined, operation: string) {
-  if (message === 'Room unavailable' || operation === 'join') return 'Xona topilmadi yoki debat tugagan.';
-  if (message === 'Voting closed') return 'Ovoz berish yopilgan.';
-  if (message === 'Rating closed') return 'Baholash yopilgan.';
-  if (message === 'Speaker unavailable') return 'Bu talaba qo‘lini tushirgan.';
-  if (message === 'Invalid debate') return 'Savol va kamida ikkita variantni to‘ldiring.';
-  return 'Amal bajarilmadi. Internetni tekshirib, qayta urining.';
+  if (message === 'Room unavailable' || operation === 'join') return tr('Xona topilmadi yoki debat tugagan.');
+  if (message === 'Voting closed') return tr('Ovoz berish yopilgan.');
+  if (message === 'Rating closed') return tr('Baholash yopilgan.');
+  if (message === 'Speaker unavailable') return tr('Bu talaba qo‘lini tushirgan.');
+  if (message === 'Invalid debate') return tr('Savol va kamida ikkita variantni to‘ldiring.');
+  return tr('Amal bajarilmadi. Internetni tekshirib, qayta urining.');
 }
 
 export function DebatePage() {
+  useI18n();
   const { user } = useAuth();
   return <DebateRoom key={user?.id ?? 'guest'} />;
 }
 
 function DebateRoom() {
+  useI18n();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const savedCode = params.get('xona')?.toUpperCase() ?? '';
@@ -103,64 +106,65 @@ function DebateRoom() {
   }, [roomId, debate?.phase]);
 
   return <div className="container page stack">
-    <PageHeader title="Debat" description="Fikringizni tanlang, asoslang va boshqalarning dalilini baholang."
-      crumbs={[{ label: 'O‘yinlar', to: paths.games }, { label: 'Debat' }]} />
-    {!user ? <Card title="Tizimga kirish"><p>Debatga qatnashish uchun hisobingizga kiring.</p>
-      <Button to={paths.login + (code ? '?debat=1&xona=' + encodeURIComponent(code) : '')}>Tizimga kirish</Button></Card>
+    <PageHeader title={tr('Debat')} description={tr('Fikringizni tanlang, asoslang va boshqalarning dalilini baholang.')}
+      crumbs={[{ label: tr('O‘yinlar'), to: paths.games }, { label: tr('Debat') }]} />
+    {!user ? <Card title={tr('Tizimga kirish')}><p>{tr('Debatga qatnashish uchun hisobingizga kiring.')}</p>
+      <Button to={paths.login + (code ? '?debat=1&xona=' + encodeURIComponent(code) : '')}>{tr('Tizimga kirish')}</Button></Card>
       : !debate ? <>
         {user.role === 'admin' && <CreateForm busy={busy} create={(question, options) => void action('create', { question, options }, '')} />}
-        <Card title="Debatga qo‘shilish">
+        <Card title={tr('Debatga qo‘shilish')}>
           <form className="stack" onSubmit={event => { event.preventDefault(); void action('join'); }}>
-            <label htmlFor="debate-code">Xona kodi</label>
+            <label htmlFor="debate-code">{tr('Xona kodi')}</label>
             <input id="debate-code" className="search-control" value={code} maxLength={6} autoCapitalize="characters"
               onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-F0-9]/g, ''))} />
-            <Button type="submit" disabled={busy || code.length !== 6}>Qo‘shilish</Button>
+            <Button type="submit" disabled={busy || code.length !== 6}>{tr('Qo‘shilish')}</Button>
           </form>
         </Card>
       </> : debate.host
         ? <Board debate={debate} busy={busy} act={(op, payload) => void action(op, payload)} />
         : <Phone debate={debate} busy={busy} act={(op, payload) => void action(op, payload)} />}
-    {lost && <p role="status">Aloqa uzildi. Qayta ulanishga urinilmoqda.</p>}
+    {lost && <p role="status">{tr('Aloqa uzildi. Qayta ulanishga urinilmoqda.')}</p>}
     {message && <p role="status">{message}</p>}
   </div>;
 }
 
 function CreateForm({ busy, create }: { busy: boolean; create: (question: string, options: string[]) => void }) {
+  useI18n();
   const [question, setQuestion] = useState('');
-  const [options, setOptions] = useState(['Ha, qo‘shilaman', 'Yo‘q, qo‘shilmayman']);
+  const [options, setOptions] = useState([tr('Ha, qo‘shilaman'), tr('Yo‘q, qo‘shilmayman')]);
   const filled = options.filter(option => option.trim()).length;
   const topics = catalogService.getTopics().data.filter(item => debatePresets.some(preset => preset.topic === item.globalOrder));
   const [topic, setTopic] = useState(() => topics[0].globalOrder);
   function submit(event: FormEvent) {
     event.preventDefault();
-    create(question, options);
+    create(sourceText(question), options.map(sourceText));
   }
-  return <Card title="Yangi debat ochish">
+  return <Card title={tr('Yangi debat ochish')}>
     <form className="stack" onSubmit={submit}>
       <fieldset className="debate-presets">
-        <legend>Tayyor debatlar · mavzuni va savolni tanlang, keyin “Debatni ochish” tugmasini bosing</legend>
-        <select className="search-control" aria-label="Debat mavzusi" value={topic} onChange={event => setTopic(Number(event.target.value))}>
+        <legend>{tr('Tayyor debatlar · mavzuni va savolni tanlang, keyin “Debatni ochish” tugmasini bosing')}</legend>
+        <select className="search-control" aria-label={tr('Debat mavzusi')} value={topic} onChange={event => setTopic(Number(event.target.value))}>
           {topics.map(item => <option key={item.id} value={item.globalOrder}>{item.globalOrder}. {item.title}</option>)}
         </select>
         {debatePresets.filter(preset => preset.topic === topic).map(preset => <button key={preset.title} type="button"
           className={question === preset.question ? 'is-on' : ''} aria-pressed={question === preset.question}
           onClick={() => { setQuestion(preset.question); setOptions([...preset.options]); }}>
-          <small>{preset.topic}-mavzu</small><strong>{preset.title}</strong><span>{preset.question}</span>
+          <small>{tr('{0}-mavzu', preset.topic)}</small><strong>{preset.title}</strong><span>{preset.question}</span>
         </button>)}
       </fieldset>
-      <label>Asosiy masala
+      <label>{tr('Asosiy masala')}
         <textarea className="search-control" rows={3} maxLength={500} value={question}
-          placeholder="Masalan: davlat asosiy oziq-ovqat narxlarini belgilashi kerakmi?"
+          placeholder={tr('Masalan: davlat asosiy oziq-ovqat narxlarini belgilashi kerakmi?')}
           onChange={event => setQuestion(event.target.value)} />
       </label>
-      {options.map((option, i) => <label key={i}>{letter(i)} variant
+      {options.map((option, i) => <label key={i}>{tr('{0} variant', letter(i))}
         <input className="search-control" maxLength={150} value={option}
           onChange={event => setOptions(options.map((entry, j) => (i === j ? event.target.value : entry)))} />
       </label>)}
       <div className="presentation-actions">
-        {options.length < 4 && <Button type="button" variant="secondary" onClick={() => setOptions([...options, ''])}>Variant qo‘shish</Button>}
-        {options.length > 2 && <Button type="button" variant="secondary" onClick={() => setOptions(options.slice(0, -1))}>Oxirgisini olib tashlash</Button>}
-        <Button type="submit" disabled={busy || question.trim().length < 3 || filled < 2}>Debatni ochish</Button>
+        {options.length < 4 && <Button type="button" variant="secondary" onClick={() => setOptions([...options, ''])}>{tr('Variant qo‘shish')}</Button>}
+        {options.length > 2 && <Button type="button" variant="secondary" onClick={() => setOptions(options.slice(0, -1))}>{tr('Oxirgisini olib tashlash')}</Button>}
+        <Button type="submit" disabled={busy || question.trim().length < 3 || filled < 2}>{tr('Debatni ochish')}</Button>
       </div>
     </form>
   </Card>;
@@ -168,8 +172,10 @@ function CreateForm({ busy, create }: { busy: boolean; create: (question: string
 
 /** Proyektorga chiqariladigan o‘qituvchi oynasi. */
 function Board({ debate, busy, act }: { debate: Debate; busy: boolean; act: Act }) {
+  useI18n();
   const root = useRef<HTMLDivElement>(null);
-  const { phase, options, speech } = debate;
+  const { phase, speech } = debate;
+  const options = debate.options.map(option => tr(option));
   const link = window.location.href.split('#')[0] + '#' + paths.game('debat') + '?xona=' + debate.code;
   const qr = useMemo(() => {
     const image = qrcode(0, 'M');
@@ -181,138 +187,142 @@ function Board({ debate, busy, act }: { debate: Debate; busy: boolean; act: Act 
 
   return <div className="debate-board stack" ref={root}>
     <div className="debate-bar">
-      <span>Xona kodi <strong className="debate-code">{debate.code}</strong></span>
-      <span>{debate.players} ishtirokchi</span>
+      <span>{tr('Xona kodi')}{' '}<strong className="debate-code">{debate.code}</strong></span>
+      <span>{tr('{0} ishtirokchi', debate.players)}</span>
       <Button variant="secondary" size="sm" onClick={() => {
         if (document.fullscreenElement) void document.exitFullscreen();
         else void root.current?.requestFullscreen?.();
-      }}>To‘liq ekran</Button>
+      }}>{tr('To‘liq ekran')}</Button>
     </div>
     <Steps phase={phase} />
     <p key={phase} className="debate-stage debate-in">{stages[phase]}</p>
-    <h2 className="debate-question">{debate.question}</h2>
+    <h2 className="debate-question">{tr(debate.question)}</h2>
 
     {phase === 'lobby' && <div className="debate-join">
-      <img src={qr} alt="Debatga qo‘shilish uchun QR-kod" />
-      <p>Telefon kamerasi bilan QR-kodni skanerlang yoki saytda <strong>O‘yinlar → Debat</strong> bo‘limiga kirib, kodni yozing.</p>
+      <img src={qr} alt={tr('Debatga qo‘shilish uchun QR-kod')} />
+      <p>{tr('Telefon kamerasi bilan QR-kodni skanerlang yoki saytda')}{' '}<strong>{tr('O‘yinlar → Debat')}</strong>{' '}{tr('bo‘limiga kirib, kodni yozing.')}</p>
     </div>}
     {(phase === 'lobby' || phase === 'vote') && <ul className="debate-options">
       {options.map((option, i) => <li key={i} style={{ borderColor: colors[i] }}><b style={{ background: colors[i] }}>{letter(i)}</b>{option}</li>)}
     </ul>}
-    {phase === 'vote' && <Ring done={debate.voted} total={debate.players} label="kishi ovoz berdi" />}
-    {phase === 'revote' && <Ring done={debate.revotedCount} total={debate.players} label="kishi qayta ovoz berdi" />}
-    {(phase === 'lobby' || phase === 'vote' || phase === 'revote') && <ul className="debate-roster" aria-label="Ishtirokchilar">
+    {phase === 'vote' && <Ring done={debate.voted} total={debate.players} label={tr('kishi ovoz berdi')} />}
+    {phase === 'revote' && <Ring done={debate.revotedCount} total={debate.players} label={tr('kishi qayta ovoz berdi')} />}
+    {(phase === 'lobby' || phase === 'vote' || phase === 'revote') && <ul className="debate-roster" aria-label={tr('Ishtirokchilar')}>
       {debate.roster?.map(person => <li key={person.id} className={phase !== 'lobby' && person.done ? 'is-done' : ''}>
         {phase !== 'lobby' && person.done ? '✓ ' : ''}{person.name}
       </li>)}
     </ul>}
-    {phase !== 'lobby' && phase !== 'vote' && debate.results && <Results title="Boshlang‘ich fikrlar" options={options} counts={debate.results} />}
-    {debate.finalResults && <Results title="Debatdan keyingi fikrlar" options={options} counts={debate.finalResults} />}
+    {phase !== 'lobby' && phase !== 'vote' && debate.results && <Results title={tr('Boshlang‘ich fikrlar')} options={options} counts={debate.results} />}
+    {debate.finalResults && <Results title={tr('Debatdan keyingi fikrlar')} options={options} counts={debate.finalResults} />}
 
     {phase === 'floor' && <div className="stack">
       {last && <Verdict key={last.id} speech={last} />}
-      <p><strong>Qaysi variant himoyachilari so‘zga chiqadi?</strong></p>
+      <p><strong>{tr('Qaysi variant himoyachilari so‘zga chiqadi?')}</strong></p>
       <div className="presentation-actions">
         {options.map((option, i) => <Button key={i} disabled={busy} variant={debate.side === i ? 'primary' : 'secondary'}
           onClick={() => act('side', { side: i })}>{letter(i)} · {option}</Button>)}
       </div>
-      {debate.side != null && <Card title={letter(debate.side) + ' variant · so‘z so‘raganlar'}>
+      {debate.side != null && <Card title={tr('{0} variant · so‘z so‘raganlar', letter(debate.side))}>
         <div className="stack">
           {debate.hands?.length ? debate.hands.map(hand => <div key={hand.player} className="debate-hand">
-            <span>✋ {hand.name}{hand.spoken > 0 && ' · oldin ' + hand.spoken + ' marta chiqqan'}</span>
-            <Button size="sm" disabled={busy} onClick={() => act('call', { player: hand.player })}>So‘z berish</Button>
-          </div>) : <p>Hali hech kim qo‘l ko‘tarmadi.</p>}
-          <Button variant="secondary" disabled={busy} onClick={() => act('call')}>Telefonsiz turgan talabaga so‘z berish</Button>
+            <span>✋ {hand.name}{hand.spoken > 0 && ' ' + tr('· oldin {0} marta chiqqan', hand.spoken)}</span>
+            <Button size="sm" disabled={busy} onClick={() => act('call', { player: hand.player })}>{tr('So‘z berish')}</Button>
+          </div>) : <p>{tr('Hali hech kim qo‘l ko‘tarmadi.')}</p>}
+          <Button variant="secondary" disabled={busy} onClick={() => act('call')}>{tr('Telefonsiz turgan talabaga so‘z berish')}</Button>
         </div>
       </Card>}
     </div>}
 
     {phase === 'judge' && speech && <div className="debate-speaker" style={{ borderColor: colors[speech.side] }}>
       <span className="debate-mic" style={{ background: colors[speech.side] }} aria-hidden>🎤</span>
-      <p>So‘zda</p>
+      <p>{tr('So‘zda')}</p>
       <h3>{speech.name}</h3>
       <p>{letter(speech.side)} · {options[speech.side]}</p>
       <Stopwatch key={speech.id} />
-      <Ring done={speech.rated} total={speech.judges} label="tinglovchi baholadi" />
-      <Button disabled={busy} onClick={() => act('end_speech')}>Bahoni yopib, natijani ko‘rsatish</Button>
+      <Ring done={speech.rated} total={speech.judges} label={tr('tinglovchi baholadi')} />
+      <Button disabled={busy} onClick={() => act('end_speech')}>{tr('Bahoni yopib, natijani ko‘rsatish')}</Button>
     </div>}
 
     <Outcome debate={debate} />
     <SpeechList debate={debate} />
 
     <div className="presentation-actions">
-      {phase === 'lobby' && <Button disabled={busy || debate.players === 0} onClick={() => act('open_vote')}>Ovoz berishni boshlash</Button>}
-      {phase === 'vote' && <Button disabled={busy || debate.voted === 0} onClick={() => act('close_vote')}>Ovozni yopib, foizlarni ko‘rsatish</Button>}
-      {phase === 'floor' && !debate.revoted && <Button variant="secondary" disabled={busy} onClick={() => act('open_revote')}>Yakuniy qayta ovoz</Button>}
+      {phase === 'lobby' && <Button disabled={busy || debate.players === 0} onClick={() => act('open_vote')}>{tr('Ovoz berishni boshlash')}</Button>}
+      {phase === 'vote' && <Button disabled={busy || debate.voted === 0} onClick={() => act('close_vote')}>{tr('Ovozni yopib, foizlarni ko‘rsatish')}</Button>}
+      {phase === 'floor' && !debate.revoted && <Button variant="secondary" disabled={busy} onClick={() => act('open_revote')}>{tr('Yakuniy qayta ovoz')}</Button>}
       {phase !== 'finished' && <Button variant="secondary" disabled={busy}
-        onClick={() => { if (window.confirm('Debat yakunlansinmi?')) act('finish'); }}>Debatni yakunlash</Button>}
-      {phase === 'finished' && <Button to={paths.games} variant="secondary">O‘yinlarga qaytish</Button>}
+        onClick={() => { if (window.confirm(tr('Debat yakunlansinmi?'))) act('finish'); }}>{tr('Debatni yakunlash')}</Button>}
+      {phase === 'finished' && <Button to={paths.games} variant="secondary">{tr('O‘yinlarga qaytish')}</Button>}
     </div>
   </div>;
 }
 
 /** Talabaning telefon oynasi. */
 function Phone({ debate, busy, act }: { debate: Debate; busy: boolean; act: Act }) {
-  const { phase, options, speech, side } = debate;
+  useI18n();
+  const { phase, speech, side } = debate;
+  const options = debate.options.map(option => tr(option));
   const voting = phase === 'vote' || phase === 'revote';
   const chosen = phase === 'revote' ? debate.ownFinal : debate.own;
   const mySide = side != null && debate.own === side;
   return <div className="stack">
     <Steps phase={phase} />
-    <Card key={phase} className="debate-in" title={stages[phase]} subtitle={'Xona ' + debate.code}>
+    <Card key={phase} className="debate-in" title={stages[phase]} subtitle={tr('Xona {0}', debate.code)}>
       <div className="stack">
-        <p className="debate-phone-question"><strong>{debate.question}</strong></p>
-        {phase === 'lobby' && <><Waiting /><p role="status">Qo‘shildingiz. O‘qituvchi ovoz berishni boshlashini kuting.</p></>}
+        <p className="debate-phone-question"><strong>{tr(debate.question)}</strong></p>
+        {phase === 'lobby' && <><Waiting /><p role="status">{tr('Qo‘shildingiz. O‘qituvchi ovoz berishni boshlashini kuting.')}</p></>}
         {voting && <>
           {options.map((option, i) => <button key={i} type="button" className={'debate-choice' + (chosen === i ? ' is-on' : chosen != null ? ' is-off' : '')}
             style={{ '--side': colors[i] } as CSSProperties}
             aria-pressed={chosen === i} disabled={busy} onClick={() => { buzz(); act('vote', { choice: i }); }}>
             <b>{chosen === i ? '✓' : letter(i)}</b><span>{option}</span>
           </button>)}
-          <p role="status">{chosen == null ? 'Bitta variantni tanlang.' : 'Tanlovingiz qabul qilindi. Ovoz yopilguncha o‘zgartirishingiz mumkin.'}</p>
+          <p role="status">{chosen == null ? tr('Bitta variantni tanlang.') : tr('Tanlovingiz qabul qilindi. Ovoz yopilguncha o‘zgartirishingiz mumkin.')}</p>
         </>}
-        {!voting && debate.own != null && <p>Sizning fikringiz: <strong>{letter(debate.own)} · {options[debate.own]}</strong></p>}
-        {phase === 'floor' && (side == null ? <p role="status">O‘qituvchi variantni tanlashini kuting.</p>
-          : <p role="status">Hozir {letter(side)} variant himoyachilari so‘zga chiqadi.</p>)}
+        {!voting && debate.own != null && <p>{tr('Sizning fikringiz:')}{' '}<strong>{letter(debate.own)} · {options[debate.own]}</strong></p>}
+        {phase === 'floor' && (side == null ? <p role="status">{tr('O‘qituvchi variantni tanlashini kuting.')}</p>
+          : <p role="status">{tr('Hozir {0} variant himoyachilari so‘zga chiqadi.', letter(side))}</p>)}
         {(phase === 'floor' || phase === 'judge') && mySide && !speech?.mine &&
           <Button className={debate.handUp ? 'debate-hand-up' : ''} disabled={busy} variant={debate.handUp ? 'secondary' : 'primary'} onClick={() => { buzz(); act('hand', { up: !debate.handUp }); }}>
-            {debate.handUp ? 'Qo‘lni tushirish' : '✋ So‘zga chiqmoqchiman'}
+            {debate.handUp ? tr('Qo‘lni tushirish') : tr('✋ So‘zga chiqmoqchiman')}
           </Button>}
         {phase === 'floor' && debate.speeches[0] && <Verdict key={debate.speeches[0].id} speech={debate.speeches[0]} />}
         {phase === 'judge' && speech && (speech.mine ? <><span className="debate-mic" style={{ background: colors[speech.side] }} aria-hidden>🎤</span>
-          <p role="status"><strong>So‘z sizda.</strong> O‘rningizdan turib, fikringizni asoslang.</p></>
+          <p role="status"><strong>{tr('So‘z sizda.')}</strong>{' '}{tr('O‘rningizdan turib, fikringizni asoslang.')}</p></>
           : <>
-            <p><strong>{speech.name}</strong> gapirmoqda. Tinglang va dalilni baholang:</p>
+            <p><strong>{speech.name}</strong>{' '}{tr('gapirmoqda. Tinglang va dalilni baholang:')}</p>
             <div className="debate-judge">
               <button type="button" className={'debate-yes' + (speech.own === true ? ' is-on' : '')} aria-pressed={speech.own === true}
-                disabled={busy} onClick={() => { buzz(); act('rate', { speech: speech.id, agree: true }); }}><i aria-hidden>👍</i>Tasdiqlayman</button>
+                disabled={busy} onClick={() => { buzz(); act('rate', { speech: speech.id, agree: true }); }}><i aria-hidden>👍</i>{tr('Tasdiqlayman')}</button>
               <button type="button" className={'debate-no' + (speech.own === false ? ' is-on' : '')} aria-pressed={speech.own === false}
-                disabled={busy} onClick={() => { buzz(); act('rate', { speech: speech.id, agree: false }); }}><i aria-hidden>👎</i>Tasdiqlamayman</button>
+                disabled={busy} onClick={() => { buzz(); act('rate', { speech: speech.id, agree: false }); }}><i aria-hidden>👎</i>{tr('Tasdiqlamayman')}</button>
             </div>
-            {speech.own != null && <p role="status">Bahoingiz qabul qilindi.</p>}
+            {speech.own != null && <p role="status">{tr('Bahoingiz qabul qilindi.')}</p>}
           </>)}
       </div>
     </Card>
-    {!voting && debate.results && <Results title="Boshlang‘ich fikrlar" options={options} counts={debate.results} />}
-    {debate.finalResults && <Results title="Debatdan keyingi fikrlar" options={options} counts={debate.finalResults} />}
+    {!voting && debate.results && <Results title={tr('Boshlang‘ich fikrlar')} options={options} counts={debate.results} />}
+    {debate.finalResults && <Results title={tr('Debatdan keyingi fikrlar')} options={options} counts={debate.finalResults} />}
     <Outcome debate={debate} />
     <SpeechList debate={debate} />
-    {phase === 'finished' && <Button to={paths.games} variant="secondary">O‘yinlarga qaytish</Button>}
+    {phase === 'finished' && <Button to={paths.games} variant="secondary">{tr('O‘yinlarga qaytish')}</Button>}
   </div>;
 }
 
 const buzz = () => { navigator.vibrate?.(30); };
-const steps = ['Qo‘shilish', 'Ovoz', 'Debat', 'Xulosa'];
+const steps = localized(['Qo‘shilish', 'Ovoz', 'Debat', 'Xulosa']);
 const stepOf: Record<Phase, number> = { lobby: 0, vote: 1, floor: 2, judge: 2, revote: 2, finished: 3 };
 
 function Steps({ phase }: { phase: Phase }) {
-  return <ol className="debate-steps" aria-label="Debat bosqichlari">
+  useI18n();
+  return <ol className="debate-steps" aria-label={tr('Debat bosqichlari')}>
     {steps.map((step, i) => <li key={step} aria-current={i === stepOf[phase] ? 'step' : undefined}
       className={i < stepOf[phase] ? 'is-past' : i === stepOf[phase] ? 'is-now' : ''}>{step}</li>)}
   </ol>;
 }
 
 function Ring({ done, total, label }: { done: number; total: number; label: string }) {
+  useI18n();
   return <div className="debate-ring-row">
     <div className="debate-ring" style={{ '--p': percent(done, total) } as CSSProperties} aria-hidden>
       <span key={done} className="debate-pop">{done}</span>
@@ -322,6 +332,7 @@ function Ring({ done, total, label }: { done: number; total: number; label: stri
 }
 
 function CountUp({ value }: { value: number }) {
+  useI18n();
   const [shown, setShown] = useState(0);
   useEffect(() => {
     let frame = 0;
@@ -338,6 +349,7 @@ function CountUp({ value }: { value: number }) {
 }
 
 function Stopwatch() {
+  useI18n();
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const from = Date.now();
@@ -348,19 +360,22 @@ function Stopwatch() {
 }
 
 function Verdict({ speech }: { speech: Speech }) {
+  useI18n();
   const yes = supported(speech);
   return <div className={'debate-stamp ' + (yes ? 'is-supported' : 'is-rejected')} role="status">
     <span aria-hidden>{yes ? '👍' : '👎'}</span>
-    <p className="debate-verdict">{speech.name} dalili {yes ? 'qo‘llab-quvvatlandi' : 'rad etildi'}</p>
+    <p className="debate-verdict">{tr('{0} dalili', speech.name)}{' '}{yes ? tr('qo‘llab-quvvatlandi') : tr('rad etildi')}</p>
     <p>👍 {speech.agree} · 👎 {speech.disagree}</p>
   </div>;
 }
 
 function Waiting() {
+  useI18n();
   return <div className="debate-waiting" aria-hidden><i /><i /><i /></div>;
 }
 
 function Confetti() {
+  useI18n();
   return <div className="debate-confetti" aria-hidden>
     {Array.from({ length: 60 }, (_, i) => <i key={i} style={{
       left: (i * 37) % 100 + '%', background: colors[i % colors.length],
@@ -371,7 +386,9 @@ function Confetti() {
 
 /** Variantlar hisobi; debat yakunlanganda qo‘llangan dalili ko‘p variant tasdiqlanadi. */
 function Outcome({ debate }: { debate: Debate }) {
-  const { options, speeches, phase } = debate;
+  useI18n();
+  const { speeches, phase } = debate;
+  const options = debate.options.map(option => tr(option));
   const finished = phase === 'finished';
   if (!speeches.length && !finished) return null;
   const tally = options.map((_, i) => {
@@ -381,27 +398,28 @@ function Outcome({ debate }: { debate: Debate }) {
   const best = Math.max(...tally.map(row => row.yes));
   const leaders = tally.flatMap((row, i) => (row.yes === best ? [i] : []));
   const winner = finished && best > 0 && leaders.length === 1 ? leaders[0] : null;
-  return <section className="debate-results" aria-label="Debat hisobi">
-    <h3>{finished ? 'Debat xulosasi' : 'Debat hisobi'}</h3>
+  return <section className="debate-results" aria-label={tr('Debat hisobi')}>
+    <h3>{finished ? tr('Debat xulosasi') : tr('Debat hisobi')}</h3>
     {winner != null && <Confetti />}
     {finished && <p className="debate-verdict debate-pop" role="status">
-      {winner != null ? <>✅ Tasdiqlangan variant · {letter(winner)} · {options[winner]}</>
-        : best === 0 ? 'Hech bir dalil qo‘llab-quvvatlanmadi. Variant tasdiqlanmadi.'
-        : 'Durang · qo‘llangan dalillar soni teng. Variant tasdiqlanmadi.'}
+      {winner != null ? <>{tr('✅ Tasdiqlangan variant · {0} · {1}', letter(winner), options[winner])}</>
+        : best === 0 ? tr('Hech bir dalil qo‘llab-quvvatlanmadi. Variant tasdiqlanmadi.')
+        : tr('Durang · qo‘llangan dalillar soni teng. Variant tasdiqlanmadi.')}
     </p>}
     <ul className="debate-options">
       {options.map((option, i) => <li key={i} className={winner === i ? 'is-winner' : ''} style={{ borderColor: colors[i] }}>
         <b style={{ background: colors[i] }}>{letter(i)}</b>
-        <span>{option}<br /><strong key={tally[i].yes} className="debate-pop">{tally[i].yes} ta dalil qo‘llandi</strong> · {tally[i].total - tally[i].yes} ta rad etildi</span>
+        <span>{option}<br /><strong key={tally[i].yes} className="debate-pop">{tr('{0} ta dalil qo‘llandi', tally[i].yes)}</strong>{' '}{tr('· {0} ta rad etildi', tally[i].total - tally[i].yes)}</span>
       </li>)}
     </ul>
   </section>;
 }
 
 function Results({ title, options, counts }: { title: string; options: string[]; counts: number[] }) {
+  useI18n();
   const total = counts.reduce((sum, value) => sum + value, 0);
   return <section className="debate-results" aria-label={title}>
-    <h3>{title} <small>{total} ta ovoz</small></h3>
+    <h3>{title} <small>{tr('{0} ta ovoz', total)}</small></h3>
     {options.map((option, i) => <div key={i} className="debate-result">
       <div><span>{letter(i)} · {option}</span><strong>{total ? <CountUp value={percent(counts[i], total)} /> : '—'}</strong></div>
       <div className="debate-track"><i style={{ width: percent(counts[i], total) + '%', background: colors[i] }} /></div>
@@ -410,13 +428,14 @@ function Results({ title, options, counts }: { title: string; options: string[];
 }
 
 function SpeechList({ debate }: { debate: Debate }) {
+  useI18n();
   if (!debate.speeches.length) return null;
-  return <section className="debate-results" aria-label="Aytilgan dalillar">
-    <h3>Aytilgan dalillar</h3>
+  return <section className="debate-results" aria-label={tr('Aytilgan dalillar')}>
+    <h3>{tr('Aytilgan dalillar')}</h3>
     {debate.speeches.map(speech => {
       const total = speech.agree + speech.disagree;
       return <div key={speech.id} className="debate-result">
-        <div><span>{letter(speech.side)} · {speech.name} · <b className={supported(speech) ? 'is-supported' : 'is-rejected'}>{supported(speech) ? 'Qo‘llab-quvvatlandi' : 'Rad etildi'}</b></span>
+        <div><span>{letter(speech.side)} · {speech.name} · <b className={supported(speech) ? 'is-supported' : 'is-rejected'}>{supported(speech) ? tr('Qo‘llab-quvvatlandi') : tr('Rad etildi')}</b></span>
           <strong>{total ? '👍 ' + percent(speech.agree, total) + '% · 👎 ' + percent(speech.disagree, total) + '%' : '—'}</strong></div>
         <div className={'debate-track' + (total ? ' debate-track--rated' : '')}><i style={{ width: percent(speech.agree, total) + '%' }} /></div>
       </div>;

@@ -2,8 +2,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/services/supabase';
+import { tr, useI18n } from '@/i18n';
 
 export function ResetPasswordPage() {
+  useI18n();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -16,12 +18,12 @@ export function ResetPasswordPage() {
     setMessage('');
 
     if (password.length < 8) {
-      setError('Parol kamida 8 ta belgidan iborat bo‘lishi kerak.');
+      setError(tr('Parol kamida 8 ta belgidan iborat bo‘lishi kerak.'));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Parollar bir xil emas.');
+      setError(tr('Parollar bir xil emas.'));
       return;
     }
 
@@ -33,7 +35,7 @@ export function ResetPasswordPage() {
 
       if (sessionError || !data.session) {
         throw new Error(
-          'Tiklash sessiyasi topilmadi. Yangi tiklash havolasini so‘rang.'
+          tr('Tiklash sessiyasi topilmadi. Yangi tiklash havolasini so‘rang.')
         );
       }
 
@@ -44,14 +46,14 @@ export function ResetPasswordPage() {
         throw updateError;
       }
 
-      setMessage('Parol muvaffaqiyatli yangilandi.');
+      setMessage(tr('Parol muvaffaqiyatli yangilandi.'));
       setPassword('');
       setConfirmPassword('');
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Parolni yangilashda xatolik yuz berdi.'
+          : tr('Parolni yangilashda xatolik yuz berdi.')
       );
     } finally {
       setLoading(false);
@@ -66,15 +68,15 @@ export function ResetPasswordPage() {
         padding: 24,
       }}
     >
-      <h1>Yangi parol o‘rnatish</h1>
+      <h1>{tr('Yangi parol o‘rnatish')}</h1>
 
       <p className="muted mt-3">
-        Hisobingiz uchun yangi parol belgilang.
+        {tr('Hisobingiz uchun yangi parol belgilang.')}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-4">
         <label htmlFor="new-password">
-          Yangi parol
+          {tr('Yangi parol')}
         </label>
 
         <input
@@ -89,7 +91,7 @@ export function ResetPasswordPage() {
 
         <div className="mt-3">
           <label htmlFor="confirm-password">
-            Parolni takrorlang
+            {tr('Parolni takrorlang')}
           </label>
 
           <input
@@ -123,14 +125,14 @@ export function ResetPasswordPage() {
           disabled={loading}
         >
           {loading
-            ? 'Saqlanmoqda...'
-            : 'Yangi parolni saqlash'}
+            ? tr('Saqlanmoqda...')
+            : tr('Yangi parolni saqlash')}
         </button>
       </form>
 
       <p className="mt-4">
         <Link to="/kirish" className="link">
-          Kirish sahifasiga qaytish
+          {tr('Kirish sahifasiga qaytish')}
         </Link>
       </p>
     </div>

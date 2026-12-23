@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { ArrowDown, ArrowUp, Minus, RotateCcw } from 'lucide-react';
 import { Button, Card } from '@/components/ui';
 import { baseParams, solveMarket, type Control, type MarketParams, type MarketResult } from './marketModel';
+import { localized, tr, useI18n } from '@/i18n';
 
 const W = 560;
 const H = 360;
@@ -15,9 +16,9 @@ const PH = H - T - B;
 const fmt = (n: number, digits = 1) => String(Number(n.toFixed(digits)));
 const nice = (value: number, step: number) => Math.max(step, Math.ceil(value / step) * step);
 const cssPath = (d: string) => ({ d: "path('" + d + "')" }) as unknown as CSSProperties;
-const tr = (px: number, py: number, sx = 1, sy = 1): CSSProperties => ({ transform: 'translate(' + px + 'px,' + py + 'px) scale(' + sx + ',' + sy + ')' });
+const shift = (px: number, py: number, sx = 1, sy = 1): CSSProperties => ({ transform: 'translate(' + px + 'px,' + py + 'px) scale(' + sx + ',' + sy + ')' });
 
-const presets: { label: string; params: MarketParams }[] = [
+const presets: { label: string; params: MarketParams }[] = localized([
   { label: 'Boshlang‘ich holat', params: baseParams },
   { label: 'Daromad oshdi (talab +40)', params: { ...baseParams, a: 240 } },
   { label: 'Texnologiya (minimal narx 20 → 10)', params: { ...baseParams, p0: 10 } },
@@ -25,17 +26,18 @@ const presets: { label: string; params: MarketParams }[] = [
   { label: 'Subsidiya 10', params: { ...baseParams, t: -10 } },
   { label: 'Narx shipi 45', params: { ...baseParams, control: 'ceiling', level: 45 } },
   { label: 'Narx poli 75', params: { ...baseParams, control: 'floor', level: 75 } },
-];
+]);
 
 function Param({ label, unit, hint, min, max, step, value, onChange }: {
   label: string; unit: string; hint: string; min: number; max: number; step: number; value: number; onChange: (v: number) => void;
 }) {
+  useI18n();
   return (
     <div className="sim-param">
       <div className="sim-param__head">
         <label htmlFor={'sim-' + label}>{label}</label>
         <span className="sim-param__box">
-          <input type="number" min={min} max={max} step={step} value={value} aria-label={label + ' qiymati'}
+          <input type="number" min={min} max={max} step={step} value={value} aria-label={tr('{0} qiymati', label)}
             onChange={e => { const v = Number(e.target.value); if (!Number.isNaN(v)) onChange(Math.min(max, Math.max(min, v))); }} />
           <em>{unit}</em>
         </span>
@@ -47,8 +49,9 @@ function Param({ label, unit, hint, min, max, step, value, onChange }: {
 }
 
 function Delta({ now, base, digits = 1, goodWhenUp }: { now: number; base: number; digits?: number; goodWhenUp?: boolean }) {
+  useI18n();
   const diff = now - base;
-  if (Math.abs(diff) < Math.pow(10, -digits) / 2) return <span className="sim-delta"><Minus size={13} aria-hidden /> o‘zgarmadi</span>;
+  if (Math.abs(diff) < Math.pow(10, -digits) / 2) return <span className="sim-delta"><Minus size={13} aria-hidden />{' '}{tr('o‘zgarmadi')}</span>;
   const up = diff > 0;
   const good = goodWhenUp === undefined ? undefined : up === goodWhenUp;
   return <span className={'sim-delta ' + (good === undefined ? '' : good ? 'is-good' : 'is-bad')}>
@@ -57,6 +60,7 @@ function Delta({ now, base, digits = 1, goodWhenUp }: { now: number; base: numbe
 }
 
 function Chart({ p, r, qMax, pMax }: { p: MarketParams; r: MarketResult; qMax: number; pMax: number }) {
+  useI18n();
   const x = (q: number) => L + (q / qMax) * PW;
   const y = (price: number) => T + PH - (price / pMax) * PH;
   const demandAt = (q: number) => (p.a - q) / p.b;
@@ -78,7 +82,7 @@ function Chart({ p, r, qMax, pMax }: { p: MarketParams; r: MarketResult; qMax: n
   const changed = p.a !== baseParams.a || p.b !== baseParams.b || p.d !== baseParams.d || p.p0 !== baseParams.p0;
   const gap = r.shortage > 0.05 ? 'short' : r.surplus > 0.05 ? 'surplus' : '';
   return (
-    <svg viewBox={'0 0 ' + W + ' ' + H} width="100%" role="img" aria-label="Talab va taklif grafigi" className="sim-chart">
+    <svg viewBox={'0 0 ' + W + ' ' + H} width="100%" role="img" aria-label={tr('Talab va taklif grafigi')} className="sim-chart">
       <defs><clipPath id="sim-clip"><rect x={L} y={T} width={PW} height={PH} /></clipPath></defs>
       <rect x={L} y={T} width={PW} height={PH} fill="#f8fbf8" rx="6" />
       {Array.from({ length: Math.floor(pMax / pStep) + 1 }, (_, i) => i * pStep).map(v => (
@@ -88,31 +92,31 @@ function Chart({ p, r, qMax, pMax }: { p: MarketParams; r: MarketResult; qMax: n
         <g key={'q' + v}><line y1={T} y2={T + PH} x1={x(v)} x2={x(v)} stroke="#e1eae3" /><text x={x(v)} y={T + PH + 18} textAnchor="middle" fontSize="12" fill="#566b62">{v}</text></g>
       ))}
       <path d={'M' + L + ' ' + T + 'V' + (T + PH) + 'H' + (L + PW)} fill="none" stroke="#50675d" strokeWidth="1.6" />
-      <text x={10} y={14} fontSize="12.5" fontWeight="600" fill="#243b33">Narx (ming so‘m)</text>
-      <text x={L + PW} y={H - 8} textAnchor="end" fontSize="12.5" fontWeight="600" fill="#243b33">Miqdor (ming dona)</text>
+      <text x={10} y={14} fontSize="12.5" fontWeight="600" fill="#243b33">{tr('Narx (ming so‘m)')}</text>
+      <text x={L + PW} y={H - 8} textAnchor="end" fontSize="12.5" fontWeight="600" fill="#243b33">{tr('Miqdor (ming dona)')}</text>
 
       <g clipPath="url(#sim-clip)">
         <path d={cs} style={{ ...motion, ...cssPath(cs) }} fill="#2f855a" opacity=".16" />
         <path d={ps} style={{ ...motion, ...cssPath(ps) }} fill="#e0a526" opacity=".22" />
-        {p.t !== 0 && <rect width="1" height="1" fill="#c0453a" opacity=".2" style={{ ...motion, ...tr(L, y(Math.max(r.buyerPrice, r.sellerPrice)), x(q) - L, Math.abs(y(r.sellerPrice) - y(r.buyerPrice))) }} />}
+        {p.t !== 0 && <rect width="1" height="1" fill="#c0453a" opacity=".2" style={{ ...motion, ...shift(L, y(Math.max(r.buyerPrice, r.sellerPrice)), x(q) - L, Math.abs(y(r.sellerPrice) - y(r.buyerPrice))) }} />}
         {changed && <path d={baseDemand} fill="none" stroke="#236753" strokeWidth="2" strokeDasharray="5 5" opacity=".35" />}
         {changed && <path d={baseSupply} fill="none" stroke="#a35429" strokeWidth="2" strokeDasharray="5 5" opacity=".35" />}
         <path d={demand} style={{ ...motion, ...cssPath(demand) }} fill="none" stroke="#236753" strokeWidth="4" strokeLinecap="round" />
         <path d={supply} style={{ ...motion, ...cssPath(supply) }} fill="none" stroke="#a35429" strokeWidth="4" strokeLinecap="round" />
         {p.t !== 0 && <path d={supplyTax} style={{ ...motion, ...cssPath(supplyTax) }} fill="none" stroke="#c0453a" strokeWidth="3" strokeDasharray="7 5" strokeLinecap="round" />}
-        {p.control !== 'none' && <line x1={0} y1={0} x2={1} y2={0} stroke="#47508a" strokeWidth="2.4" strokeDasharray="8 5" vectorEffect="non-scaling-stroke" style={{ ...motion, ...tr(L, y(p.level), PW, 1) }} />}
+        {p.control !== 'none' && <line x1={0} y1={0} x2={1} y2={0} stroke="#47508a" strokeWidth="2.4" strokeDasharray="8 5" vectorEffect="non-scaling-stroke" style={{ ...motion, ...shift(L, y(p.level), PW, 1) }} />}
         {gap && <line x1={0} y1={0} x2={1} y2={0} strokeWidth="9" vectorEffect="non-scaling-stroke" className={'gg-gap gg-gap--' + gap}
-          style={{ ...motion, ...tr(x(Math.min(r.demandQty, r.supplyQty)), y(r.buyerPrice), Math.abs(r.demandQty - r.supplyQty) / qMax * PW, 1) }} />}
+          style={{ ...motion, ...shift(x(Math.min(r.demandQty, r.supplyQty)), y(r.buyerPrice), Math.abs(r.demandQty - r.supplyQty) / qMax * PW, 1) }} />}
       </g>
 
-      <line x1={0} y1={0} x2={1} y2={0} stroke="#50675d" strokeWidth="1.4" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" style={{ ...motion, ...tr(L, y(r.buyerPrice), x(q) - L, 1) }} />
-      <line x1={0} y1={0} x2={0} y2={1} stroke="#50675d" strokeWidth="1.4" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" style={{ ...motion, ...tr(x(q), y(r.buyerPrice), 1, T + PH - y(r.buyerPrice)) }} />
-      <g style={{ ...motion, ...tr(x(q), y(r.buyerPrice)) }}>
+      <line x1={0} y1={0} x2={1} y2={0} stroke="#50675d" strokeWidth="1.4" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" style={{ ...motion, ...shift(L, y(r.buyerPrice), x(q) - L, 1) }} />
+      <line x1={0} y1={0} x2={0} y2={1} stroke="#50675d" strokeWidth="1.4" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" style={{ ...motion, ...shift(x(q), y(r.buyerPrice), 1, T + PH - y(r.buyerPrice)) }} />
+      <g style={{ ...motion, ...shift(x(q), y(r.buyerPrice)) }}>
         <circle r="14" fill="#2f855a" opacity=".18" className="gg-pulse" />
         <circle r="7" fill="#153a32" stroke="#fff" strokeWidth="2" />
       </g>
-      <g style={{ ...motion, ...tr(L + 6, y(r.buyerPrice) - 6) }}><text fontSize="12.5" fontWeight="700" fill="#153a32">{fmt(r.buyerPrice)}</text></g>
-      <g style={{ ...motion, ...tr(x(q) + 6, T + PH - 6) }}><text fontSize="12.5" fontWeight="700" fill="#153a32">{fmt(q)}</text></g>
+      <g style={{ ...motion, ...shift(L + 6, y(r.buyerPrice) - 6) }}><text fontSize="12.5" fontWeight="700" fill="#153a32">{fmt(r.buyerPrice)}</text></g>
+      <g style={{ ...motion, ...shift(x(q) + 6, T + PH - 6) }}><text fontSize="12.5" fontWeight="700" fill="#153a32">{fmt(q)}</text></g>
       <text x={x(Math.min(p.a - 6, qMax * 0.9))} y={y(demandAt(Math.min(p.a - 6, qMax * 0.9))) - 10} fontSize="15" fontWeight="700" fill="#236753" clipPath="url(#sim-clip)">D</text>
       <text x={x(qMax * 0.92)} y={y(supplyAt(qMax * 0.92, 0)) + 20} fontSize="15" fontWeight="700" fill="#a35429" clipPath="url(#sim-clip)">S</text>
     </svg>
@@ -120,6 +124,7 @@ function Chart({ p, r, qMax, pMax }: { p: MarketParams; r: MarketResult; qMax: n
 }
 
 export function MarketSimulator() {
+  useI18n();
   const [p, setP] = useState<MarketParams>(baseParams);
   const base = useMemo(() => solveMarket(baseParams), []);
   const r = useMemo(() => solveMarket(p), [p]);
@@ -129,58 +134,58 @@ export function MarketSimulator() {
   const setControl = (control: Control) => set({ control, level: control === 'ceiling' ? Math.round(r.free.price * 0.75) : control === 'floor' ? Math.round(r.free.price * 1.25) : p.level });
 
   const tiles: { label: string; value: string; unit: string; now: number; base: number; good?: boolean }[] = [
-    { label: 'Xaridor to‘laydigan narx', value: fmt(r.buyerPrice), unit: 'ming so‘m', now: r.buyerPrice, base: base.buyerPrice },
-    { label: 'Sotuvchi oladigan narx', value: fmt(r.sellerPrice), unit: 'ming so‘m', now: r.sellerPrice, base: base.sellerPrice },
-    { label: 'Savdo miqdori', value: fmt(r.quantity), unit: 'ming dona', now: r.quantity, base: base.quantity, good: true },
-    { label: 'Iste’molchi ortiqchasi', value: fmt(r.consumerSurplus, 0), unit: 'mln so‘m', now: r.consumerSurplus, base: base.consumerSurplus, good: true },
-    { label: 'Ishlab chiqaruvchi ortiqchasi', value: fmt(r.producerSurplus, 0), unit: 'mln so‘m', now: r.producerSurplus, base: base.producerSurplus, good: true },
-    { label: p.t < 0 ? 'Subsidiya xarajati' : 'Soliq tushumi', value: fmt(Math.abs(r.taxRevenue), 0), unit: 'mln so‘m', now: r.taxRevenue, base: base.taxRevenue },
-    { label: 'Sof yo‘qotish (DWL)', value: fmt(r.deadweightLoss, 0), unit: 'mln so‘m', now: r.deadweightLoss, base: base.deadweightLoss, good: false },
-    { label: 'Talab elastikligi |Ed|', value: fmt(r.elasticityDemand, 2), unit: r.elasticityDemand > 1 ? 'elastik' : 'noelastik', now: r.elasticityDemand, base: base.elasticityDemand },
+    { label: tr('Xaridor to‘laydigan narx'), value: fmt(r.buyerPrice), unit: tr('ming so‘m'), now: r.buyerPrice, base: base.buyerPrice },
+    { label: tr('Sotuvchi oladigan narx'), value: fmt(r.sellerPrice), unit: tr('ming so‘m'), now: r.sellerPrice, base: base.sellerPrice },
+    { label: tr('Savdo miqdori'), value: fmt(r.quantity), unit: tr('ming dona'), now: r.quantity, base: base.quantity, good: true },
+    { label: tr('Iste’molchi ortiqchasi'), value: fmt(r.consumerSurplus, 0), unit: tr('mln so‘m'), now: r.consumerSurplus, base: base.consumerSurplus, good: true },
+    { label: tr('Ishlab chiqaruvchi ortiqchasi'), value: fmt(r.producerSurplus, 0), unit: tr('mln so‘m'), now: r.producerSurplus, base: base.producerSurplus, good: true },
+    { label: p.t < 0 ? tr('Subsidiya xarajati') : tr('Soliq tushumi'), value: fmt(Math.abs(r.taxRevenue), 0), unit: tr('mln so‘m'), now: r.taxRevenue, base: base.taxRevenue },
+    { label: tr('Sof yo‘qotish (DWL)'), value: fmt(r.deadweightLoss, 0), unit: tr('mln so‘m'), now: r.deadweightLoss, base: base.deadweightLoss, good: false },
+    { label: tr('Talab elastikligi |Ed|'), value: fmt(r.elasticityDemand, 2), unit: r.elasticityDemand > 1 ? tr('elastik') : tr('noelastik'), now: r.elasticityDemand, base: base.elasticityDemand },
   ];
 
   return (
     <div className="sim">
-      <div className="sim-presets" role="group" aria-label="Tayyor vaziyatlar">
+      <div className="sim-presets" role="group" aria-label={tr('Tayyor vaziyatlar')}>
         {presets.map(pre => <button key={pre.label} type="button" className="chip" onClick={() => setP(pre.params)}>{pre.label}</button>)}
       </div>
       <div className="sim-layout">
-        <Card className="sim-board" title="Talab va taklif grafigi" subtitle="Narx — ming so‘m, miqdor — ming dona. Xira chiziqlar — boshlang‘ich holat.">
+        <Card className="sim-board" title={tr('Talab va taklif grafigi')} subtitle={tr('Narx — ming so‘m, miqdor — ming dona. Xira chiziqlar — boshlang‘ich holat.')}>
           <Chart p={p} r={r} qMax={qMax} pMax={pMax} />
           <div className="gg-legend">
-            <span className="gg-legend__d">Talab D</span><span className="gg-legend__s">Taklif S</span>
-            {p.t !== 0 && <span className="sim-lg sim-lg--tax">Soliq/subsidiya bilan taklif</span>}
-            {p.control !== 'none' && <span className="gg-legend__p">{p.control === 'ceiling' ? 'Narx shipi' : 'Narx poli'}</span>}
+            <span className="gg-legend__d">{tr('Talab D')}</span><span className="gg-legend__s">{tr('Taklif S')}</span>
+            {p.t !== 0 && <span className="sim-lg sim-lg--tax">{tr('Soliq/subsidiya bilan taklif')}</span>}
+            {p.control !== 'none' && <span className="gg-legend__p">{p.control === 'ceiling' ? tr('Narx shipi') : tr('Narx poli')}</span>}
           </div>
           <p className={'sim-status' + (r.closed ? ' is-bad' : '')} role="status">
-            {r.closed ? 'Bu parametrlarda ishlab chiqarish foydasiz: bozor yopiladi (savdo miqdori 0).'
-              : r.shortage > 0.05 ? 'Tanqislik: talab miqdori taklifdan ' + fmt(r.shortage) + ' ming dona ko‘p.'
-                : r.surplus > 0.05 ? 'Ortiqcha taklif: ' + fmt(r.surplus) + ' ming dona sotilmay qoladi.'
-                  : 'Bozor muvozanatda: talab miqdori taklif miqdoriga teng (Qd = Qs = ' + fmt(r.quantity) + ').'}
+            {r.closed ? tr('Bu parametrlarda ishlab chiqarish foydasiz: bozor yopiladi (savdo miqdori 0).')
+              : r.shortage > 0.05 ? tr('Tanqislik: talab miqdori taklifdan {0} ming dona ko‘p.', fmt(r.shortage))
+                : r.surplus > 0.05 ? tr('Ortiqcha taklif: {0} ming dona sotilmay qoladi.', fmt(r.surplus))
+                  : tr('Bozor muvozanatda: talab miqdori taklif miqdoriga teng (Qd = Qs = {0}).', fmt(r.quantity))}
           </p>
-          <p className="small muted">Ortiqchalar samarali taqsimot faraziga ko‘ra hisoblangan. Modelda talab Qd = a − b·P, taklif Qs = d·(P − t − P₀).</p>
+          <p className="small muted">{tr('Ortiqchalar samarali taqsimot faraziga ko‘ra hisoblangan. Modelda talab Qd = a − b·P, taklif Qs = d·(P − t − P₀).')}</p>
         </Card>
 
-        <Card className="sim-controls" title="Parametrlar">
-          <Param label="Talab hajmi (a)" unit="ming dona" hint="Narx nolga teng bo‘lgandagi talab. Oshsa, talab o‘ngga siljiydi." min={100} max={300} step={5} value={p.a} onChange={v => set({ a: v })} />
-          <Param label="Talabning narxga sezgirligi (b)" unit="dona/so‘m" hint="Narx 1 ming so‘mga oshsa, talab necha ming dona kamayadi." min={1} max={4} step={0.1} value={p.b} onChange={v => set({ b: v })} />
-          <Param label="Taklifning narxga sezgirligi (d)" unit="dona/so‘m" hint="Narx 1 ming so‘mga oshsa, taklif necha ming dona ko‘payadi." min={1} max={4} step={0.1} value={p.d} onChange={v => set({ d: v })} />
-          <Param label="Minimal taklif narxi (P₀)" unit="ming so‘m" hint="Ishlab chiqaruvchi sota boshlaydigan eng past narx. Kamaysa (texnologiya), taklif ortadi." min={0} max={50} step={1} value={p.p0} onChange={v => set({ p0: v })} />
-          <Param label="Birlik solig‘i / subsidiya (t)" unit="ming so‘m" hint="Musbat — sotuvchidan olinadigan soliq, manfiy — subsidiya." min={-20} max={40} step={1} value={p.t} onChange={v => set({ t: v })} />
+        <Card className="sim-controls" title={tr('Parametrlar')}>
+          <Param label={tr('Talab hajmi (a)')} unit={tr('ming dona')} hint={tr('Narx nolga teng bo‘lgandagi talab. Oshsa, talab o‘ngga siljiydi.')} min={100} max={300} step={5} value={p.a} onChange={v => set({ a: v })} />
+          <Param label={tr('Talabning narxga sezgirligi (b)')} unit={tr('dona/so‘m')} hint={tr('Narx 1 ming so‘mga oshsa, talab necha ming dona kamayadi.')} min={1} max={4} step={0.1} value={p.b} onChange={v => set({ b: v })} />
+          <Param label={tr('Taklifning narxga sezgirligi (d)')} unit={tr('dona/so‘m')} hint={tr('Narx 1 ming so‘mga oshsa, taklif necha ming dona ko‘payadi.')} min={1} max={4} step={0.1} value={p.d} onChange={v => set({ d: v })} />
+          <Param label={tr('Minimal taklif narxi (P₀)')} unit={tr('ming so‘m')} hint={tr('Ishlab chiqaruvchi sota boshlaydigan eng past narx. Kamaysa (texnologiya), taklif ortadi.')} min={0} max={50} step={1} value={p.p0} onChange={v => set({ p0: v })} />
+          <Param label={tr('Birlik solig‘i / subsidiya (t)')} unit={tr('ming so‘m')} hint={tr('Musbat — sotuvchidan olinadigan soliq, manfiy — subsidiya.')} min={-20} max={40} step={1} value={p.t} onChange={v => set({ t: v })} />
           <div className="sim-param">
-            <div className="sim-param__head"><span>Narx cheklovi</span></div>
-            <div className="gg-seg" role="radiogroup" aria-label="Narx cheklovi">
-              {([['none', 'Yo‘q'], ['ceiling', 'Narx shipi'], ['floor', 'Narx poli']] as [Control, string][]).map(([v, label]) => (
+            <div className="sim-param__head"><span>{tr('Narx cheklovi')}</span></div>
+            <div className="gg-seg" role="radiogroup" aria-label={tr('Narx cheklovi')}>
+              {([['none', tr('Yo‘q')], ['ceiling', tr('Narx shipi')], ['floor', tr('Narx poli')]] as [Control, string][]).map(([v, label]) => (
                 <button key={v} type="button" role="radio" aria-checked={p.control === v} className={'gg-seg__btn' + (p.control === v ? ' is-on' : '')} onClick={() => setControl(v)}>{label}</button>
               ))}
             </div>
-            {p.control !== 'none' && <Param label="Cheklov darajasi" unit="ming so‘m" hint={p.control === 'ceiling' ? 'Bundan yuqori narxda sotish taqiqlanadi.' : 'Bundan past narxda sotish taqiqlanadi.'} min={10} max={150} step={1} value={p.level} onChange={v => set({ level: v })} />}
+            {p.control !== 'none' && <Param label={tr('Cheklov darajasi')} unit={tr('ming so‘m')} hint={p.control === 'ceiling' ? tr('Bundan yuqori narxda sotish taqiqlanadi.') : tr('Bundan past narxda sotish taqiqlanadi.')} min={10} max={150} step={1} value={p.level} onChange={v => set({ level: v })} />}
           </div>
-          <Button variant="secondary" icon={<RotateCcw size={16} />} onClick={() => setP(baseParams)}>Boshlang‘ich holat</Button>
+          <Button variant="secondary" icon={<RotateCcw size={16} />} onClick={() => setP(baseParams)}>{tr('Boshlang‘ich holat')}</Button>
         </Card>
       </div>
 
-      <h3 className="sim-h">Natijalar <span className="small muted">(o‘zgarish boshlang‘ich holatga nisbatan)</span></h3>
+      <h3 className="sim-h">{tr('Natijalar')}{' '}<span className="small muted">{tr('(o‘zgarish boshlang‘ich holatga nisbatan)')}</span></h3>
       <div className="sim-tiles">
         {tiles.map((tile, i) => (
           <div className="sim-tile" key={tile.label} style={{ animationDelay: i * 50 + 'ms' }}>

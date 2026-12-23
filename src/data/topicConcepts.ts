@@ -1,7 +1,8 @@
+import { localized } from '@/i18n';
 export type TopicConcept = readonly [term: string, definition: string];
 
 // Global syllabus order. Topics 18 and 21 are based on the syllabus.
-export const topicConcepts: readonly (readonly TopicConcept[])[] = [
+export const topicConcepts: readonly (readonly TopicConcept[])[] = localized([
   [ // 1-mavzu
     ["Ehtiyoj","Inson yoki jamiyat hayoti va rivojlanishi uchun zarur ne’mat yoki xizmatga bo‘lgan talab."],
     ["Iqtisodiy resurslar","Ne’mat yaratishda ishlatiladigan yer va tabiiy boyliklar, mehnat, kapital hamda tadbirkorlik qobiliyati."],
@@ -209,4 +210,4 @@ export const topicConcepts: readonly (readonly TopicConcept[])[] = [
     ["Qat’iy va suzuvchi kurs","Qat’iy kurs belgilangan miqdor yoki yo‘lak atrofida ushlab turiladi. Suzuvchi kurs asosan bozor talabi va taklifi bilan shakllanadi."],
     ["Xalqaro kredit","Chet mamlakat rezidenti yoki xalqaro institutdan qaytarish sharti bilan olingan mablag‘."],
   ],
-];
+]);

@@ -1,3 +1,4 @@
+import { localized } from '@/i18n';
 /**
  * "Biznes yo‘lak" — guruhli o‘yin ssenariylari. Barcha summalar million so‘mda (DEMO, o‘quv modeli).
  * Option: [qaror matni, xarajat, daromad, izoh, (ixtiyoriy) tavakkal: 50% ehtimol bilan daromad shu qiymatga tushadi]
@@ -8,7 +9,7 @@ export interface Sector { id: string; name: string; emoji: string; blurb: string
 
 export const START_DEPOSIT = 100;
 
-export const sectors: Sector[] = [
+export const sectors: Sector[] = localized([
   {
     id: 'retail', name: 'Chakana savdo (oziq-ovqat do‘koni)', emoji: '🛒', overhead: 3,
     blurb: 'Mahalla do‘koni: xaridor oqimi, narx va zaxira boshqaruvi.',
@@ -249,4 +250,4 @@ export const sectors: Sector[] = [
         ] },
     ],
   },
-];
+]);

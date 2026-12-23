@@ -9,6 +9,7 @@ import { catalogService } from '@/services/catalog.service';
 import { paths } from '@/navigation/paths';
 
 export function TopicsPage() {
+  useI18n();
   const { user } = useAuth();
   const progress = useOwnProgress();
   const [statusFilter, setStatusFilter] = useState('all');
@@ -56,39 +57,39 @@ export function TopicsPage() {
   return (
     <div className="container page">
       <PageHeader
-        crumbs={[{ label: 'Bosh sahifa', to: paths.home }, { label: 'Mavzular' }]}
-        eyebrow="Mavzular katalogi"
-        title="25 mavzu — ikki qism"
-        description="Mavzu nomlari va soatlar rasmiy sillabuslardan olingan. Mavzuni tanlab, uning rejasi, materiallari, testi va o‘yinlariga o‘ting."
+        crumbs={[{ label: tr('Bosh sahifa'), to: paths.home }, { label: tr('Mavzular') }]}
+        eyebrow={tr('Mavzular katalogi')}
+        title={tr('25 mavzu — ikki qism')}
+        description={tr('Mavzu nomlari va soatlar rasmiy sillabuslardan olingan. Mavzuni tanlab, uning rejasi, materiallari, testi va o‘yinlariga o‘ting.')}
       />
 
       <div className="toolbar">
         <Tabs
-          ariaLabel="Qism bo‘yicha saralash"
+          ariaLabel={tr('Qism bo‘yicha saralash')}
           value={part}
           onChange={setPart}
           items={[
-            { value: 'all', label: 'Barchasi', count: all.length },
+            { value: 'all', label: tr('Barchasi'), count: all.length },
             ...subject.parts.map((p) => ({ value: p.id, label: p.title, count: all.filter((t) => t.partId === p.id).length })),
           ]}
         />
         <div className="toolbar__tools">
           <label className="search">
             <Search size={16} aria-hidden />
-            <span className="sr-only">Mavzu qidirish</span>
-            <input ref={searchRef} type="search" placeholder="Mavzu yoki tushuncha…  ( / )" value={q} onChange={(e) => setQ(e.target.value)} />
+            <span className="sr-only">{tr('Mavzu qidirish')}</span>
+            <input ref={searchRef} type="search" placeholder={tr('Mavzu yoki tushuncha…  ( / )')} value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
-          <button type="button" className="random-btn" onClick={randomTopic} title="Tasodifiy mavzuni ochish">
-            <Shuffle size={15} aria-hidden /> Tasodifiy mavzu
+          <button type="button" className="random-btn" onClick={randomTopic} title={tr('Tasodifiy mavzuni ochish')}>
+            <Shuffle size={15} aria-hidden />{' '}{tr('Tasodifiy mavzu')}
           </button>
         </div>
       </div>
       <p className="topics-count" aria-live="polite">
-        {q.trim() ? <>Qidiruv bo‘yicha <b>{filtered.length}</b> ta mavzu topildi</> : <>Jami <b>{filtered.length}</b> ta mavzu</>}
+        {q.trim() ? tr('Qidiruv bo‘yicha {0} ta mavzu topildi', filtered.length) : tr('Jami {0} ta mavzu', filtered.length)}
       </p>
       {user?.role === 'student' && !user.external && progress.attempts && <div className="mt-3">
-        <Tabs ariaLabel="O‘zlashtirish holati" value={statusFilter} onChange={setStatusFilter}
-          items={[{ value: 'all', label: 'Barcha holatlar' }, { value: 'gap', label: 'Bo‘shliq bor' }, { value: 'untested', label: 'Test ishlanmagan' }]} />
+        <Tabs ariaLabel={tr('O‘zlashtirish holati')} value={statusFilter} onChange={setStatusFilter}
+          items={[{ value: 'all', label: tr('Barcha holatlar') }, { value: 'gap', label: tr('Bo‘shliq bor') }, { value: 'untested', label: tr('Test ishlanmagan') }]} />
       </div>}
 
       {subject.parts
@@ -100,7 +101,7 @@ export function TopicsPage() {
             <section key={p.id} className="topic-section">
               <div className="topic-section__head">
                 <h2>{p.title}</h2>
-                <span className="muted small">{list.length} mavzu · {p.credits} kredit · {p.totalHours} soat</span>
+                <span className="muted small">{tr('{0} mavzu · {1} kredit · {2} soat', list.length, p.credits, p.totalHours)}</span>
               </div>
               <div className="topic-tiles">
                 {list.map((t, idx) => {
@@ -112,16 +113,16 @@ export function TopicsPage() {
                     <Reveal key={t.id} delay={(idx % 3) * 80}>
                       <article className="topic-tile" style={{ ['--gc' as string]: style.color }}>
                         <span className="topic-tile__glow" aria-hidden />
-                        <Link to={paths.topic(t.id)} aria-label={t.globalOrder + '-mavzu. ' + t.title} className="topic-tile__main">
+                        <Link to={paths.topic(t.id)} aria-label={tr('{0}-mavzu. {1}', t.globalOrder, t.title)} className="topic-tile__main">
                           <span className="topic-tile__top">
                             <span className="topic-tile__icon"><Icon size={24} aria-hidden /></span>
-                            <span className="topic-tile__num">{t.globalOrder}<small>-mavzu</small></span>
-                            <span className="topic-tile__part">{p.order}-qism · {t.order}-bo‘lim</span>
+                            <span className="topic-tile__num">{t.globalOrder}<small>{tr('-mavzu')}</small></span>
+                            <span className="topic-tile__part">{tr('{0}-qism · {1}-bo‘lim', p.order, t.order)}</span>
                           </span>
                           <h3 className="topic-tile__title">{t.title}</h3>
                           {status && <span className="topic-tile__status">
                             <Badge tone={status.tone}>{status.label} · {status.percent}%</Badge>
-                            <progress aria-label="O‘zlashtirish" value={status.percent} max={100} />
+                            <progress aria-label={tr('O‘zlashtirish')} value={status.percent} max={100} />
                           </span>}
                           <ul className="topic-tile__subs">
                             {t.subtopics.slice(0, 3).map((s) => <li key={s}>{s}</li>)}
@@ -129,8 +130,8 @@ export function TopicsPage() {
                         </Link>
                         <TopicDiagram topicNumber={t.globalOrder} visual={topicVisuals[t.globalOrder - 1]} />
                         <Link to={paths.topic(t.id)} className="topic-tile__foot" tabIndex={-1} aria-hidden>
-                          <span><Clock size={13} /> Ma’ruza {t.lectureHours} s · Amaliy {t.practiceHours} s</span>
-                          <span className="topic-tile__cta">Ochish <ArrowRight size={15} /></span>
+                          <span><Clock size={13} />{' '}{tr('Ma’ruza {0} s · Amaliy {1} s', t.lectureHours, t.practiceHours)}</span>
+                          <span className="topic-tile__cta">{tr('Ochish')}{' '}<ArrowRight size={15} /></span>
                         </Link>
                       </article>
                     </Reveal>
@@ -141,14 +142,14 @@ export function TopicsPage() {
           );
         })}
 
-      {!filtered.length && <p className="muted center mt-6">Bu tanlov bo‘yicha mavzu topilmadi.</p>}
+      {!filtered.length && <p className="muted center mt-6">{tr('Bu tanlov bo‘yicha mavzu topilmadi.')}</p>}
     </div>
   );
 }
 export type TopicVisual = { kind: 'flow' | 'bars' | 'line' | 'market'; title: string; values: number[]; steps: [string, string][] };
 
 // Sillabusdagi umumiy mavzu tartibi bo‘yicha. Raqamlar o‘quv misollari.
-export const topicVisuals: TopicVisual[] = [
+export const topicVisuals: TopicVisual[] = localized([
   {"kind":"line","title":"Ishlab chiqarish imkoniyatlari","values":[10,8,0],"steps":[["0 dona A","10 dona B. B mahsuloti eng ko‘p ishlab chiqariladi."],["5 dona A","8 dona B. A ko‘paygani uchun B ning bir qismidan voz kechiladi."],["10 dona A","0 dona B. Barcha resurslar A mahsulotiga yo‘naltiriladi."]]},
   {"kind":"bars","title":"Qo‘shimcha ishchi va mahsulot","values":[10,8,5],"steps":[["1-ishchi","Birinchi ishchi ishlab chiqarishni 10 dona oshiradi."],["2-ishchi","Ikkinchi ishchi yana 8 dona qo‘shadi."],["3-ishchi","Uskuna miqdori o‘zgarmaganda uchinchi ishchi yana 5 dona qo‘shadi."]]},
   {"kind":"flow","title":"Qarorlar qanday muvofiqlashadi?","values":[],"steps":[["Bozor","Narx va talab firmalar qaroriga yo‘nalish beradi."],["Markazlashgan","Nimani va qancha ishlab chiqarish markaziy reja orqali belgilanadi."],["Aralash","Bozor qarorlari va davlat tartibga solishi birga ishlaydi."]]},
@@ -174,6 +175,7 @@ export const topicVisuals: TopicVisual[] = [
   {"kind":"flow","title":"Global qiymat zanjiri","values":[],"steps":[["Loyihalash","Mahsulot bir mamlakatda ishlab chiqiladi."],["Yig‘ish","Butlovchi qismlar boshqa mamlakatlarda ishlab chiqarilib, bir joyda yig‘iladi."],["Sotish","Tayyor mahsulot boshqa bozorlarga yetkaziladi."]]},
   {"kind":"bars","title":"Eksport, import va savdo balansi","values":[80,65,15],"steps":[["Eksport","Xorijga 80 birlik qiymatida tovar sotildi."],["Import","Chet eldan 65 birlik qiymatida tovar olindi."],["Balans","Eksportdan import ayirilganda 15 birlik ijobiy saldo qoldi."]]},
   {"kind":"line","title":"Valyuta kursi va import qiymati","values":[12,12.5,13],"steps":[["12 ming","Bir dollar 12 ming so‘m bo‘lsa, 100 dollarlik buyum 1,2 mln so‘m turadi."],["12,5 ming","Bir dollar 12,5 ming so‘m bo‘lsa, xarajat 1,25 mln so‘m."],["13 ming","Bir dollar 13 ming so‘m bo‘lsa, xarajat 1,3 mln so‘mga chiqadi."]]},
-];
+]);
 import { useOwnProgress, mastery } from '@/modules/student/useOwnProgress';
 import { useAuth } from '@/services/auth/AuthContext';
+import { localized, tr, useI18n } from '@/i18n';

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { tr, useI18n } from '@/i18n';
 
 interface StatCardProps {
   label: string;
@@ -9,6 +10,7 @@ interface StatCardProps {
 }
 
 export function StatCard({ label, value, hint, icon, tone = 'primary' }: StatCardProps) {
+  useI18n();
   return (
     <div className={`stat stat--${tone}`}>
       <div className="stat__top">
@@ -22,10 +24,11 @@ export function StatCard({ label, value, hint, icon, tone = 'primary' }: StatCar
 }
 
 export function ProgressBar({ value, tone = 'primary', label }: { value: number | null; tone?: string; label?: string }) {
+  useI18n();
   if (value === null) {
     return (
-      <div className="progress progress--empty" aria-label={label ?? 'Ma’lumot yetarli emas'}>
-        <span className="progress__na">ma’lumot yo‘q</span>
+      <div className="progress progress--empty" aria-label={label ?? tr('Ma’lumot yetarli emas')}>
+        <span className="progress__na">{tr('ma’lumot yo‘q')}</span>
       </div>
     );
   }

@@ -1,3 +1,4 @@
+import { localized } from '@/i18n';
 /**
  * O‘quv materiallari turlari.
  * Fayllar 2-bosqichda ulanadi. Bu yerda faqat turlar va ularning holati.
@@ -12,7 +13,7 @@ export interface MaterialCategory {
   knownInProject?: string;
 }
 
-export const materialCategories: MaterialCategory[] = [
+export const materialCategories: MaterialCategory[] = localized([
   { id: 'literature', title: 'Adabiyotlar', description: 'Soliq oliy maktabi kutubxonasidagi darsliklar va qo‘shimcha adabiyotlar.', icon: 'BookA' },
   { id: 'syllabus', title: 'Sillabuslar', description: 'IN-1 va IN-2 fan dasturlari (o‘zbek va rus tillarida).', icon: 'ScrollText', knownInProject: '4 ta fayl (UZ/RU)' },
   { id: 'lectures', title: 'Ma’ruza matnlari', description: 'Har bir mavzu bo‘yicha asosiy nazariy material.', icon: 'BookOpen', knownInProject: 'RU: 12 ta mavzu matni' },
@@ -21,4 +22,4 @@ export const materialCategories: MaterialCategory[] = [
   { id: 'tests', title: 'Test to‘plamlari', description: 'Diagnostik testlar uchun asos bo‘ladigan savollar banki.', icon: 'FileQuestion', knownInProject: '4 ta to‘plam + kalitlar' },
   { id: 'glossary', title: 'Glossariy', description: 'Asosiy iqtisodiy tushunchalar lug‘ati.', icon: 'BookA' },
   { id: 'research', title: 'Zamonaviy tadqiqotlar', description: 'Iqtisodiyotga oid zamonaviy tadqiqotlar va ilmiy maqolalar.', icon: 'TrendingUp' },
-];
+]);

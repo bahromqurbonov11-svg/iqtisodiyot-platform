@@ -2,6 +2,7 @@ import type { Learner, AccountStatus } from '@/models';
 import { appConfig } from '@/config/app.config';
 import { seeded } from './random';
 
+
 /**
  * DEMO talabalar. Ismlar to‘qima — haqiqiy shaxslarga tegishli emas.
  */

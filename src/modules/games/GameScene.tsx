@@ -1,8 +1,10 @@
+import { useI18n } from '@/i18n';
 /**
  * O‘yin kartalaridagi illyustratsiyalar: qatlamli manzara, gradient, soya va hajm.
  * Harakatlanuvchi qismlar CSS bilan jonlantiriladi (src/styles/v3.css, "scene-" sinflari).
  */
 export function GameScene({ slug }: { slug: string }) {
+  useI18n();
   return (
     <svg className={'scene scene--' + slug} viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>

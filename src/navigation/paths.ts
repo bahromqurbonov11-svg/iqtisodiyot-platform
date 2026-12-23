@@ -1,8 +1,9 @@
+import { localized } from '@/i18n';
 /**
  * Barcha sahifa manzillari bitta joyda.
  * Manzilni o‘zgartirish kerak bo‘lsa — faqat shu faylni tahrirlang.
  */
-export const paths = {
+export const paths = localized({
   home: '/',
   about: '/fan-haqida',
   topics: '/mavzular',
@@ -27,4 +28,4 @@ export const paths = {
   adminContent: '/admin/kontent',
   adminIntegration: '/admin/integratsiya',
   analytics: '/admin/analitika',
-} as const;
+} as const);

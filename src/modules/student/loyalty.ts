@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/services/supabase';
+import { tr } from '@/i18n';
 
 export interface LoyaltyData {
   min_seconds: number;
@@ -27,5 +28,5 @@ export function spent(seconds: number) {
   const minutes = Math.max(0, Math.floor(seconds / 60));
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return h > 0 ? h + ' soat ' + m + ' daqiqa' : m + ' daqiqa';
+  return h > 0 ? tr('{0} soat {1} daqiqa', h, m) : tr('{0} daqiqa', m);
 }

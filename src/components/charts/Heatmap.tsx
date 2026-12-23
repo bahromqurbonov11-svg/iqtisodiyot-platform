@@ -1,3 +1,4 @@
+import { tr, useI18n } from '@/i18n';
 interface Row {
   label: string;
   cells: { key: string; value: number | null; title?: string }[];
@@ -8,6 +9,7 @@ interface Row {
  * null qiymat — "ma’lumot yetarli emas" (shtrixlangan katak), 0% EMAS.
  */
 export function Heatmap({ columns, rows, ariaLabel }: { columns: string[]; rows: Row[]; ariaLabel: string }) {
+  useI18n();
   const color = (v: number | null) => {
     if (v === null) return undefined;
     if (v >= 0.75) return `rgba(39,110,89,${0.35 + (v - 0.75) * 2.4})`;
@@ -19,7 +21,7 @@ export function Heatmap({ columns, rows, ariaLabel }: { columns: string[]; rows:
       <table className="heatmap" aria-label={ariaLabel}>
         <thead>
           <tr>
-            <th scope="col" className="heatmap__corner">Guruh / Mavzu</th>
+            <th scope="col" className="heatmap__corner">{tr('Guruh / Mavzu')}</th>
             {columns.map((c) => (
               <th key={c} scope="col">{c}</th>
             ))}
@@ -41,10 +43,10 @@ export function Heatmap({ columns, rows, ariaLabel }: { columns: string[]; rows:
         </tbody>
       </table>
       <div className="legend heatmap__legend">
-        <span className="legend__item"><i style={{ background: 'rgba(39,110,89,.7)' }} />≥75% o‘zlashtirilgan</span>
-        <span className="legend__item"><i style={{ background: 'rgba(201,166,70,.7)' }} />55–74% rivojlanmoqda</span>
-        <span className="legend__item"><i style={{ background: 'rgba(192,69,58,.6)' }} />&lt;55% bo‘shliq</span>
-        <span className="legend__item"><i className="is-na" />ma’lumot yetarli emas (0 deb hisoblanmaydi)</span>
+        <span className="legend__item"><i style={{ background: 'rgba(39,110,89,.7)' }} />{tr('≥75% o‘zlashtirilgan')}</span>
+        <span className="legend__item"><i style={{ background: 'rgba(201,166,70,.7)' }} />{tr('55–74% rivojlanmoqda')}</span>
+        <span className="legend__item"><i style={{ background: 'rgba(192,69,58,.6)' }} />{tr('<55% bo‘shliq')}</span>
+        <span className="legend__item"><i className="is-na" />{tr('ma’lumot yetarli emas (0 deb hisoblanmaydi)')}</span>
       </div>
     </div>
   );

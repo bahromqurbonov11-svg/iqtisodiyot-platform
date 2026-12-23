@@ -1,7 +1,8 @@
 import type { Sector, Stage } from './scenarios';
+import { localized } from '@/i18n';
 
 /** Mavjud sohalarga qo‘shimcha bosqichlar (o‘yin boshida har jamoa uchun tasodifiy 6 tasi tanlanadi). */
-export const extraStages: Record<string, Stage[]> = {
+export const extraStages: Record<string, Stage[]> = localized({
   retail: [
     { title: 'Onlayn buyurtma imkoniyati', concept: 'Sotuv kanali va texnologiya',
       problem: 'Mijozlar telefon orqali buyurtma berishni so‘ramoqda.',
@@ -117,10 +118,10 @@ export const extraStages: Record<string, Stage[]> = {
         ['Faqat oylik qisqa shartnoma', 3, 10, 'Moslashuvchan, lekin barqarorlik past.'],
       ] },
   ],
-};
+});
 
 /** Yangi sohalar. */
-export const extraSectors: Sector[] = [
+export const extraSectors: Sector[] = localized([
   {
     id: 'build', name: 'Qurilish (ta’mirlash jamoasi)', emoji: '🏗️', overhead: 4,
     blurb: 'Ta’mirlash va qurilish: materiallar, ustalar, shartnoma va muddat.',
@@ -286,4 +287,4 @@ export const extraSectors: Sector[] = [
         ] },
     ],
   },
-];
+]);

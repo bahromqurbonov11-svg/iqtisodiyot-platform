@@ -1,5 +1,6 @@
+import { localized } from '@/i18n';
 /** Loyiha yo‘l xaritasi (loyiha ko‘rsatmalaridagi 9 bosqich) */
-export const roadmap = [
+export const roadmap = localized([
   { stage: 1, title: 'Sayt skeleti va dizayn', text: 'Sahifalar, navigatsiya, dizayn tizimi, modulli arxitektura.' },
   { stage: 2, title: 'O‘quv materiallari va mavzular', text: 'Ma’ruzalar, taqdimotlar, glossariy va tushunchalar ro‘yxati.' },
   { stage: 3, title: 'Ro‘yxatdan o‘tish va kirish', text: 'Login-parol, administrator tasdig‘i, akkaunt holatlari.' },
@@ -9,4 +10,4 @@ export const roadmap = [
   { stage: 7, title: 'Diagnostik analitika', text: 'Bilim bo‘shliqlari, takroriy xatolar, dinamika.' },
   { stage: 8, title: 'Qolgan o‘yinlar va tavsiyalar', text: 'To‘rt o‘yin turi va pedagogik tavsiyalar.' },
   { stage: 9, title: 'Markaziy platforma integratsiyasi', text: 'Ko‘p fanli analitika tizimiga ulanish.' },
-];
+]);

@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { paths } from './paths';
 import type { Dictionary } from '@/i18n/uz';
+import { localized } from '@/i18n';
 
 export interface NavItem {
   to: string;
@@ -23,7 +24,7 @@ export const publicMenu = (t: Dictionary): NavItem[] => [
 ];
 
 /** Talaba kabineti (yon menyu) */
-export const studentMenu: { title: string; items: NavItem[] }[] = [
+export const studentMenu: { title: string; items: NavItem[] }[] = localized([
   {
     title: 'Kabinet',
     items: [
@@ -43,10 +44,10 @@ export const studentMenu: { title: string; items: NavItem[] }[] = [
       { to: paths.simulator, label: 'Simulyator', icon: BarChart3 },
     ],
   },
-];
+]);
 
 /** Administrator paneli (yon menyu) */
-export const adminMenu: { title: string; items: NavItem[] }[] = [
+export const adminMenu: { title: string; items: NavItem[] }[] = localized([
   {
     title: 'Boshqaruv',
     items: [
@@ -70,4 +71,4 @@ export const adminMenu: { title: string; items: NavItem[] }[] = [
       { to: paths.topics, label: 'Mavzular katalogi', icon: Library },
     ],
   },
-];
+]);

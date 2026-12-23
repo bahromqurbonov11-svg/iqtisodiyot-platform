@@ -1,15 +1,17 @@
-const phases = [
+import { localized, tr, useI18n } from '@/i18n';
+const phases = localized([
   { label: 'O‘sish', value: 75, front: '#3c79b8', side: '#245889', top: '#a9d2f3' },
   { label: 'Cho‘qqi', value: 100, front: '#7958b3', side: '#523886', top: '#c8b7eb' },
   { label: 'Pasayish', value: 72, front: '#bf654f', side: '#914532', top: '#f2b8a7' },
   { label: 'Tub nuqta', value: 48, front: '#bd882d', side: '#875e1d', top: '#f6d48a' },
   { label: 'Tiklanish', value: 80, front: '#25897b', side: '#175e55', top: '#9bdbcd' },
-];
+]);
 
 export function EconomicCycleDiagram() {
+  useI18n();
   return (
     <figure className="economic-cycle">
-      <figcaption><strong>Iqtisodiy sikl</strong></figcaption>
+      <figcaption><strong>{tr('Iqtisodiy sikl')}</strong></figcaption>
       <svg viewBox="0 0 420 232" className="economic-cycle__plot" role="img"
         aria-label={phases.map(({ label, value }) => label + ' ' + value).join(', ')}>
         <path d="M33 180H391L407 192H48Z" fill="#c5d8e2" />

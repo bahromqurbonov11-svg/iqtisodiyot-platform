@@ -9,6 +9,7 @@ import { GameTopThree, type RankedPlayer } from './GameTopThree';
 import { useRecordGame } from './recordGame';
 import { useAwayReset } from '@/services/useAwayReset';
 import { saveGameRecord } from '@/modules/student/gameStats';
+import { tr, useI18n } from '@/i18n';
 
 function bonusQuestion(maxTopic: number) {
   const topic = Math.floor(Math.random() * Math.min(maxTopic, topicGameBank.length)) + 1;
@@ -25,6 +26,7 @@ function bonusQuestion(maxTopic: number) {
 }
 
 export function TargetGamePage() {
+  useI18n();
   const record = useRecordGame();
   const { user } = useAuth();
   const [rank, setRank] = useState<RankedPlayer[]>();
@@ -72,11 +74,11 @@ export function TargetGamePage() {
         const { error } = await supabase.rpc('econ_finish_target', {
           round_id: roundId.current, round_points: score, round_shots: shots,
         });
-        if (current && error) setRankError('Raund natijasini saqlab bo‘lmadi.');
+        if (current && error) setRankError(tr('Raund natijasini saqlab bo‘lmadi.'));
       }
       const { data, error } = await supabase.rpc('econ_target_rank');
       if (!current) return;
-      if (error) setRankError('Reytingni yuklab bo‘lmadi.');
+      if (error) setRankError(tr('Reytingni yuklab bo‘lmadi.'));
       else setRank(data);
     }
     // During play, the current score stays local until the round ends.
@@ -139,7 +141,7 @@ export function TargetGamePage() {
     setArrows(remaining);
     setShots(shots + 1);
     setImpact({ offset, points });
-    setNote(points ? '+' + points + ' ball · 1 ta o‘q qaytarildi.' : 'Nishonga tegmadi.');
+    setNote(points ? tr('+{0} ball · 1 ta o‘q qaytarildi.', points) : tr('Nishonga tegmadi.'));
     if ((shots + 1) % 10 === 0) {
       setPhase('question');
       void loadBonusQuestion();
@@ -163,14 +165,14 @@ export function TargetGamePage() {
   }
 
   return <div className="container page runner-page">
-    <PageHeader title="Mergan" crumbs={[{ label: 'O‘yinlar', to: paths.games }, { label: 'Mergan' }]}
-      description="Nishon markaz chizig‘iga yaqinlashganda tugmani bosing. Har o‘ninchi otishda bonus savol chiqadi." />
+    <PageHeader title={tr('Mergan')} crumbs={[{ label: tr('O‘yinlar'), to: paths.games }, { label: tr('Mergan') }]}
+      description={tr('Nishon markaz chizig‘iga yaqinlashganda tugmani bosing. Har o‘ninchi otishda bonus savol chiqadi.')} />
     <div className="stack">
       <Card>
-        <div className="target-hud"><strong>{score} ball</strong><strong>{arrows} ta o‘q</strong><strong>{shots} ta urinish</strong>
-          <strong>Tezlik {Math.round(speed * 100)}%</strong></div>
+        <div className="target-hud"><strong>{tr('{0} ball', score)}</strong><strong>{tr('{0} ta o‘q', arrows)}</strong><strong>{tr('{0} ta urinish', shots)}</strong>
+          <strong>{tr('Tezlik {0}%', Math.round(speed * 100))}</strong></div>
         <div className="target-ammo" aria-hidden="true">{Array.from({ length: arrows }, (_, index) => <i key={index} />)}</div>
-        <div ref={field} className="target-field" aria-label="Harakatlanuvchi nishon maydoni">
+        <div ref={field} className="target-field" aria-label={tr('Harakatlanuvchi nishon maydoni')}>
           <div className="target-marker" aria-hidden="true" />
           <div ref={disc} className="target-disc" style={{ left: position + '%' }} aria-hidden="true"><span /></div>
           <svg className="target-launcher" viewBox="0 0 48 75" aria-hidden="true">
@@ -185,39 +187,39 @@ export function TargetGamePage() {
           {impact && <div className="target-shot" key={'shot-' + shots} aria-hidden="true" />}
         </div>
         <div className="stack mt-3">
-          {(phase === 'ready' || phase === 'over') && <Button onClick={start}>{phase === 'ready' ? 'Boshlash' : 'Qayta o‘ynash'}</Button>}
-          {phase === 'playing' && <button ref={trigger} type="button" className="btn btn--primary target-trigger" onClick={shoot}>Otish</button>}
+          {(phase === 'ready' || phase === 'over') && <Button onClick={start}>{phase === 'ready' ? tr('Boshlash') : tr('Qayta o‘ynash')}</Button>}
+          {phase === 'playing' && <button ref={trigger} type="button" className="btn btn--primary target-trigger" onClick={shoot}>{tr('Otish')}</button>}
           {note && <p role="status">{note}</p>}
         </div>
       </Card>
-      <Card title={phase === 'over' ? 'Yakuniy natija' : 'O‘yin qoidalari'}>
-        {phase === 'over' ? <strong>{score} ball · {shots} ta urinish</strong> : (
-          <ul className="dots"><li>Boshlanishida 10 ta o‘q.</li><li>Nishonga tegsa, 10, 5 yoki 2 ball va 1 ta o‘q beriladi.</li>
-            <li>Har 10 otishda bonus savol. Mukofot 2 yoki 3 ta o‘q, kamdan-kam 5 ta.</li>
-            <li>Har otishdan keyin nishon 1% tezlashadi.</li></ul>
+      <Card title={phase === 'over' ? tr('Yakuniy natija') : tr('O‘yin qoidalari')}>
+        {phase === 'over' ? <strong>{tr('{0} ball · {1} ta urinish', score, shots)}</strong> : (
+          <ul className="dots"><li>{tr('Boshlanishida 10 ta o‘q.')}</li><li>{tr('Nishonga tegsa, 10, 5 yoki 2 ball va 1 ta o‘q beriladi.')}</li>
+            <li>{tr('Har 10 otishda bonus savol. Mukofot 2 yoki 3 ta o‘q, kamdan-kam 5 ta.')}</li>
+            <li>{tr('Har otishdan keyin nishon 1% tezlashadi.')}</li></ul>
         )}
       </Card>
       {rankError && <p role="status">{rankError}</p>}
       <GameTopThree players={user ? rank : undefined} signedIn={Boolean(user)}
-        description="Har bir talabaning yakunlangan raundlardagi eng yuqori bali." />
+        description={tr('Har bir talabaning yakunlangan raundlardagi eng yuqori bali.')} />
     </div>
     <dialog ref={modal} className="target-dialog" aria-labelledby="target-quiz-title" onCancel={event => event.preventDefault()}>
       <div className="stack">
-        <h2 id="target-quiz-title">Bonus savol</h2>
+        <h2 id="target-quiz-title">{tr('Bonus savol')}</h2>
         {!question && (questionError ? <>
-          <p role="alert">Savol mavzulari chegarasini yuklab bo‘lmadi.</p>
-          <Button onClick={() => void loadBonusQuestion()}>Qayta urinish</Button>
-        </> : <p role="status">Savol yuklanmoqda…</p>)}
+          <p role="alert">{tr('Savol mavzulari chegarasini yuklab bo‘lmadi.')}</p>
+          <Button onClick={() => void loadBonusQuestion()}>{tr('Qayta urinish')}</Button>
+        </> : <p role="status">{tr('Savol yuklanmoqda…')}</p>)}
         {question && <>
-        <strong>To‘g‘ri javob uchun {question.reward} ta o‘q</strong>
+        <strong>{tr('To‘g‘ri javob uchun {0} ta o‘q', question.reward)}</strong>
         <p>{question.prompt}</p>
         {feedback === undefined ? question.options.map((option, index) => (
           <button key={index} type="button" className="test-option" onClick={() => answer(option.correct)}>{option.label}</button>
         )) : <>
           <p ref={feedbackPanel} tabIndex={-1} className={`target-feedback ${feedback ? 'is-correct' : 'is-wrong'}`} role="status">
-            {feedback ? `To‘g‘ri! ${question.reward} ta o‘q qo‘shildi.` : `Xato. To‘g‘ri javob: ${question.answer}.`}
+            {feedback ? tr('To‘g‘ri! {0} ta o‘q qo‘shildi.', question.reward) : tr('Xato. To‘g‘ri javob: {0}.', question.answer)}
           </p>
-          <Button onClick={continueRound}>{arrows > 0 ? 'Davom etish' : 'Natijani ko‘rish'}</Button>
+          <Button onClick={continueRound}>{arrows > 0 ? tr('Davom etish') : tr('Natijani ko‘rish')}</Button>
         </>}
         </>}
       </div>

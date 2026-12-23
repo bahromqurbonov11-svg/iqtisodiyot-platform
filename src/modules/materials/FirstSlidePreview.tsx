@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Presentation } from "lucide-react";
 import { supabase } from "@/services/supabase";
+import { tr, useI18n } from '@/i18n';
+import { translatePresentation } from '@/i18n/pptx';
 
 export function FirstSlidePreview({ filePath, publicUrl, floating = false, fallbackTopic }: {
   filePath?: string; publicUrl?: string; floating?: boolean; fallbackTopic?: number;
 }) {
+  const { locale } = useI18n();
   const frame = useRef<HTMLDivElement>(null);
   const [imageUrl, setImageUrl] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -29,7 +32,7 @@ export function FirstSlidePreview({ filePath, publicUrl, floating = false, fallb
           bytes, import('@pagus-kit/core'), import('@pagus-kit/renderer'),
         ]);
         if (!active) return;
-        const deck = await parse(buffer);
+        const deck = await parse(await translatePresentation(buffer));
         if (!active) return;
         if (!deck.slides[0]) throw new Error('No first slide');
         const { svg } = renderSlide(deck.slides[0], deck.slideSize);
@@ -51,18 +54,18 @@ export function FirstSlidePreview({ filePath, publicUrl, floating = false, fallb
       observer.disconnect();
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
-  }, [filePath, publicUrl]);
+  }, [filePath, publicUrl, locale]);
 
   return (
     <div ref={frame} className={floating ? "topic-slide-preview" : undefined} style={{ aspectRatio: '16 / 9', display: 'grid', placeItems: 'center', overflow: 'hidden', background: 'var(--c-surface)', border: '1px solid var(--c-line)', borderRadius: 10 }}>
       {imageUrl && !failed ? (
-        <img src={imageUrl} alt="Taqdimotning birinchi slaydi" onError={() => setFailed(true)}
+        <img src={imageUrl} alt={tr('Taqdimotning birinchi slaydi')} onError={() => setFailed(true)}
           style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
       ) : fallbackTopic ? (
         <img src={import.meta.env.BASE_URL + 'slide-covers/' + fallbackTopic + '.svg'}
-          alt={fallbackTopic + '-mavzu taqdimotining birinchi slaydi'} loading="lazy"
+          alt={tr('{0}-mavzu taqdimotining birinchi slaydi', fallbackTopic)} loading="lazy"
           style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
-      ) : <Presentation size={27} aria-label={failed ? 'Oldindan ko‘rish mavjud emas' : 'Taqdimot'} />}
+      ) : <Presentation size={27} aria-label={failed ? tr('Oldindan ko‘rish mavjud emas') : tr('Taqdimot')} />}
     </div>
   );
 }

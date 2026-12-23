@@ -6,8 +6,10 @@ import { Button, Notice } from '@/components/ui';
 import { paths } from '@/navigation/paths';
 import { useAuth } from '@/services/auth/AuthContext';
 import { AuthShell } from './AuthShell';
+import { tr, useI18n } from '@/i18n';
 
 export function LoginPage() {
+  useI18n();
   const { provider } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -29,7 +31,7 @@ export function LoginPage() {
     const password = String(fd.get('password') || '');
 
     if (!login || !password) {
-      setError('Login va parolni kiriting.');
+      setError(tr('Login va parolni kiriting.'));
       setLoading(false);
       return;
     }
@@ -45,7 +47,7 @@ export function LoginPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Tizimga kirishda xatolik yuz berdi.'
+          : tr('Tizimga kirishda xatolik yuz berdi.')
       );
     } finally {
       setLoading(false);
@@ -54,24 +56,22 @@ export function LoginPage() {
 
   return (
     <AuthShell
-      title="Tizimga kirish"
-      subtitle="Platformaga kirish uchun login va parolingizni kiriting."
+      title={tr('Tizimga kirish')}
+      subtitle={tr('Platformaga kirish uchun login va parolingizni kiriting.')}
       aside={
         <div className="auth__aside-inner">
           <div className="eyebrow eyebrow--light">
-            Iqtisodiyot nazariyasi
+            {tr('Iqtisodiyot nazariyasi')}
           </div>
 
-          <h2>Shaxsiy ta’lim kabinetingiz</h2>
+          <h2>{tr('Shaxsiy ta’lim kabinetingiz')}</h2>
 
           <p>
-            Platformada o‘quv materiallari, mavzular,
-            testlar va ta’limiy o‘yinlardan foydalaning.
+            {tr('Platformada o‘quv materiallari, mavzular, testlar va ta’limiy o‘yinlardan foydalaning.')}
           </p>
 
           <p>
-            Ro‘yxatdan o‘tgan talabalar o‘z login
-            va paroli orqali tizimga kiradilar.
+            {tr('Ro‘yxatdan o‘tgan talabalar o‘z login va paroli orqali tizimga kiradilar.')}
           </p>
         </div>
       }
@@ -81,30 +81,30 @@ export function LoginPage() {
         onSubmit={onSubmit}
       >
         <label className="field">
-          <span>Login</span>
+          <span>{tr('Login')}</span>
 
           <input
             name="login"
             autoComplete="username"
-            placeholder="Loginingizni kiriting"
+            placeholder={tr('Loginingizni kiriting')}
             required
           />
         </label>
 
         <label className="field">
-          <span>Parol</span>
+          <span>{tr('Parol')}</span>
 
           <input
             name="password"
             type="password"
             autoComplete="current-password"
-            placeholder="Parolingizni kiriting"
+            placeholder={tr('Parolingizni kiriting')}
             required
           />
         </label>
 
         {error && (
-          <Notice kind="stage" title="Kirishda xatolik">
+          <Notice kind="stage" title={tr('Kirishda xatolik')}>
             {error}
           </Notice>
         )}
@@ -116,13 +116,13 @@ export function LoginPage() {
           icon={<LogIn size={18} />}
           disabled={loading}
         >
-          {loading ? 'Tekshirilmoqda...' : 'Kirish'}
+          {loading ? tr('Tekshirilmoqda...') : tr('Kirish')}
         </Button>
 
         <p className="small center muted">
-          Akkauntingiz yo‘qmi?{' '}
+          {tr('Akkauntingiz yo‘qmi?')}{' '}
           <Link to={paths.register} className="link">
-            Ro‘yxatdan o‘ting
+            {tr('Ro‘yxatdan o‘ting')}
           </Link>
         </p>
       </form>

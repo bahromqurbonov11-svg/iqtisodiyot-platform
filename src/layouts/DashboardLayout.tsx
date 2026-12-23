@@ -1,5 +1,5 @@
 import { LanguageSelect } from '@/components/LanguageSelect';
-import { useI18n } from '@/i18n';
+import { tr, useI18n } from '@/i18n';
 
 import { useEffect, useState } from 'react';
 import {
@@ -44,7 +44,7 @@ export function DashboardLayout({
       exitPreview();
       navigate(paths.login, { replace: true });
     } catch (error) {
-      console.error('Tizimdan chiqishda xatolik:', error);
+      console.error(tr('Tizimdan chiqishda xatolik:'), error);
       setSigningOut(false);
     }
   };
@@ -73,7 +73,7 @@ export function DashboardLayout({
     <div className={`dash dash--${role}`}>
       <aside
         className={`dash__sidebar${open ? ' is-open' : ''}`}
-        aria-label="Bo‘lim menyusi"
+        aria-label={tr('Bo‘lim menyusi')}
       >
         <div className="dash__brand">
           <Brand
@@ -82,7 +82,7 @@ export function DashboardLayout({
 
           <button
             className="icon-btn dash__close"
-            aria-label="Menyuni yopish"
+            aria-label={tr('Menyuni yopish')}
             onClick={() => setOpen(false)}
           >
             <X size={20} />
@@ -91,8 +91,8 @@ export function DashboardLayout({
 
         <div className="dash__role">
           {role === 'admin'
-            ? 'Administrator paneli'
-            : 'Talaba kabineti'}
+            ? tr('Administrator paneli')
+            : tr('Talaba kabineti')}
         </div>
 
         <nav className="dash__nav">
@@ -145,7 +145,7 @@ export function DashboardLayout({
         <header className="dash__topbar">
           <button
             className="icon-btn dash__burger"
-            aria-label="Menyuni ochish"
+            aria-label={tr('Menyuni ochish')}
             onClick={() => setOpen(true)}
           >
             <Menu size={22} />
@@ -161,15 +161,15 @@ export function DashboardLayout({
               <strong>{user.fullName}</strong>
               <small>
                 {role === 'admin'
-                  ? 'Fan administratori'
-                  : user.external ? 'Tashqi foydalanuvchi' : `Talaba · ${user.group || 'Guruh belgilanmagan'}`}
+                  ? tr('Fan administratori')
+                  : user.external ? tr('Tashqi foydalanuvchi') : tr('Talaba · {0}', user.group || tr('Guruh belgilanmagan'))}
               </small>
             </span>
 
             <button
               className="icon-btn"
-              aria-label="Tizimdan chiqish"
-              title="Tizimdan chiqish"
+              aria-label={tr('Tizimdan chiqish')}
+              title={tr('Tizimdan chiqish')}
               onClick={handleSignOut}
               disabled={signingOut}
             >

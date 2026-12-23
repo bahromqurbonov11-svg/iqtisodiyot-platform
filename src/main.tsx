@@ -5,7 +5,7 @@ import { router } from '@/app/router';
 import { SiteStatsProvider } from '@/layouts/VisitReport';
 import { TimeTracker } from '@/layouts/TimeTracker';
 import { LessonPresence, LessonStatusBar } from '@/modules/lessons/LiveLesson';
-import { I18nProvider } from '@/i18n';
+import { I18nProvider, prepareLocale } from '@/i18n';
 import { AuthProviderRoot } from '@/services/auth/AuthContext';
 import { TopicAccessProvider } from '@/services/TopicAccess';
 import '@/styles/tokens.css';
@@ -22,7 +22,7 @@ import '@/styles/v6.css';
 import '@/styles/v7.css';
 import '@/styles/v8.css';
 
-createRoot(document.getElementById('root')!).render(
+void prepareLocale().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>
       <AuthProviderRoot>
@@ -33,4 +33,4 @@ createRoot(document.getElementById('root')!).render(
       </AuthProviderRoot>
     </I18nProvider>
   </StrictMode>,
-);
+));

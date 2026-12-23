@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Shuffle, List, Layers, RotateCw, Check } from 'lucide-react';
+import { tr, useI18n } from '@/i18n';
 
 /**
  * Asosiy tushunchalar: ro‘yxat yoki aylanadigan o‘quv kartochkalari.
@@ -7,6 +8,7 @@ import { ChevronLeft, ChevronRight, Shuffle, List, Layers, RotateCw, Check } fro
  * brauzer xotirasida turadi va hech qayerga saqlanmaydi, baholanmaydi.
  */
 export function ConceptCards({ concepts }: { concepts: readonly (readonly [string, string])[] }) {
+  useI18n();
   const [mode, setMode] = useState<'list' | 'cards'>('list');
   const [order, setOrder] = useState<number[]>(() => concepts.map((_, i) => i));
   const [pos, setPos] = useState(0);
@@ -45,17 +47,17 @@ export function ConceptCards({ concepts }: { concepts: readonly (readonly [strin
 
   return (
     <div className="concepts">
-      <div className="concepts__switch" role="group" aria-label="Ko‘rinish">
+      <div className="concepts__switch" role="group" aria-label={tr('Ko‘rinish')}>
         <button type="button" className={mode === 'list' ? 'is-active' : ''} aria-pressed={mode === 'list'} onClick={() => setMode('list')}>
-          <List size={14} /> Ro‘yxat
+          <List size={14} />{' '}{tr('Ro‘yxat')}
         </button>
         <button type="button" className={mode === 'cards' ? 'is-active' : ''} aria-pressed={mode === 'cards'} onClick={() => setMode('cards')}>
-          <Layers size={14} /> Kartochkalar
+          <Layers size={14} />{' '}{tr('Kartochkalar')}
         </button>
       </div>
 
       {mode === 'list' ? (
-        <dl className="stack stack--sm" aria-label="Mavzuning asosiy tushunchalari">
+        <dl className="stack stack--sm" aria-label={tr('Mavzuning asosiy tushunchalari')}>
           {concepts.map(([t, def]) => (
             <div key={t} className="concept-row">
               <dt><strong>{t}</strong></dt>
@@ -70,20 +72,20 @@ export function ConceptCards({ concepts }: { concepts: readonly (readonly [strin
         }}>
           <div className="flashdeck__meta">
             <span>{pos + 1} / {order.length}</span>
-            <span className="flashdeck__known"><Check size={13} /> Bilaman: {known.size}</span>
+            <span className="flashdeck__known"><Check size={13} />{' '}{tr('Bilaman: {0}', known.size)}</span>
           </div>
           <div className="flashdeck__bar" aria-hidden><i style={{ width: `${(known.size / concepts.length) * 100}%` }} /></div>
           <button
             type="button"
             className={`flashcard${flipped ? ' is-flipped' : ''}${known.has(current) ? ' is-known' : ''}`}
             onClick={() => setFlipped((f) => !f)}
-            aria-label={flipped ? `Ta’rif: ${definition}. Tushuncha: ${term}` : `Tushuncha: ${term}. Ta’rifni ko‘rish uchun bosing`}
+            aria-label={flipped ? tr('Ta’rif: {0}. Tushuncha: {1}', definition, term) : tr('Tushuncha: {0}. Ta’rifni ko‘rish uchun bosing', term)}
           >
             <span className="flashcard__inner">
               <span className="flashcard__face flashcard__front">
-                <small>Tushuncha</small>
+                <small>{tr('Tushuncha')}</small>
                 <strong>{term}</strong>
-                <em><RotateCw size={13} /> Ta’rifni ko‘rish uchun bosing</em>
+                <em><RotateCw size={13} />{' '}{tr('Ta’rifni ko‘rish uchun bosing')}</em>
               </span>
               <span className="flashcard__face flashcard__back">
                 <small>{term}</small>
@@ -92,14 +94,14 @@ export function ConceptCards({ concepts }: { concepts: readonly (readonly [strin
             </span>
           </button>
           <div className="flashdeck__actions">
-            <button type="button" className="icon-btn" onClick={() => go(-1)} aria-label="Oldingi kartochka"><ChevronLeft size={18} /></button>
+            <button type="button" className="icon-btn" onClick={() => go(-1)} aria-label={tr('Oldingi kartochka')}><ChevronLeft size={18} /></button>
             <button type="button" className={`pill-btn${known.has(current) ? ' is-on' : ''}`} onClick={mark} aria-pressed={known.has(current)}>
-              <Check size={14} /> {known.has(current) ? 'Bilaman ✓' : 'Bilaman'}
+              <Check size={14} /> {known.has(current) ? tr('Bilaman ✓') : tr('Bilaman')}
             </button>
-            <button type="button" className="pill-btn" onClick={shuffle}><Shuffle size={14} /> Aralashtirish</button>
-            <button type="button" className="icon-btn" onClick={() => go(1)} aria-label="Keyingi kartochka"><ChevronRight size={18} /></button>
+            <button type="button" className="pill-btn" onClick={shuffle}><Shuffle size={14} />{' '}{tr('Aralashtirish')}</button>
+            <button type="button" className="icon-btn" onClick={() => go(1)} aria-label={tr('Keyingi kartochka')}><ChevronRight size={18} /></button>
           </div>
-          <p className="xs muted flashdeck__hint">Mashq belgilari saqlanmaydi va bahoga ta’sir qilmaydi.</p>
+          <p className="xs muted flashdeck__hint">{tr('Mashq belgilari saqlanmaydi va bahoga ta’sir qilmaydi.')}</p>
         </div>
       )}
     </div>

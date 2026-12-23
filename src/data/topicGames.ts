@@ -1,7 +1,8 @@
+import { localized } from '@/i18n';
 export type GameConcept = readonly [term: string, definition: string, example: string];
 
 // Sillabusdagi mavzularning umumiy tartibi bo‘yicha.
-export const topicGameBank: readonly (readonly GameConcept[])[] = [
+export const topicGameBank: readonly (readonly GameConcept[])[] = localized([
   [ // 1-mavzu
     ["Cheklanganlik","Resurslar ehtiyojlarning barchasini qondirishga yetmasligi","Byudjet bir vaqtning o‘zida ham yangi maktab, ham ko‘prik qurishga yetmaydi"],
     ["Muqobil xarajat","Tanlov tufayli voz kechilgan eng yaxshi imkoniyat qiymati","Talaba ikki soatlik darsni tanladi va shu vaqtdagi eng yaxshi haq to‘lanadigan ish smenasidan voz kechdi"],
@@ -177,4 +178,4 @@ export const topicGameBank: readonly (readonly GameConcept[])[] = [
     ["Boj tarifi","Chegaradan o‘tuvchi tovar qiymati yoki miqdoriga qo‘llanadigan boj","Import uskunasidan bojxonada qiymatning belgilangan foizi undiriladi"],
     ["Valyuta kursi","Bir valyutaning boshqa valyutadagi narxi","Bank bir dollar uchun necha so‘m kerakligini e’lon qiladi"],
   ],
-];
+]);

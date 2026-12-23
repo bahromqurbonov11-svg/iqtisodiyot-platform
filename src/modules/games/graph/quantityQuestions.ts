@@ -1,6 +1,7 @@
 import type { GraphQuestion } from './questions';
+import { localized } from '@/i18n';
 
-export const quantityQuestions: GraphQuestion[] = [
+export const quantityQuestions: GraphQuestion[] = localized([
   {id: 31,prompt: "Yozgi issiq kunlar boshlanib, sovuq ichimliklarga talab keskin oshdi (odatiy tovar). Ichimlik ishlab chiqarishda ishlatiladigan elektr narxi biroz tushdi, aholi daromadi esa biroz kamaydi. Narx bozorda erkin shakllanadi.",answer: [1,1,0],quantity: 1,market: 0},
   {id: 32,prompt: "Televideniyedagi mashhur oshpaz bir mahsulotdan taom tayyorlab ko‘rsatgach, unga talab keskin oshdi. Fermerlar narx yanada oshadi deb hosilning bir qismini omborda ushlab qolib, joriy taklifni biroz kamaytirdi, yuk tashish xarajati ham biroz oshdi. Narx erkin shakllanadi.",answer: [2,-2,1],quantity: 0,market: 0},
   {id: 33,prompt: "Qahva bozorida: almashtiriladigan tovar (choy) keskin arzonladi, birga ishlatiladigan tovar (shakar) ham keskin arzonladi, shahar aholisi biroz ko‘paydi. Qahva qovurish uskunasi yangilanib, xarajat biroz kamaydi. Narx erkin shakllanadi.",answer: [1,1,0],quantity: 1,market: 0},
@@ -31,4 +32,4 @@ export const quantityQuestions: GraphQuestion[] = [
   {id: 58,prompt: "Mahalliy mahsulot bozorini tahlil qiling. Yangi turar-joy massivi ochilib, aholi soni keskin ortdi; almashtiriladigan tovar biroz arzonladi; xaridorlar narx tushishini kutib xaridni biroz kechiktirdi. Ishlab chiqarish texnologiyasi biroz yaxshilandi, sotuvchilarga soliq esa biroz oshdi. Narx erkin shakllanadi.",answer: [0,0,0],quantity: 0,market: 0},
   {id: 59,prompt: "Mahsulot partiyasi bo‘yicha sifat shikoyatlari ko‘payib, talab keskin tushdi. Energiya narxi tushib, taklif biroz ortdi. Davlat eng past narx chegarasini avvalgi muvozanatdan yuqori qilib belgiladi. Belgilangan narx avvalgi muvozanat narxidan bir qadam farq qiladi.",answer: [-2,1,1],quantity: -1,market: 1,fixedPrice: 1},
   {id: 60,prompt: "Davlat eng yuqori narx chegarasini avvalgi erkin muvozanatdan yarim qadam past qilib belgilagan edi. Endi iqtisodiy sekinlashuv tufayli talab keskin pasaydi va yangi muvozanat narxi chegaradan ham pastga tushdi.",answer: [-2,0,-1],quantity: -1,market: 0},
-];
+]);

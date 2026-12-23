@@ -4,6 +4,7 @@ import {
   Ship, PenTool, CreditCard, Leaf, ShieldCheck, Activity, ArrowRight, type LucideIcon,
 } from 'lucide-react';
 import type { TopicVisual } from './TopicsPage';
+import { tr, useI18n } from '@/i18n';
 
 /**
  * JONLI MAVZU GRAFIGI: grafik chizig‘i, ustunlar va qadamlar doimiy harakatda.
@@ -24,6 +25,7 @@ const diagramIcons: Partial<Record<number, { steps: [LucideIcon, LucideIcon, Luc
 const X = [51, 150, 249];
 
 export function TopicDiagram({ topicNumber, visual }: { topicNumber: number; visual: TopicVisual }) {
+  useI18n();
   const icons = diagramIcons[topicNumber];
   const [active, setActive] = useState(topicNumber % 3);
   const hold = useRef(0);
@@ -70,7 +72,7 @@ export function TopicDiagram({ topicNumber, visual }: { topicNumber: number; vis
           <text className="tdiag-value" x={X[active]} y={Math.max(11, y(visual.values[active]) - 9)} textAnchor="middle">{visual.values[active]}</text>
         </svg>
       )}
-      {market && <div className="tdiag__legend"><i /> Talab · <i className="alt" /> Taklif</div>}
+      {market && <div className="tdiag__legend"><i />{' '}{tr('Talab ·')}{' '}<i className="alt" />{' '}{tr('Taklif')}</div>}
       <div className="tdiag__steps">
         {visual.steps.map(([label], i) => {
           const Icon = icons?.steps[i];
