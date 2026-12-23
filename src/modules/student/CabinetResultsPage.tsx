@@ -24,7 +24,33 @@ interface Result {
   items: { bank: string; number: number; question: string; topic: number | null; correct: boolean | null }[] | null;
 }
 
-const localDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' });
+/** Tanlangan sana va soat Toshkent vaqtida (UTC+5). "24:00" shu kunning oxirini bildiradi. */
+const tashkentTime = (date: string, time: string) => Date.parse(`${date}T${time}:00+05:00`);
+const hourLabel = (hour: number) => String(hour).padStart(2, '0') + ':00';
+const startHours = Array.from({ length: 24 }, (_, hour) => hourLabel(hour));
+const endHours = Array.from({ length: 24 }, (_, hour) => hourLabel(hour + 1));
+
+/** Har bir talaba va mavzudan eng yaxshi natija, umumiy va semestr testlaridan so‘nggi ikkitasi. */
+function selectAttempts(rows: Result[]): Result[] {
+  const counts = new Map<string, number>();
+  const bestByTopic = new Map<string, Result>();
+  const chronological = [...rows].sort((a, b) =>
+    Date.parse(b.taken_at) - Date.parse(a.taken_at) || b.attempt_id.localeCompare(a.attempt_id));
+  for (const result of chronological) {
+    if ((result.test_scope ?? 0) <= 0 || result.total <= 0) continue;
+    const key = result.student_id + ':' + result.test_scope;
+    const best = bestByTopic.get(key);
+    if (!best || result.points * best.total > best.points * result.total) bestByTopic.set(key, result);
+  }
+  return chronological.filter(result => {
+    if ((result.test_scope ?? 0) > 0) return bestByTopic.get(result.student_id + ':' + result.test_scope) === result;
+    const count = counts.get(result.student_id) ?? 0;
+    if (count >= 2) return false;
+    counts.set(result.student_id, count + 1);
+    return true;
+  });
+}
+
 const groupKey = (id: string | number | null) => id == null ? 'ungrouped' : String(id);
 
 export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
@@ -39,6 +65,8 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
   const [kind, setKind] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [fromTime, setFromTime] = useState('00:00');
+  const [toTime, setToTime] = useState('24:00');
   const [report, setReport] = useState('tests');
   const [limit, setLimit] = useState(12);
   const [practice, setPractice] = useState<string>();
@@ -55,25 +83,7 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
       inFlight = false;
       if (!active) return;
       setFailed(Boolean(error));
-      if (!error) {
-        const counts = new Map<string, number>();
-        const bestByTopic = new Map<string, Result>();
-        const chronological = [...((data ?? []) as Result[])].sort((a, b) =>
-          Date.parse(b.taken_at) - Date.parse(a.taken_at) || b.attempt_id.localeCompare(a.attempt_id));
-        for (const result of chronological) {
-          if ((result.test_scope ?? 0) <= 0 || result.total <= 0) continue;
-          const key = result.student_id + ':' + result.test_scope;
-          const best = bestByTopic.get(key);
-          if (!best || result.points * best.total > best.points * result.total) bestByTopic.set(key, result);
-        }
-        setResults(chronological.filter(result => {
-          if ((result.test_scope ?? 0) > 0) return bestByTopic.get(result.student_id + ':' + result.test_scope) === result;
-          const count = counts.get(result.student_id) ?? 0;
-          if (count >= 2) return false;
-          counts.set(result.student_id, count + 1);
-          return true;
-        }));
-      }
+      if (!error) setResults((data ?? []) as Result[]);
     }
     void refresh();
     const timer = admin ? window.setInterval(refresh, 60_000) : undefined;
@@ -86,13 +96,15 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
   }, [admin]);
 
   const kindOf = (scope: number | null) => scope === null ? 'general' : scope > 0 ? 'topic' : 'semester';
-  const inDateRange = (timestamp: string) => {
-    if (!fromDate && !toDate) return true;
-    const date = localDate.format(new Date(timestamp));
-    return (!fromDate || date >= fromDate) && (!toDate || date <= toDate);
+  const from = fromDate ? tashkentTime(fromDate, fromTime) : -Infinity;
+  const to = toDate ? tashkentTime(toDate, toTime) : Infinity;
+  const inPeriod = (timestamp: string) => {
+    const time = Date.parse(timestamp);
+    return time >= from && time < to;
   };
-  const baseMatching = (results ?? []).filter(result =>
-    (!group || groupKey(result.group_id) === group) && inDateRange(result.taken_at));
+  // Avval davr, keyin saralash: aks holda davrdan tashqaridagi yaxshiroq natija davr ichidagisini yashirib qo‘yadi.
+  const baseMatching = selectAttempts((results ?? []).filter(result => inPeriod(result.taken_at)))
+    .filter(result => !group || groupKey(result.group_id) === group);
   const matching = baseMatching.filter(result => !kind || kindOf(result.test_scope) === kind);
   const comparison = matching.flatMap(row => {
     const items = row.items?.filter(item => typeof item.correct === 'boolean') ?? [];
@@ -195,7 +207,7 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
   const sumPoints = filtered.reduce((sum, row) => sum + row.points, 0);
   const overall = sumTotal > 0 ? Math.round(100 * sumPoints / sumTotal) : 0;
   const trendPoints = trend.map(result => ({
-    label: new Date(result.taken_at).toLocaleDateString(intlLocale(), { timeZone: 'Asia/Tashkent' }),
+    label: new Date(result.taken_at).toLocaleString(intlLocale(), { timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short' }),
     percent: Math.round(100 * result.points / result.total),
     detail: result.points + ' / ' + result.total,
   }));
@@ -221,7 +233,7 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
   return (
     <>
       <PageHeader eyebrow={admin ? tr('Analitika') : tr('Shaxsiy natijalar')} title={admin ? tr('Talabalar natijalari') : tr('Mening natijalarim')}
-        description={showTests ? tr('Har bir talaba va mavzu uchun eng yuqori foiz olinadi. Umumiy va semestr testlaridan eng so‘nggi ikkita natija olinadi.') : tr('O‘yin natijalarini guruh, talaba, mavzu va sana bo‘yicha ko‘ring.')} />
+        description={showTests ? (from !== -Infinity || to !== Infinity ? tr('Tanlangan davr ichida har bir talaba va mavzu uchun eng yuqori foiz olinadi. Umumiy va semestr testlaridan eng so‘nggi ikkita natija olinadi.') : tr('Har bir talaba va mavzu uchun eng yuqori foiz olinadi. Umumiy va semestr testlaridan eng so‘nggi ikkita natija olinadi.')) : tr('O‘yin natijalarini guruh, talaba, mavzu va sana bo‘yicha ko‘ring.')} />
       {admin && <Tabs ariaLabel={tr('Hisobot turi')} value={report} onChange={setReport}
         items={[{ value: 'tests', label: tr('Test natijalari') }, { value: 'games', label: tr('O‘yinlar statistikasi') }]} />}
       <Card title={tr('Natijalarni filtrlash')} className="mt-5">
@@ -247,12 +259,22 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
           {admin && <>
             <label>{tr('Boshlanish sanasi')}<input type="date" className="search-control" value={fromDate}
               max={toDate || undefined} onChange={event => { setFromDate(event.target.value); setLimit(12); }} /></label>
+            <label>{tr('Boshlanish soati')}<select className="search-control" value={fromTime} disabled={!fromDate}
+              onChange={event => { setFromTime(event.target.value); setLimit(12); }}>
+              {startHours.map(time => <option key={time} value={time}>{time}</option>)}
+            </select></label>
             <label>{tr('Tugash sanasi')}<input type="date" className="search-control" value={toDate}
               min={fromDate || undefined} onChange={event => { setToDate(event.target.value); setLimit(12); }} /></label>
+            <label>{tr('Tugash soati')}<select className="search-control" value={toTime} disabled={!toDate}
+              onChange={event => { setToTime(event.target.value); setLimit(12); }}>
+              {endHours.map(time => <option key={time} value={time}>{time}</option>)}
+            </select></label>
           </>}
         </div>
+        {admin && <p className="small muted mt-3">{tr('Soatni tanlash uchun avval sanani belgilang. Vaqt Toshkent bo‘yicha.')}</p>}
+        {from >= to && <p role="alert">{tr('Tugash vaqti boshlanish vaqtidan keyin bo‘lishi kerak.')}</p>}
         {(group || student || topicFilter || (showTests && kind) || fromDate || toDate) && <Button className="mt-3" variant="secondary" onClick={() => {
-          setGroup(''); setStudent(''); setTopicFilter(''); setKind(''); setFromDate(''); setToDate(''); setLimit(12);
+          setGroup(''); setStudent(''); setTopicFilter(''); setKind(''); setFromDate(''); setToDate(''); setFromTime('00:00'); setToTime('24:00'); setLimit(12);
         }}>{tr('Filtrlarni tozalash')}</Button>}
       </Card>
       {showTests && results && <>
@@ -353,7 +375,7 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
       </Card>}
       {admin && activity.error && <p role="alert">{tr('O‘yin va guruh ma’lumotlarini yuklab bo‘lmadi.')}</p>}
       {!showTests && !activity.data && !activity.error && <p role="status">{tr('O‘yin natijalari yuklanmoqda…')}</p>}
-      {!showTests && activity.data && <AdminGameCharts games={activity.data.games.filter(row => inDateRange(row.played_at))} students={gameStudents}
+      {!showTests && activity.data && <AdminGameCharts games={activity.data.games.filter(row => inPeriod(row.played_at))} students={gameStudents}
         groups={activity.data.groups} topic={topicFilter} />}
     </>
   );

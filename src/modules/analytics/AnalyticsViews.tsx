@@ -183,7 +183,8 @@ export function TrendChart({ points }: { points: TrendPoint[] }) {
   const line = points.map((p, i) => x(i) + ',' + y(p.percent)).join(' ');
   const area = x(0) + ',' + y(0) + ' ' + line + ' ' + x(points.length - 1) + ',' + y(0);
   const avg = Math.round(points.reduce((s, p) => s + p.percent, 0) / points.length);
-  const cur = points[Math.min(at, points.length - 1)];
+  // Bo‘sh tanlovdan keyin at = -1 bo‘lib qoladi: birinchi chizishda so‘nggi nuqta olinadi.
+  const cur = points[at] ?? points[points.length - 1];
   return (
     <div className="trend">
       <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={tr('So‘nggi {0} ta urinish natijasi, o‘rtacha {1}%', points.length, avg)}>
