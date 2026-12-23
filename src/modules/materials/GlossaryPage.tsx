@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BookA, ChevronDown, Dices, Search, Star, X } from 'lucide-react';
 import { CountUp } from '@/components/motion/Motion';
-import { glossaryTranslations } from '@/data/glossary-translations';
-import { useI18n } from '@/i18n';
+import { hasTranslation, tr, useI18n } from '@/i18n';
+import { useDictionary } from '@/i18n/remote';
 import { paths } from '@/navigation/paths';
 
 type GlossaryEntry = { term: string; definitions: string[] };
@@ -20,6 +20,7 @@ const letterOf = (term: string) => term.trim().charAt(0).toUpperCase();
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function Mark({ text, words }: { text: string; words: string[] }): ReactNode {
+  useI18n();
   const clean = words.map(escapeRe).filter(Boolean);
   if (!clean.length) return text;
   const parts = text.split(new RegExp('(' + clean.join('|') + ')', 'ig'));
@@ -36,11 +37,9 @@ function loadFav(): string[] {
 
 export function GlossaryPage() {
   const { locale, t } = useI18n();
-  const labels = {
-    uz: ['Glossariy', 'Iqtisodiy atamalar va ularning ta’riflari', 'Atama yoki ta’rifni yozing…', 'Qidiruvga mos atama yoki ta’rif topilmadi.', 'ta atama', 'Glossariy yuklanmoqda…', 'Glossariyni yuklab bo‘lmadi.'],
-    ru: ['Глоссарий', 'Экономические термины и их определения', 'Введите термин или определение…', 'Ничего не найдено.', 'терминов', 'Загрузка глоссария…', 'Не удалось загрузить глоссарий.'],
-    en: ['Glossary', 'Economic terms and their definitions', 'Enter a term or definition…', 'No matching terms or definitions.', 'terms', 'Loading glossary…', 'Could not load the glossary.'],
-  }[locale];
+  useDictionary('glossary');
+  const labels = [tr('Glossariy'), tr('Iqtisodiy atamalar va ularning ta’riflari'), tr('Atama yoki ta’rifni yozing…'),
+    tr('Qidiruvga mos atama yoki ta’rif topilmadi.'), tr('ta atama'), tr('Glossariy yuklanmoqda…'), tr('Glossariyni yuklab bo‘lmadi.')];
   const [entries, setEntries] = useState<GlossaryEntry[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState('');
@@ -62,17 +61,18 @@ export function GlossaryPage() {
   const words = normalize(query).split(' ').filter(Boolean);
   const rawWords = query.trim().split(/\s+/).filter(Boolean);
 
-  const list = useMemo(() => (entries ?? []).map(entry => {
-    const translated = locale !== 'uz' ? glossaryTranslations[entry.term]?.[locale] : undefined;
-    return { ...entry, translated };
-  }), [entries, locale]);
+  // Tarjima bo‘lsa kartochka va harflar qatori tanlangan tilda; saqlanganlar o‘zbekcha atama bo‘yicha.
+  const list = (entries ?? []).map(entry => {
+    const translated = locale !== 'uz' && hasTranslation(entry.term);
+    return { ...entry, translated, name: tr(entry.term), text: entry.definitions.map(text => tr(text)).join(' ') };
+  }).sort((a, b) => (locale === 'uz' ? 0 : a.name.localeCompare(b.name, locale)));
 
-  const letters = useMemo(() => [...new Set(list.map(e => letterOf(e.term)))].sort((a, b) => a.localeCompare(b, 'uz')), [list]);
+  const letters = [...new Set(list.map(e => letterOf(e.name)))].sort((a, b) => a.localeCompare(b, locale));
 
-  const results = list.filter(({ term, definitions, translated }) => {
-    if (letter && letterOf(term) !== letter) return false;
+  const results = list.filter(({ term, name, text, definitions }) => {
+    if (letter && letterOf(name) !== letter) return false;
     if (onlyFav && !fav.includes(term)) return false;
-    const haystack = normalize([term, ...definitions, ...(translated ?? [])].join(' '));
+    const haystack = normalize([term, name, text, ...definitions].join(' '));
     return words.every(word => haystack.includes(word));
   });
 
@@ -97,7 +97,7 @@ export function GlossaryPage() {
       <section className="gloss-hero">
         <span className="gloss-hero__orb" aria-hidden />
         <div className="container gloss-hero__inner">
-          <nav className="crumbs about-hero__crumbs" aria-label="Yo‘l">
+          <nav className="crumbs about-hero__crumbs" aria-label={tr('Yo‘l')}>
             <Link to={paths.materials}>{t.nav.materials}</Link> <span aria-hidden>›</span> <span aria-current="page">{labels[0]}</span>
           </nav>
           <div className="gloss-hero__row">
@@ -112,13 +112,13 @@ export function GlossaryPage() {
             <Search size={20} aria-hidden />
             <input type="search" value={query} placeholder={labels[2]} aria-label={labels[2]}
               onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }} />
-            {query && <button type="button" className="gloss-search__clear" aria-label="Tozalash" onClick={() => setQuery('')}><X size={18} /></button>}
+            {query && <button type="button" className="gloss-search__clear" aria-label={tr('Tozalash')} onClick={() => setQuery('')}><X size={18} /></button>}
           </div>
           <div className="gloss-tools">
-            <button type="button" className="gloss-tool" onClick={surprise}><Dices size={17} aria-hidden /> Tasodifiy atama</button>
+            <button type="button" className="gloss-tool" onClick={surprise}><Dices size={17} aria-hidden />{' '}{tr('Tasodifiy atama')}</button>
             <button type="button" className={'gloss-tool' + (onlyFav ? ' is-on' : '')} aria-pressed={onlyFav}
               onClick={() => { setOnlyFav(v => !v); setLimit(PAGE); }}>
-              <Star size={17} aria-hidden /> Saqlanganlar <span>{fav.length}</span>
+              <Star size={17} aria-hidden />{' '}{tr('Saqlanganlar')}{' '}<span>{fav.length}</span>
             </button>
           </div>
         </div>
@@ -127,17 +127,17 @@ export function GlossaryPage() {
       <div className="container gloss-body">
         {spotEntry && (
           <div className="gloss-spot" key={spotEntry.term}>
-            <button type="button" className="gloss-spot__close" aria-label="Yopish" onClick={() => setSpot(undefined)}><X size={18} /></button>
-            <small>Tasodifiy atama</small>
-            <strong>{spotEntry.translated?.[0] ?? spotEntry.term}</strong>
-            <p>{(spotEntry.translated ? [spotEntry.translated[1]] : spotEntry.definitions).join(' ')}</p>
-            <button type="button" className="btn btn--secondary btn--sm" onClick={surprise}><Dices size={15} aria-hidden /> Yana bitta</button>
+            <button type="button" className="gloss-spot__close" aria-label={tr('Yopish')} onClick={() => setSpot(undefined)}><X size={18} /></button>
+            <small>{tr('Tasodifiy atama')}</small>
+            <strong>{spotEntry.name}</strong>
+            <p>{spotEntry.text}</p>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={surprise}><Dices size={15} aria-hidden />{' '}{tr('Yana bitta')}</button>
           </div>
         )}
 
         {letters.length > 0 && (
-          <div className="gloss-letters" role="tablist" aria-label="Harf bo‘yicha">
-            <button type="button" className={'gloss-letter' + (!letter ? ' is-on' : '')} onClick={() => { setLetter(''); setLimit(PAGE); }}>Hammasi</button>
+          <div className="gloss-letters" role="tablist" aria-label={tr('Harf bo‘yicha')}>
+            <button type="button" className={'gloss-letter' + (!letter ? ' is-on' : '')} onClick={() => { setLetter(''); setLimit(PAGE); }}>{tr('Hammasi')}</button>
             {letters.map(l => (
               <button key={l} type="button" role="tab" aria-selected={letter === l} className={'gloss-letter' + (letter === l ? ' is-on' : '')}
                 onClick={() => { setLetter(letter === l ? '' : l); setLimit(PAGE); }}>{l}</button>
@@ -152,19 +152,18 @@ export function GlossaryPage() {
             <p className="small muted" aria-live="polite">{filtering ? results.length + ' / ' : ''}{entries.length} {labels[4]}</p>
             {results.length === 0 ? <p className="gloss-empty">{labels[3]}</p> : (
               <dl className="gloss-grid">
-                {results.slice(0, limit).map(({ term, definitions, translated }, i) => {
-                  const text = (translated ? [translated[1]] : definitions).join(' ');
+                {results.slice(0, limit).map(({ term, name, text, translated }, i) => {
                   const long = text.length > LONG;
                   const isOpen = open.includes(term);
                   const starred = fav.includes(term);
-                  const color = palette[(letterOf(term).charCodeAt(0)) % palette.length];
+                  const color = palette[(letterOf(name).charCodeAt(0)) % palette.length];
                   return (
                     <div key={term} className={'gloss-card' + (starred ? ' is-fav' : '')} style={{ ['--gc' as string]: color, animationDelay: (i % PAGE) * 18 + 'ms' }}>
                       <div className="gloss-card__head">
-                        <span className="gloss-card__letter">{letterOf(term)}</span>
-                        <dt lang={translated ? locale : 'uz'}><Mark text={translated?.[0] ?? term} words={rawWords} /></dt>
+                        <span className="gloss-card__letter">{letterOf(name)}</span>
+                        <dt lang={translated ? locale : 'uz'}><Mark text={name} words={rawWords} /></dt>
                         <button type="button" className={'gloss-star' + (starred ? ' is-on' : '')} aria-pressed={starred}
-                          aria-label={starred ? 'Saqlanganlardan olib tashlash' : 'Saqlash'} onClick={() => toggleFav(term)}>
+                          aria-label={starred ? tr('Saqlanganlardan olib tashlash') : tr('Saqlash')} onClick={() => toggleFav(term)}>
                           <Star size={19} aria-hidden />
                         </button>
                       </div>
@@ -173,7 +172,7 @@ export function GlossaryPage() {
                       </dd>
                       {long && (
                         <button type="button" className="gloss-more" aria-expanded={isOpen} onClick={() => toggleOpen(term)}>
-                          {isOpen ? 'Yig‘ish' : 'Batafsil'} <ChevronDown size={16} aria-hidden />
+                          {isOpen ? tr('Yig‘ish') : tr('Batafsil')} <ChevronDown size={16} aria-hidden />
                         </button>
                       )}
                     </div>
@@ -184,7 +183,7 @@ export function GlossaryPage() {
             {results.length > limit && (
               <div className="gloss-foot">
                 <button type="button" className="btn btn--secondary" onClick={() => setLimit(l => l + PAGE)}>
-                  Yana ko‘rsatish ({results.length - limit})
+                  {tr('Yana ko‘rsatish ({0})', results.length - limit)}
                 </button>
               </div>
             )}

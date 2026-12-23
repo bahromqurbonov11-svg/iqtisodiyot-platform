@@ -9,6 +9,9 @@ import {
   ArrowLeft, ArrowRight, Download, ClipboardCheck, Gamepad2, Clock,
 } from 'lucide-react';
 import { PageHeader, Card, Badge, Button, StageBadge } from '@/components/ui';
+import { translatePresentation } from '@/i18n/pptx';
+import { fileTitle } from '@/i18n/remote';
+import { downloadResource } from '@/services/downloadResource';
 import { catalogService } from '@/services/catalog.service';
 import { references } from '@/data/subject';
 import { topicConcepts } from '@/data/topicConcepts';
@@ -28,6 +31,7 @@ import { useAuth } from '@/services/auth/AuthContext';
  * Mazmun bloklari 2-bosqichda (materiallar, tushunchalar) to‘ldiriladi.
  */
 export function TopicDetailPage() {
+  useI18n();
   const access = useTopicAccess();
   const progress = useOwnProgress();
   const [sectionParams] = useSearchParams();
@@ -51,16 +55,16 @@ export function TopicDetailPage() {
     <div className="container page">
       <PageHeader
         crumbs={[
-          { label: 'Mavzular', to: paths.topics },
+          { label: tr('Mavzular'), to: paths.topics },
           { label: part.title, to: `${paths.topics}?qism=${part.id}` },
-          { label: `${topic.order}-mavzu` },
+          { label: tr('{0}-mavzu', topic.order) },
         ]}
-        eyebrow={`${part.title} · ${topic.order}-mavzu · umumiy tartib ${topic.globalOrder}/25`}
+        eyebrow={tr('{0} · {1}-mavzu · umumiy tartib {2}/25', part.title, topic.order, topic.globalOrder)}
         title={topic.title}
         badges={
           <>
-            <Badge tone="neutral" icon={<Clock size={12} />}>Ma’ruza {topic.lectureHours} soat</Badge>
-            <Badge tone="neutral" icon={<Clock size={12} />}>Amaliy {topic.practiceHours} soat</Badge>
+            <Badge tone="neutral" icon={<Clock size={12} />}>{tr('Ma’ruza {0} soat', topic.lectureHours)}</Badge>
+            <Badge tone="neutral" icon={<Clock size={12} />}>{tr('Amaliy {0} soat', topic.practiceHours)}</Badge>
           </>
         }
       />
@@ -68,12 +72,12 @@ export function TopicDetailPage() {
       <div className="topic-layout">
         <div className="stack">
           <div style={{ ['--gc' as string]: topicStyle(topic.globalOrder).color }}>
-            <Card title={topic.globalOrder + '-mavzu · tasvir'} subtitle="Qadamni bossangiz, tushuntirish almashadi">
+            <Card title={tr('{0}-mavzu · tasvir', topic.globalOrder)} subtitle={tr('Qadamni bossangiz, tushuntirish almashadi')}>
               <TopicDiagram topicNumber={topic.globalOrder} visual={topicVisuals[topic.globalOrder - 1]} />
             </Card>
           </div>
 
-          <Card title="Mavzu rejasi" subtitle="Sillabusdagi asosiy masalalar">
+          <Card title={tr('Mavzu rejasi')} subtitle={tr('Sillabusdagi asosiy masalalar')}>
             <ol className="plan">
               {topic.subtopics.map((s, i) => (
                 <li key={s}><span>{i + 1}</span>{s}</li>
@@ -83,45 +87,45 @@ export function TopicDetailPage() {
 
           {materialsOpen ? <UploadedMaterials topicId={topic.id} topicTitle={topic.title} /> :
             <div id="topic-locked-slides" className="topic-slide-anchor">
-              <Card title="Taqdimotlar" subtitle="Bu mavzuning taqdimotlarini ko‘rish va yuklab olish cheklangan.">
+              <Card title={tr('Taqdimotlar')} subtitle={tr('Bu mavzuning taqdimotlarini ko‘rish va yuklab olish cheklangan.')}>
                 <SlideCover number={topic.globalOrder} floating />
-                <p className="small muted">Keyingi mavzuni ochish uchun oldingi mavzularning har birida 80 foizdan yuqori natija oling.</p>
+                <p className="small muted">{tr('Keyingi mavzuni ochish uchun oldingi mavzularning har birida 80 foizdan yuqori natija oling.')}</p>
                 <div className="presentation-actions">
-                  <Button variant="secondary" disabled>Slaydlarni ko‘rish</Button>
-                  <Button variant="secondary" disabled>Yuklab olish</Button>
+                  <Button variant="secondary" disabled>{tr('Slaydlarni ko‘rish')}</Button>
+                  <Button variant="secondary" disabled>{tr('Yuklab olish')}</Button>
                 </div>
               </Card>
             </div>}
-          <Card title="Ma’ruza matni">
+          <Card title={tr('Ma’ruza matni')}>
             {materialsOpen
-              ? <Button variant="secondary" to={paths.materials + '?tur=maruzalar&mavzu=' + topic.globalOrder}>Ma’ruzani o‘qish</Button>
-              : <><p className="small muted">Bu mavzuning ma’ruza matniga kirish cheklangan.</p><Button variant="secondary" disabled>Ma’ruzani o‘qish</Button></>}
+              ? <Button variant="secondary" to={paths.materials + '?tur=maruzalar&mavzu=' + topic.globalOrder}>{tr('Ma’ruzani o‘qish')}</Button>
+              : <><p className="small muted">{tr('Bu mavzuning ma’ruza matniga kirish cheklangan.')}</p><Button variant="secondary" disabled>{tr('Ma’ruzani o‘qish')}</Button></>}
           </Card>
 
-          <div ref={conceptsSection} className="topic-slide-anchor"><Card title="Asosiy tushunchalar">
+          <div ref={conceptsSection} className="topic-slide-anchor"><Card title={tr('Asosiy tushunchalar')}>
             <ConceptCards concepts={topicConcepts[topic.globalOrder - 1]} />
           </Card></div>
 
           <div className="grid grid--2">
-            <Card title="Diagnostik test" actions={<StageBadge stage={4} />}>
-              <p className="small muted">Har bir savol mavzu tushunchasiga va ehtimoliy xato turiga bog‘lanadi.</p>
+            <Card title={tr('Diagnostik test')} actions={<StageBadge stage={4} />}>
+              <p className="small muted">{tr('Har bir savol mavzu tushunchasiga va ehtimoliy xato turiga bog‘lanadi.')}</p>
               <Button to={materialsOpen ? paths.test(`test-${topic.id}`) : undefined} disabled={!materialsOpen} variant="secondary" icon={<ClipboardCheck size={16} />} className="mt-3">
-                Test sahifasi
+                {tr('Test sahifasi')}
               </Button>
             </Card>
-            <Card title="O‘yinlar" actions={<Badge tone="info">2 ta o‘yin</Badge>}>
+            <Card title={tr('O‘yinlar')} actions={<Badge tone="info">{tr('2 ta o‘yin')}</Badge>}>
               <div className="game-mini-list">
                 <Link to={paths.game('moslashtirish') + '?mavzu=' + topic.id} className="game-mini">
-                  <Gamepad2 size={16} /> Tushunchalarni moslashtirish · 10 ta
+                  <Gamepad2 size={16} />{' '}{tr('Tushunchalarni moslashtirish · 10 ta')}
                 </Link>
                 <Link to={paths.game('vaziyatli-qaror') + '?mavzu=' + topic.id} className="game-mini">
-                  <Gamepad2 size={16} /> Vaziyatni tahlil qiling · 10 ta
+                  <Gamepad2 size={16} />{' '}{tr('Vaziyatni tahlil qiling · 10 ta')}
                 </Link>
               </div>
             </Card>
           </div>
 
-          <Card title="Adabiyotlar" subtitle="Sillabusda shu mavzu uchun ko‘rsatilgan manbalar">
+          <Card title={tr('Adabiyotlar')} subtitle={tr('Sillabusda shu mavzu uchun ko‘rsatilgan manbalar')}>
             <ol className="refs">
               {topic.references.map((n) => (
                 <li key={n}><span className="refs__n">[{n}]</span> {references[n]}</li>
@@ -133,12 +137,12 @@ export function TopicDetailPage() {
             {prev ? (
               <Link to={paths.topic(prev.id)} className="pager__link">
                 <ArrowLeft size={16} />
-                <span><small>Oldingi mavzu</small>{prev.title}</span>
+                <span><small>{tr('Oldingi mavzu')}</small>{prev.title}</span>
               </Link>
             ) : <span />}
             {next && (
               <Link to={paths.topic(next.id)} className="pager__link pager__link--next">
-                <span><small>Keyingi mavzu</small>{next.title}</span>
+                <span><small>{tr('Keyingi mavzu')}</small>{next.title}</span>
                 <ArrowRight size={16} />
               </Link>
             )}
@@ -159,19 +163,19 @@ export function TopicDetailPage() {
               ))}
             </ol>
           </Card>
-          <Card title="Mavzu natijasi">
+          <Card title={tr('Mavzu natijasi')}>
             {(() => {
               const result = progress.topics.get(topic.globalOrder);
-              if (!result) return <p>{progress.loading ? 'Natija yuklanmoqda…' : progress.error ? 'Natijani yuklab bo‘lmadi.' : 'Bu mavzu bo‘yicha hali natija yo‘q.'}</p>;
+              if (!result) return <p>{progress.loading ? tr('Natija yuklanmoqda…') : progress.error ? tr('Natijani yuklab bo‘lmadi.') : tr('Bu mavzu bo‘yicha hali natija yo‘q.')}</p>;
               const status = mastery(result.correct, result.total);
               return <div className="stack stack--sm">
                 <Badge tone={status.tone}>{status.label} · {status.percent}%</Badge>
-                <progress value={result.correct} max={result.total} aria-label="Mavzu o‘zlashtirish darajasi" />
-                <small>{result.correct} / {result.total} ta to‘g‘ri</small>
+                <progress value={result.correct} max={result.total} aria-label={tr('Mavzu o‘zlashtirish darajasi')} />
+                <small>{tr('{0} / {1} ta to‘g‘ri', result.correct, result.total)}</small>
               </div>;
             })()}
             <Button className="mt-3" variant="secondary" disabled={!materialsOpen}
-              to={materialsOpen ? paths.test('test-' + topic.id) : undefined}>Mavzu testini ishlash</Button>
+              to={materialsOpen ? paths.test('test-' + topic.id) : undefined}>{tr('Mavzu testini ishlash')}</Button>
           </Card>
         </aside>
       </div>
@@ -179,12 +183,12 @@ export function TopicDetailPage() {
   );
 }
 
-const materialLabels: Record<string, string> = {
+const materialLabels: Record<string, string> = localized({
   slides: 'Taqdimot',
   lecture: 'Ma’ruza',
   glossary: 'Glossariy',
   case: 'Keys / amaliy topshiriq',
-};
+});
 
 type UploadedMaterial = {
   powerpoint_embed_url?: string | null;
@@ -197,6 +201,7 @@ type UploadedMaterial = {
 };
 
 function UploadedMaterials({ topicId, topicTitle }: { topicId: string; topicTitle: string }) {
+  useI18n();
   const { user } = useAuth();
   const [params] = useSearchParams();
   const section = useRef<HTMLDivElement>(null);
@@ -216,6 +221,7 @@ function UploadedMaterials({ topicId, topicTitle }: { topicId: string; topicTitl
 }
 
 function MaterialFiles({ topicId, topicTitle, guest = false }: { topicId: string; topicTitle: string; guest?: boolean }) {
+  useI18n();
   const [files, setFiles] = useState<UploadedMaterial[] | null>(null);
   const [error, setError] = useState('');
   const [downloading, setDownloading] = useState<string | null>(null);
@@ -232,36 +238,29 @@ function MaterialFiles({ topicId, topicTitle, guest = false }: { topicId: string
         const { data, error: loadError } = await supabase
           .from('learning_resources')
           .select('id,title,description,material_kind,file_name,file_path,powerpoint_embed_url')
-          .in('topic_name', [topicId, topicTitle])
+          .in('topic_name', [topicId, sourceText(topicTitle)])
           .order('created_at', { ascending: false });
         if (loadError) throw loadError;
         if (active) setFiles(data ?? []);
       } catch {
-        if (active) setError('Materiallar ro‘yxatini yuklab bo‘lmadi.');
+        if (active) setError(tr('Materiallar ro‘yxatini yuklab bo‘lmadi.'));
       }
     }
 
     void load();
     return () => { active = false; };
-  }, [topicId, topicTitle]);
+    // Sarlavha tilga qarab o‘zgaradi, mavzu esa yo‘q.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topicId]);
 
   async function download(file: UploadedMaterial) {
     setError('');
     setDownloading(file.id);
 
     try {
-      const { data, error: downloadError } = await supabase.storage
-        .from('learning-resources')
-        .createSignedUrl(file.file_path, 60, { download: file.file_name });
-      if (downloadError || !data?.signedUrl) throw new Error('Download unavailable');
-
-      const link = document.createElement('a');
-      link.href = data.signedUrl;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      await downloadResource(file);
     } catch {
-      setError('Faylni yuklab bo‘lmadi. Qayta urinib ko‘ring.');
+      setError(tr('Faylni yuklab bo‘lmadi. Qayta urinib ko‘ring.'));
     } finally {
       setDownloading(null);
     }
@@ -278,18 +277,18 @@ function MaterialFiles({ topicId, topicTitle, guest = false }: { topicId: string
             const preview = slides.includes(file) && /\.pptx$/i.test(file.file_name);
             return (
             <li key={file.id} className={preview ? 'slot slot--with-preview' : 'slot'}>
-              {preview && <FirstSlidePreview key={file.file_path} filePath={file.file_path} floating />}
+              {preview && <FirstSlidePreview filePath={file.file_path} floating />}
               <div>
-                <strong>{file.title}</strong>
-                <small className="muted">{(file.material_kind && materialLabels[file.material_kind]) || 'O‘quv materiali'}</small>
+                <strong>{fileTitle(file.title)}</strong>
+                <small className="muted">{(file.material_kind && materialLabels[file.material_kind]) || tr('O‘quv materiali')}</small>
                 {file.description && <p className="small">{file.description}</p>}
               </div>
               <div className="presentation-actions">
                 {/\.pptx$/i.test(file.file_name) && (
-                  <Button variant="secondary" onClick={() => setPresentation(file)}>Slaydlarni ko‘rish</Button>
+                  <Button variant="secondary" onClick={() => setPresentation(file)}>{tr('Slaydlarni ko‘rish')}</Button>
                 )}
                 <Button variant="secondary" disabled={downloading !== null} icon={<Download size={16} />} onClick={() => void download(file)}>
-                  {downloading === file.id ? 'Yuklanmoqda…' : 'Yuklab olish'}
+                  {downloading === file.id ? tr('Yuklanmoqda…') : tr('Yuklab olish')}
                 </Button>
               </div>
             </li>
@@ -304,16 +303,16 @@ function MaterialFiles({ topicId, topicTitle, guest = false }: { topicId: string
 
   return (
     <>
-      <Card title="Taqdimotlar" subtitle="Ma’ruza slaydlari — ko‘rish va yuklab olish"
-        actions={slides.length + repositoryCount > 0 ? <Badge tone="success">{slides.length + repositoryCount} ta fayl</Badge> : undefined}>
+      <Card title={tr('Taqdimotlar')} subtitle={tr('Ma’ruza slaydlari — ko‘rish va yuklab olish')}
+        actions={slides.length + repositoryCount > 0 ? <Badge tone="success">{tr('{0} ta fayl', slides.length + repositoryCount)}</Badge> : undefined}>
         {error && <p role="alert">{error}</p>}
-        {!files && !error && <p role="status">Materiallar yuklanmoqda…</p>}
+        {!files && !error && <p role="status">{tr('Materiallar yuklanmoqda…')}</p>}
         {slides.length > 0 && renderFiles(slides)}
         {(repositoryCount > 0 || (files && slides.length === 0)) && <SlidesList topicId={topicId} />}
       </Card>
-      {other.length > 0 && <Card title="Boshqa o‘quv materiallari">{renderFiles(other)}</Card>}
+      {other.length > 0 && <Card title={tr('Boshqa o‘quv materiallari')}>{renderFiles(other)}</Card>}
       {lite && slides.length > 0 && !liteOpen &&
-        <Button variant="secondary" onClick={() => setLiteOpen(true)}>Slaydlarni matn shaklida ko‘rish</Button>}
+        <Button variant="secondary" onClick={() => setLiteOpen(true)}>{tr('Slaydlarni matn shaklida ko‘rish')}</Button>}
       {liteOpen && <ReadOnlySlides number={number} />}
       {presentation && <PresentationViewer file={presentation} onClose={() => setPresentation(null)} />}
     </>
@@ -326,7 +325,9 @@ type SlideRenderer = typeof import('@pagus-kit/renderer').renderSlide;
 type PresentationFile = Pick<UploadedMaterial, 'title' | 'file_path' | 'powerpoint_embed_url'>;
 
 export function PresentationViewer({ file, onClose }: { file: PresentationFile; onClose: () => void }) {
-  const embed = powerpointEmbedUrl(file.powerpoint_embed_url);
+  const { locale } = useI18n();
+  // PowerPoint havolasi asl o‘zbekcha faylni ochadi, tarjima esa sayt ko‘ruvchisida.
+  const embed = locale === 'uz' ? powerpointEmbedUrl(file.powerpoint_embed_url) : null;
   const [useLocal, setUseLocal] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -336,19 +337,20 @@ export function PresentationViewer({ file, onClose }: { file: PresentationFile; 
   if (!embed || useLocal) return <LocalPresentationViewer file={file} onClose={onClose} />;
 
   return (
-    <dialog className="presentation-viewer" ref={dialog} aria-label={file.title} onClose={onClose}>
+    <dialog className="presentation-viewer" ref={dialog} aria-label={fileTitle(file.title)} onClose={onClose}>
       <div className="presentation-viewer__header">
-        <strong>{file.title}</strong>
-        <Button variant="ghost" onClick={() => dialog.current?.close()}>Yopish</Button>
+        <strong>{fileTitle(file.title)}</strong>
+        <Button variant="ghost" onClick={() => dialog.current?.close()}>{tr('Yopish')}</Button>
       </div>
-      <iframe className="presentation-viewer__office" src={embed} title={file.title + ' — PowerPoint'}
+      <iframe className="presentation-viewer__office" src={embed} title={fileTitle(file.title) + ' — PowerPoint'}
         allowFullScreen referrerPolicy="no-referrer" />
-      <Button variant="secondary" onClick={() => setUseLocal(true)}>Sayt ko‘ruvchisida ochish</Button>
+      <Button variant="secondary" onClick={() => setUseLocal(true)}>{tr('Sayt ko‘ruvchisida ochish')}</Button>
     </dialog>
   );
 }
 
 function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; onClose: () => void }) {
+  const { locale } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const [deck, setDeck] = useState<{ presentation: Presentation; renderSlide: SlideRenderer; links: Awaited<ReturnType<typeof readSlideLinks>> | null } | null>(null);
@@ -379,18 +381,18 @@ function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; on
           import('@pagus-kit/renderer'),
         ]);
         if (result.error || !result.data) throw new Error('Presentation unavailable');
-        const bytes = await result.data.arrayBuffer();
+        const bytes = await translatePresentation(await result.data.arrayBuffer());
         const [presentation, links] = await Promise.all([parse(bytes), readSlideLinks(bytes).catch(() => null)]);
         if (presentation.slides.length === 0) throw new Error('Presentation is empty');
         if (active) setDeck({ presentation, renderSlide, links });
       } catch {
-        if (active) setError('Taqdimotni ochib bo‘lmadi. Faylni yuklab olib ko‘ring.');
+        if (active) setError(tr('Taqdimotni ochib bo‘lmadi. Faylni yuklab olib ko‘ring.'));
       }
     }
 
     void open();
     return () => { active = false; };
-  }, [file.file_path]);
+  }, [file.file_path, locale]);
 
   useEffect(() => {
     if (!deck) return;
@@ -403,7 +405,7 @@ function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; on
       return () => URL.revokeObjectURL(url);
     } catch {
       setImage(undefined);
-      setError('Bu slaydni ko‘rsatib bo‘lmadi.');
+      setError(tr('Bu slaydni ko‘rsatib bo‘lmadi.'));
     }
   }, [deck, slide, step]);
 
@@ -445,7 +447,7 @@ function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; on
       ref={dialog}
       className="presentation-viewer"
       style={expanded ? { width: '100vw', height: '100dvh', maxWidth: 'none', maxHeight: 'none', margin: 0, borderRadius: 0 } : undefined}
-      aria-label={file.title}
+      aria-label={fileTitle(file.title)}
       onClose={onClose}
       onKeyDown={(event) => {
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' ||
@@ -457,24 +459,24 @@ function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; on
     >
       <div ref={frame} className="presentation-viewer__frame">
         <div className="presentation-viewer__header">
-          <strong>{file.title}</strong>
-          <Button variant="ghost" onClick={() => dialog.current?.close()}>Yopish</Button>
+          <strong>{fileTitle(file.title)}</strong>
+          <Button variant="ghost" onClick={() => dialog.current?.close()}>{tr('Yopish')}</Button>
         </div>
         <div className="presentation-viewer__stage" style={{ position: 'relative' }}>
-          {image && <img key={image} src={image} alt={'Slayd ' + (slide + 1)} style={expanded ? { height: '78dvh' } : undefined} onClick={() => move(1)} onLoad={(event) => {
+          {image && <img key={image} src={image} alt={tr('Slayd {0}', (slide + 1))} style={expanded ? { height: '78dvh' } : undefined} onClick={() => move(1)} onLoad={(event) => {
               if (step > 0) return;
               if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
               const transition = deck?.presentation.slides[slide]?.transition;
               if (transition?.type === 'cut') return;
               event.currentTarget.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: transition?.duration ?? 180 });
-            }} onError={() => setError('Bu slaydni ko‘rsatib bo‘lmadi.')} />}
+            }} onError={() => setError(tr('Bu slaydni ko‘rsatib bo‘lmadi.'))} />}
           {image && deck?.links && deck.links.width > 0 && deck.links.height > 0 && (
             <svg viewBox={'0 0 ' + deck.links.width + ' ' + deck.links.height}
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
               {deck.links.slides[slide]?.map((link, index) => (
                 <rect key={index} x={link.left} y={link.top} width={link.width} height={link.height}
                   fill="transparent" style={{ pointerEvents: 'all', cursor: 'pointer' }} role="button" tabIndex={0}
-                  aria-label={link.label + ' — ' + (link.slide + 1) + '-slayd'}
+                  aria-label={tr('{0} — {1}-slayd', link.label, (link.slide + 1))}
                   onClick={() => goTo(link.slide)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
@@ -485,16 +487,16 @@ function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; on
               ))}
             </svg>
           )}
-          {!deck && !error && <p role="status">Taqdimot ochilmoqda…</p>}
+          {!deck && !error && <p role="status">{tr('Taqdimot ochilmoqda…')}</p>}
         </div>
         {error && <p role="alert">{error}</p>}
         <div className="presentation-actions">
-          <Button variant="secondary" disabled={slide === 0 && step === 0} onClick={() => move(-1)}>Oldingi</Button>
+          <Button variant="secondary" disabled={slide === 0 && step === 0} onClick={() => move(-1)}>{tr('Oldingi')}</Button>
           <span aria-live="polite">{count > 0 ? (slide + 1) + ' / ' + count : '—'}
-            {stepCount > 0 && <small> · Animatsiya {step}/{stepCount}</small>}
+            {stepCount > 0 && <small>{' '}{tr('· Animatsiya {0}/{1}', step, stepCount)}</small>}
           </span>
-          <Button variant="secondary" disabled={slide + 1 >= count && step >= stepCount} onClick={() => move(1)}>Keyingi</Button>
-          <Button variant="secondary" onClick={() => void toggleFullscreen()}>{expanded ? 'Oddiy oyna' : 'To‘liq ekran'}</Button>
+          <Button variant="secondary" disabled={slide + 1 >= count && step >= stepCount} onClick={() => move(1)}>{tr('Keyingi')}</Button>
+          <Button variant="secondary" onClick={() => void toggleFullscreen()}>{expanded ? tr('Oddiy oyna') : tr('To‘liq ekran')}</Button>
         </div>
       </div>
     </dialog>
@@ -513,11 +515,11 @@ function repairSlideArtwork(svg: string) {
       <path d="M49 28V247H320" stroke="#627483"/>
     </g>
     <g fill="#344c5b" font-family="sans-serif" font-size="12">
-      <text x="49" y="18">Tegirmon, ming</text>
+      <text x="49" y="18">${tr('Tegirmon, ming')}</text>
       <text x="28" y="36">10</text><text x="34" y="79">8</text><text x="34" y="122">6</text>
       <text x="34" y="165">4</text><text x="34" y="208">2</text><text x="34" y="251">0</text>
       <text x="46" y="264">0</text><text x="108" y="264">1</text><text x="170" y="264">2</text>
-      <text x="232" y="264">3</text><text x="294" y="264">4</text><text x="255" y="281">Non, mln</text>
+      <text x="232" y="264">3</text><text x="294" y="264">4</text><text x="255" y="281">${tr('Non, mln')}</text>
     </g>
     <polyline points="49,32 111,53.5 173,96.5 235,161 297,247" fill="none" stroke="#D9662B" stroke-width="3"/>
     <g fill="#D9662B"><circle cx="49" cy="32" r="4"/><circle cx="111" cy="53.5" r="4"/>
@@ -621,10 +623,11 @@ async function readSlideLinks(bytes: ArrayBuffer) {
       const boxHeight = Number(extent?.getAttribute('cy'));
       if (![left, top, boxWidth, boxHeight].every(Number.isFinite) || boxWidth <= 0 || boxHeight <= 0) return [];
       const label = elements(link.parentElement?.parentElement ?? null, 't')[0]?.textContent?.trim()
-        || link.getAttribute('tooltip') || 'O‘tish';
+        || link.getAttribute('tooltip') || tr('O‘tish');
       return [{ left, top, width: boxWidth, height: boxHeight, slide, label }];
     });
   }));
   return { width, height, slides };
 }
 import { useOwnProgress, mastery } from '@/modules/student/useOwnProgress';
+import { localized, sourceText, tr, useI18n } from '@/i18n';

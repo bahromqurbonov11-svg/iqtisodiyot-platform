@@ -1,9 +1,6 @@
 import type { Dictionary } from './uz';
 
-/**
- * Rus tili — keyingi bosqichda to‘ldiriladi.
- * Hozircha faqat tuzilma; tarjima qilinmagan kalitlar o‘zbekcha qoladi.
- */
+/** Rus tili: menyu va umumiy so‘zlar. Boshqa matnlar locales/ru lug‘atlarida; tarjimasi yo‘q kalit o‘zbekcha qoladi. */
 export const ru: Partial<{ [K in keyof Dictionary]: Partial<Dictionary[K]> }> = {
   nav: {
     home: 'Главная',

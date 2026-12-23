@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { ArrowUp } from 'lucide-react';
+import { tr, useI18n } from '@/i18n';
 
 /**
  * UMUMIY HARAKAT (ANIMATSIYA) KOMPONENTLARI
@@ -31,6 +32,7 @@ export function useInView<T extends Element>(threshold = 0.15) {
 export function Reveal({
   children, delay = 0, as: Tag = 'div', className = '', ...rest
 }: { children: ReactNode; delay?: number; as?: 'div' | 'section' | 'li' | 'article'; className?: string } & HTMLAttributes<HTMLElement>) {
+  useI18n();
   const [ref, seen] = useInView<HTMLElement>();
   return (
     <Tag
@@ -46,6 +48,7 @@ export function Reveal({
 
 /** Raqam 0 dan nishonga qadar sanab chiqadi (ko‘ringanda). */
 export function CountUp({ to, duration = 1100 }: { to: number; duration?: number }) {
+  useI18n();
   const [ref, seen] = useInView<HTMLSpanElement>(0.4);
   const [value, setValue] = useState(0);
   useEffect(() => {
@@ -65,6 +68,7 @@ export function CountUp({ to, duration = 1100 }: { to: number; duration?: number
 
 /** Sahifaning yuqorisidagi o‘qish ko‘rsatkichi. */
 export function ScrollProgress() {
+  useI18n();
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let raf = 0;
@@ -90,6 +94,7 @@ export function ScrollProgress() {
 
 /** Pastga aylantirilganda paydo bo‘ladigan "yuqoriga" tugmasi. */
 export function BackToTop() {
+  useI18n();
   const [show, setShow] = useState(false);
   useEffect(() => {
     const onScroll = () => setShow(window.scrollY > 700);
@@ -101,7 +106,7 @@ export function BackToTop() {
     <button
       type="button"
       className={`to-top${show ? ' is-visible' : ''}`}
-      aria-label="Sahifa boshiga qaytish"
+      aria-label={tr('Sahifa boshiga qaytish')}
       tabIndex={show ? 0 : -1}
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
     >
@@ -112,6 +117,7 @@ export function BackToTop() {
 
 /** Sichqoncha harakatiga qarab ozgina qiyshayadigan blok (faqat sichqonchali qurilmalarda). */
 export function Tilt({ children, className = '', max = 6, ...rest }: { children: ReactNode; className?: string; max?: number } & HTMLAttributes<HTMLDivElement>) {
+  useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse') return;

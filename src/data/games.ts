@@ -1,4 +1,5 @@
 import type { GameType } from '@/models';
+import { localized } from '@/i18n';
 
 /**
  * O‘yin turlari katalogi — loyiha rejasidagi 5 ta o‘yin.
@@ -19,7 +20,7 @@ export interface GameDefinition {
   icon: 'Link2' | 'ListOrdered' | 'GitCompare' | 'Compass' | 'Network';
 }
 
-export const games: GameDefinition[] = [
+export const games: GameDefinition[] = localized([
   {
     type: 'concept_matching',
     slug: 'moslashtirish',
@@ -90,4 +91,4 @@ export const games: GameDefinition[] = [
     color: 'var(--g-amber)',
     icon: 'Network',
   },
-];
+]);

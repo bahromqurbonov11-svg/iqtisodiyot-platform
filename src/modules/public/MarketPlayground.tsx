@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { RotateCcw, TrendingUp, TrendingDown } from 'lucide-react';
+import { tr, useI18n } from '@/i18n';
 
 /**
  * INTERAKTIV MINI-LABORATORIYA: talab va taklif siljiganda bozor muvozanati qanday o‘zgaradi.
@@ -16,17 +17,18 @@ const sy = (p: number) => Y1 - ((Y1 - Y0) * p) / 100;
 const K = (Y1 - Y0) / 100; // 1 narx birligi = K piksel
 
 function describe(dP: number, dQ: number, d: number, s: number) {
-  if (d === 0 && s === 0) return 'Boshlang‘ich holat: talab va taklif muvozanatda. Slayderlarni suring.';
-  const q = dQ > 0 ? 'ortdi' : dQ < 0 ? 'kamaydi' : 'o‘zgarmadi';
-  const p = dP > 0 ? 'oshdi' : dP < 0 ? 'pasaydi' : 'o‘zgarmadi';
+  if (d === 0 && s === 0) return tr('Boshlang‘ich holat: talab va taklif muvozanatda. Slayderlarni suring.');
+  const q = dQ > 0 ? tr('ortdi') : dQ < 0 ? tr('kamaydi') : tr('o‘zgarmadi');
+  const p = dP > 0 ? tr('oshdi') : dP < 0 ? tr('pasaydi') : tr('o‘zgarmadi');
   const cause =
-    d !== 0 && s === 0 ? (d > 0 ? 'Talab ortdi' : 'Talab kamaydi')
-    : d === 0 ? (s > 0 ? 'Taklif ortdi' : 'Taklif kamaydi')
-    : 'Talab ham, taklif ham siljidi';
-  return `${cause}: muvozanat miqdor ${q}, narx ${p}.`;
+    d !== 0 && s === 0 ? (d > 0 ? tr('Talab ortdi') : tr('Talab kamaydi'))
+    : d === 0 ? (s > 0 ? tr('Taklif ortdi') : tr('Taklif kamaydi'))
+    : tr('Talab ham, taklif ham siljidi');
+  return tr('{0}: muvozanat miqdor {1}, narx {2}.', cause, q, p);
 }
 
 export function MarketPlayground() {
+  useI18n();
   const [d, setD] = useState(0);
   const [s, setS] = useState(0);
   const Q = Math.max(0, (80 + d + s) / 2);
@@ -40,7 +42,7 @@ export function MarketPlayground() {
   return (
     <div className="playground">
       <div className="playground__chart">
-        <svg viewBox="0 0 360 232" role="img" aria-label={`Talab va taklif grafigi. Muvozanat narx ${P.toFixed(0)}, miqdor ${Q.toFixed(0)}.`}>
+        <svg viewBox="0 0 360 232" role="img" aria-label={tr('Talab va taklif grafigi. Muvozanat narx {0}, miqdor {1}.', P.toFixed(0), Q.toFixed(0))}>
           <defs>
             <clipPath id="pg-clip"><rect x={X0} y={Y0} width={X1 - X0} height={Y1 - Y0} /></clipPath>
           </defs>
@@ -79,29 +81,29 @@ export function MarketPlayground() {
       <div className="playground__panel">
         <div className="playground__sliders">
           <label className="slider">
-            <span className="slider__label"><b style={{ color: 'var(--c-primary)' }}>Talab</b> (D) siljishi <output>{d > 0 ? '+' : ''}{d}</output></span>
-            <input type="range" min={-30} max={30} step={5} value={d} onChange={(e) => setD(Number(e.target.value))} aria-label="Talab siljishi" />
+            <span className="slider__label"><b style={{ color: 'var(--c-primary)' }}>{tr('Talab')}</b>{' '}{tr('(D) siljishi')}{' '}<output>{d > 0 ? '+' : ''}{d}</output></span>
+            <input type="range" min={-30} max={30} step={5} value={d} onChange={(e) => setD(Number(e.target.value))} aria-label={tr('Talab siljishi')} />
           </label>
           <label className="slider">
-            <span className="slider__label"><b style={{ color: '#a8892f' }}>Taklif</b> (S) siljishi <output>{s > 0 ? '+' : ''}{s}</output></span>
-            <input type="range" min={-30} max={30} step={5} value={s} onChange={(e) => setS(Number(e.target.value))} aria-label="Taklif siljishi" />
+            <span className="slider__label"><b style={{ color: '#a8892f' }}>{tr('Taklif')}</b>{' '}{tr('(S) siljishi')}{' '}<output>{s > 0 ? '+' : ''}{s}</output></span>
+            <input type="range" min={-30} max={30} step={5} value={s} onChange={(e) => setS(Number(e.target.value))} aria-label={tr('Taklif siljishi')} />
           </label>
         </div>
 
-        <div className="playground__presets" role="group" aria-label="Tayyor holatlar">
-          <button type="button" onClick={() => preset(20, 0)}>Talab oshdi</button>
-          <button type="button" onClick={() => preset(0, 20)}>Taklif oshdi</button>
-          <button type="button" onClick={() => preset(-20, 0)}>Talab kamaydi</button>
-          <button type="button" onClick={() => preset(0, 0)} className="is-reset"><RotateCcw size={13} /> Boshidan</button>
+        <div className="playground__presets" role="group" aria-label={tr('Tayyor holatlar')}>
+          <button type="button" onClick={() => preset(20, 0)}>{tr('Talab oshdi')}</button>
+          <button type="button" onClick={() => preset(0, 20)}>{tr('Taklif oshdi')}</button>
+          <button type="button" onClick={() => preset(-20, 0)}>{tr('Talab kamaydi')}</button>
+          <button type="button" onClick={() => preset(0, 0)} className="is-reset"><RotateCcw size={13} />{' '}{tr('Boshidan')}</button>
         </div>
 
         <div className="playground__result" aria-live="polite">
           <div className="metric">
-            <span>Muvozanat narx (P*)</span>
+            <span>{tr('Muvozanat narx (P*)')}</span>
             <strong>{P.toFixed(0)} {dP > 0 ? <TrendingUp size={16} className="up" /> : dP < 0 ? <TrendingDown size={16} className="down" /> : null}</strong>
           </div>
           <div className="metric">
-            <span>Muvozanat miqdor (Q*)</span>
+            <span>{tr('Muvozanat miqdor (Q*)')}</span>
             <strong>{Q.toFixed(0)} {dQ > 0 ? <TrendingUp size={16} className="up" /> : dQ < 0 ? <TrendingDown size={16} className="down" /> : null}</strong>
           </div>
         </div>

@@ -24,13 +24,14 @@ const icons: Record<MaterialCategory['icon'], typeof BookOpen> = { BookOpen, Pre
 type ListedPresentation = { id: string; topicId: string; title: string; file_name: string; file_path: string; powerpoint_embed_url?: string | null };
 
 export function MaterialsPage() {
+  useI18n();
   const { user } = useAuth();
   const [params] = useSearchParams();
   const category = params.get('tur');
   if (category === 'adabiyotlar') return <LiteraturePage />;
   if (category === 'maruzalar') return <LecturesPage />;
   if (category === 'keyslar') return <CasesPage />;
-  if (category === 'sillabus' && user?.external) return <div className="container page"><PageHeader title="Sillabuslar" /><p>Sillabuslar ushbu hisobda ko‘rsatilmaydi.</p></div>;
+  if (category === 'sillabus' && user?.external) return <div className="container page"><PageHeader title={tr('Sillabuslar')} /><p>{tr('Sillabuslar ushbu hisobda ko‘rsatilmaydi.')}</p></div>;
   if (category === 'sillabus') return <SyllabusPage />;
   if (category === 'glossariy') return <GlossaryPage />;
   const showPresentations = category === 'taqdimotlar';
@@ -41,6 +42,7 @@ export function MaterialsPage() {
 function MaterialsLibrary({ signedIn, showPresentations, external }: {
   signedIn: boolean; showPresentations: boolean; external: boolean;
 }) {
+  useI18n();
   const subject = catalogService.getSubject().data;
   const [partId, setPartId] = useState(subject.parts[0].id);
   const access = useTopicAccess();
@@ -53,16 +55,9 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
   async function download(file: ListedPresentation) {
     setDownloadError('');
     try {
-      const { data, error } = await supabase.storage.from('learning-resources')
-        .createSignedUrl(file.file_path, 60, { download: file.file_name });
-      if (error || !data?.signedUrl) throw error;
-      const link = document.createElement('a');
-      link.href = data.signedUrl;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      await downloadResource(file);
     } catch {
-      setDownloadError('Faylni yuklab bo‘lmadi. Qayta urinib ko‘ring.');
+      setDownloadError(tr('Faylni yuklab bo‘lmadi. Qayta urinib ko‘ring.'));
     }
   }
 
@@ -73,7 +68,7 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
     async function loadCounts() {
       try {
         const topics = catalogService.getTopics().data;
-        const topicIds = new Map(topics.flatMap((topic) => [[topic.id, topic.id], [topic.title, topic.id]]));
+        const topicIds = new Map(topics.flatMap((topic) => [[topic.id, topic.id], [sourceText(topic.title), topic.id]]));
         const files: ListedPresentation[] = [];
         const pageSize = 500;
         for (let offset = 0; ; offset += pageSize) {
@@ -109,20 +104,20 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
   }
   const slideTotal = allTopics.reduce((total, topic) => total + Math.max(slideCounts[topic.id] ?? 0, 1), 0);
   const fullCountReady = uploaded !== null;
-  const badgeText = slideTotal + ' ta fayl';
+  const badgeText = tr('{0} ta fayl', slideTotal);
 
   if (showPresentations) return (
     <div className="container page stack">
       <PageHeader
-        crumbs={[{ label: 'Materiallar', to: paths.materials }, { label: 'Taqdimotlar' }]}
-        title="Taqdimotlar"
-        description={slideTotal + ' ta taqdimot · mavzular bo‘yicha'}
-        actions={<Button to={paths.materials} variant="secondary">Materiallarga qaytish</Button>}
+        crumbs={[{ label: tr('Materiallar'), to: paths.materials }, { label: tr('Taqdimotlar') }]}
+        title={tr('Taqdimotlar')}
+        description={tr('{0} ta taqdimot · mavzular bo‘yicha', slideTotal)}
+        actions={<Button to={paths.materials} variant="secondary">{tr('Materiallarga qaytish')}</Button>}
       />
-          {signedIn && !fullCountReady && !countError && <p role="status">Taqdimotlar yuklanmoqda…</p>}
-          {countError && <p role="alert">Yuklangan taqdimotlar ro‘yxatini olib bo‘lmadi.</p>}
+          {signedIn && !fullCountReady && !countError && <p role="status">{tr('Taqdimotlar yuklanmoqda…')}</p>}
+          {countError && <p role="alert">{tr('Yuklangan taqdimotlar ro‘yxatini olib bo‘lmadi.')}</p>}
           {downloadError && <p role="alert">{downloadError}</p>}
-          {fullCountReady && slideTotal === 0 && <p>Hali taqdimot yuklanmagan.</p>}
+          {fullCountReady && slideTotal === 0 && <p>{tr('Hali taqdimot yuklanmagan.')}</p>}
           <ul className="grid grid--3" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
               {allTopics.map((topic) => {
               const allowed = access.allows(topic.globalOrder);
@@ -131,13 +126,13 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
               const multiple = libraryFiles.length + repositoryFiles.length > 1;
               return (
                 <li key={topic.id} style={{ ['--gc' as string]: topicStyle(topic.globalOrder).color }}>
-                  <Card title={topic.globalOrder + '-mavzu. ' + topic.title} className="stack stack--sm slide-card">
+                  <Card title={tr('{0}-mavzu. {1}', topic.globalOrder, topic.title)} className="stack stack--sm slide-card">
                     {!libraryFiles.length && !repositoryFiles.length && <>
                       <SlideCover number={topic.globalOrder} />
                       <div className="presentation-actions">
-                        {allowed ? <Button size="sm" variant="secondary" to={paths.topic(topic.id) + '?tab=taqdimot'}>Ko‘rish</Button> :
-                          <><Button size="sm" variant="secondary" disabled>Ko‘rish</Button>
-                            <Button size="sm" variant="secondary" disabled>Yuklab olish</Button></>}
+                        {allowed ? <Button size="sm" variant="secondary" to={paths.topic(topic.id) + '?tab=taqdimot'}>{tr('Ko‘rish')}</Button> :
+                          <><Button size="sm" variant="secondary" disabled>{tr('Ko‘rish')}</Button>
+                            <Button size="sm" variant="secondary" disabled>{tr('Yuklab olish')}</Button></>}
                       </div>
                     </>}
                     {libraryFiles.map((file) => {
@@ -148,8 +143,8 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
                           {canPreview ? <FirstSlidePreview filePath={file.file_path} fallbackTopic={topic.globalOrder} /> :
                             <SlideCover number={topic.globalOrder} />}
                           <div className="presentation-actions">
-                            {canPreview && <Button size="sm" variant="secondary" onClick={() => setPresentation(file)}>Ko‘rish</Button>}
-                            <Button size="sm" variant="secondary" onClick={() => void download(file)}>Yuklab olish</Button>
+                            {canPreview && <Button size="sm" variant="secondary" onClick={() => setPresentation(file)}>{tr('Ko‘rish')}</Button>}
+                            <Button size="sm" variant="secondary" onClick={() => void download(file)}>{tr('Yuklab olish')}</Button>
                           </div>
                         </div>
                       );
@@ -162,8 +157,8 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
                           {multiple && <p className="small muted" style={{ overflowWrap: 'anywhere' }}>{file.fileName}</p>}
                           <FirstSlidePreview publicUrl={file.ext.toLowerCase() === 'pptx' ? url : undefined} />
                           <div className="presentation-actions">
-                            {view && <a href={view} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">Ko‘rish</a>}
-                            {!external && <a href={url} download={file.fileName} className="btn btn--secondary btn--sm">Yuklab olish</a>}
+                            {view && <a href={view} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">{tr('Ko‘rish')}</a>}
+                            {!external && <a href={url} download={file.fileName} className="btn btn--secondary btn--sm">{tr('Yuklab olish')}</a>}
                           </div>
                         </div>
                       );
@@ -181,16 +176,16 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
   return (
     <div className="container page">
       <PageHeader
-        crumbs={[{ label: 'Bosh sahifa', to: paths.home }, { label: 'O‘quv materiallari' }]}
-        eyebrow="O‘quv materiallari"
-        title="Materiallar kutubxonasi"
-        description="Ma’ruzalar, taqdimotlar, keyslar, test to‘plamlari va glossariy — mavzular bo‘yicha tartiblangan holda."
+        crumbs={[{ label: tr('Bosh sahifa'), to: paths.home }, { label: tr('O‘quv materiallari') }]}
+        eyebrow={tr('O‘quv materiallari')}
+        title={tr('Materiallar kutubxonasi')}
+        description={tr('Ma’ruzalar, taqdimotlar, keyslar, test to‘plamlari va glossariy — mavzular bo‘yicha tartiblangan holda.')}
       />
 
       <div className="cat-grid mt-5">
         <label className="material-category-search">
-          <span>Material turini topish</span>
-          <input className="search-control" type="search" value={categorySearch} onChange={event => setCategorySearch(event.target.value)} placeholder="Masalan, keys yoki sillabus" />
+          <span>{tr('Material turini topish')}</span>
+          <input className="search-control" type="search" value={categorySearch} onChange={event => setCategorySearch(event.target.value)} placeholder={tr('Masalan, keys yoki sillabus')} />
         </label>
         {materialCategories.filter(c => (c.title + ' ' + c.description).toLowerCase().includes(categorySearch.trim().toLowerCase())).map((c) => {
           if (c.id === 'research') return <ResearchTile key={c.id} category={c} />;
@@ -201,7 +196,7 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
               <span className="cat-card__icon"><Icon size={22} aria-hidden /></span>
               <strong>{c.title}</strong>
               <span className="small muted" style={{ flex: 1 }}>{c.description}</span>
-              <span className="cat-card__foot"><Badge tone="success">Adabiyotlarni ko‘rish</Badge></span>
+              <span className="cat-card__foot"><Badge tone="success">{tr('Adabiyotlarni ko‘rish')}</Badge></span>
             </Link>
           );
           const categories: Record<string, string> = { cases: 'keyslar', syllabus: 'sillabus', slides: 'taqdimotlar', glossary: 'glossariy', lectures: 'maruzalar' };
@@ -212,7 +207,7 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
               <strong>{c.title}</strong>
               <span className="small muted" style={{ flex: 1 }}>{c.description}</span>
               <span className="cat-card__foot">
-                {c.id === 'slides' ? <Badge tone={fullCountReady ? 'success' : 'info'}>{badgeText}</Badge> : <Badge tone="success">{c.id === 'cases' ? caseEntries.length + ' ta keys' : c.id === 'syllabus' ? '2 ta PDF · ko‘rish' : c.id === 'lectures' ? allTopics.length + ' ta ma’ruza' : c.id === 'tests' ? 'Test ishlash' : 'Atamalarni ko‘rish'}</Badge>}
+                {c.id === 'slides' ? <Badge tone={fullCountReady ? 'success' : 'info'}>{badgeText}</Badge> : <Badge tone="success">{c.id === 'cases' ? tr('{0} ta keys', caseEntries.length) : c.id === 'syllabus' ? tr('2 ta PDF · ko‘rish') : c.id === 'lectures' ? tr('{0} ta ma’ruza', allTopics.length) : c.id === 'tests' ? tr('Test ishlash') : tr('Atamalarni ko‘rish')}</Badge>}
               </span>
             </Link>
           );
@@ -223,9 +218,9 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
               <p className="small muted">{c.description}</p>
               <div className="cat-card__foot">
                 {c.knownInProject ? (
-                  <Badge tone="accent">Loyihada mavjud: {c.knownInProject}</Badge>
+                  <Badge tone="accent">{tr('Loyihada mavjud: {0}', c.knownInProject)}</Badge>
                 ) : (
-                  <Badge>Tayyorlanadi</Badge>
+                  <Badge>{tr('Tayyorlanadi')}</Badge>
                 )}
               </div>
             </Card>
@@ -235,40 +230,40 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
 
       <div className="section__head mt-7">
         <div>
-          <div className="eyebrow">Mavzular bo‘yicha</div>
-          <h2>Materiallar matritsasi</h2>
+          <div className="eyebrow">{tr('Mavzular bo‘yicha')}</div>
+          <h2>{tr('Materiallar matritsasi')}</h2>
         </div>
-        <Tabs ariaLabel="Qism" value={partId} onChange={setPartId} items={subject.parts.map((p) => ({ value: p.id, label: p.title }))} />
+        <Tabs ariaLabel={tr('Qism')} value={partId} onChange={setPartId} items={subject.parts.map((p) => ({ value: p.id, label: p.title }))} />
       </div>
       <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
               <th>№</th>
-              <th>Mavzu</th>
-              <th className="center">Ma’ruza</th>
-              <th className="center">Taqdimot</th>
-              <th className="center">Glossariy</th>
-              <th className="center">Keys</th>
+              <th>{tr('Mavzu')}</th>
+              <th className="center">{tr('Ma’ruza')}</th>
+              <th className="center">{tr('Taqdimot')}</th>
+              <th className="center">{tr('Glossariy')}</th>
+              <th className="center">{tr('Keys')}</th>
             </tr>
           </thead>
           <tbody>
             {topics.map((t) => (
               <tr key={t.id}>
-                <td className="mat-num" data-label="№"><span style={{ ['--gc' as string]: topicStyle(t.globalOrder).color }}>{t.globalOrder}</span></td>
+                <td className="mat-num" data-label={tr('№')}><span style={{ ['--gc' as string]: topicStyle(t.globalOrder).color }}>{t.globalOrder}</span></td>
                 <td className="mat-title"><Link to={paths.topic(t.id)} className="link">{t.title}</Link></td>
-                <td className="center" data-label="Ma’ruza">{access.allows(t.globalOrder)
-                  ? <Link className="link" to={paths.materials + '?tur=maruzalar&mavzu=' + t.globalOrder}>O‘qish</Link>
-                  : <span className="muted small">Yopiq</span>}</td>
-                <td className="center" data-label="Taqdimot">
-                  {!access.allows(t.globalOrder) ? <span className="muted small">Yopiq</span> : (
-                    <Link to={paths.topic(t.id) + '?tab=taqdimot'} className="link">Ko‘rish</Link>
+                <td className="center" data-label={tr('Ma’ruza')}>{access.allows(t.globalOrder)
+                  ? <Link className="link" to={paths.materials + '?tur=maruzalar&mavzu=' + t.globalOrder}>{tr('O‘qish')}</Link>
+                  : <span className="muted small">{tr('Yopiq')}</span>}</td>
+                <td className="center" data-label={tr('Taqdimot')}>
+                  {!access.allows(t.globalOrder) ? <span className="muted small">{tr('Yopiq')}</span> : (
+                    <Link to={paths.topic(t.id) + '?tab=taqdimot'} className="link">{tr('Ko‘rish')}</Link>
                   )}
                 </td>
-                <td className="center" data-label="Glossariy"><Link className="link" to={paths.topic(t.id) + '?tab=tushunchalar'}>Atamalar</Link></td>
-                <td className="center" data-label="Keys">{caseEntries.some(item => item.topic === t.globalOrder)
-                  ? <Link className="link" to={paths.materials + '?tur=keyslar&mavzu=' + t.globalOrder}>{caseEntries.filter(item => item.topic === t.globalOrder).length} ta</Link>
-                  : <span className="muted small">Tez orada</span>}</td>
+                <td className="center" data-label={tr('Glossariy')}><Link className="link" to={paths.topic(t.id) + '?tab=tushunchalar'}>{tr('Atamalar')}</Link></td>
+                <td className="center" data-label={tr('Keys')}>{caseEntries.some(item => item.topic === t.globalOrder)
+                  ? <Link className="link" to={paths.materials + '?tur=keyslar&mavzu=' + t.globalOrder}>{tr('{0} ta', caseEntries.filter(item => item.topic === t.globalOrder).length)}</Link>
+                  : <span className="muted small">{tr('Tez orada')}</span>}</td>
               </tr>
             ))}
           </tbody>
@@ -285,20 +280,23 @@ import { PdfViewer } from './PdfViewer';
 import caseEntries from '@/data/cases.json';
 
 function SyllabusPage() {
+  useI18n();
   const [open, setOpen] = useState<number | null>(null);
   return (
     <div className="container page">
-      <PageHeader title="Sillabuslar" crumbs={[{ label: 'Materiallar', to: paths.materials }, { label: 'Sillabuslar' }]}
-        description="Sillabuslar faqat saytda ko‘rish uchun ochiladi." />
+      <PageHeader title={tr('Sillabuslar')} crumbs={[{ label: tr('Materiallar'), to: paths.materials }, { label: tr('Sillabuslar') }]}
+        description={tr('Sillabuslar faqat saytda ko‘rish uchun ochiladi.')} />
       <div className="stack">
         {[1, 2].map(part => (
           <button type="button" className="card card--pad cat-card" key={part} onClick={() => setOpen(part)} style={{ textAlign: 'left', cursor: 'pointer' }}>
-            Iqtisodiyot nazariyasi {part} · Sillabus (ko‘rish)
+            {tr('Iqtisodiyot nazariyasi {0} · Sillabus (ko‘rish)', part)}
           </button>
         ))}
       </div>
-      {open && <PdfViewer url={import.meta.env.BASE_URL + 'sillabus/in-' + open + '.pdf'} title={'Iqtisodiyot nazariyasi ' + open + ' · Sillabus'} onClose={() => setOpen(null)} />}
+      {open && <PdfViewer url={import.meta.env.BASE_URL + 'sillabus/in-' + open + '.pdf'} title={tr('Iqtisodiyot nazariyasi {0} · Sillabus', open)} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 import { useTopicAccess } from '@/services/TopicAccess';
+import { sourceText, tr, useI18n } from '@/i18n';
+import { downloadResource } from '@/services/downloadResource';

@@ -14,6 +14,7 @@ import {
   restoreSupabaseSession,
 } from './supabase-auth.provider';
 import { supabase } from '../supabase';
+import { useI18n } from '@/i18n';
 
 interface AuthValue {
   provider: AuthProvider;
@@ -31,6 +32,7 @@ export function AuthProviderRoot({
   children: ReactNode;
   provider?: AuthProvider;
 }) {
+  useI18n();
   const [user, setUser] = useState<SessionUser | null>(
     provider.getSession()
   );

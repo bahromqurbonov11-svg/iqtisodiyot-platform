@@ -1,5 +1,6 @@
 import type { Subject, SubjectPart, Topic, SourceRef } from '@/models';
 import { appConfig } from '@/config/app.config';
+import { localized } from '@/i18n';
 
 /**
  * FAN TUZILMASI — HAQIQIY MA’LUMOT
@@ -9,10 +10,10 @@ import { appConfig } from '@/config/app.config';
  */
 
 const SUBJECT_ID = appConfig.subject.id;
-const SRC1: SourceRef = { origin: 'syllabus', document: 'IN sillabus 1.docx' };
-const SRC2: SourceRef = { origin: 'syllabus', document: 'IN sillabus 2.docx' };
+const SRC1: SourceRef = localized({ origin: 'syllabus', document: 'IN sillabus 1.docx' });
+const SRC2: SourceRef = localized({ origin: 'syllabus', document: 'IN sillabus 2.docx' });
 
-export const parts: SubjectPart[] = [
+export const parts: SubjectPart[] = localized([
   {
     id: 'in1',
     subjectId: SUBJECT_ID,
@@ -61,11 +62,11 @@ export const parts: SubjectPart[] = [
     ],
     source: SRC2,
   },
-];
+]);
 
 type RawTopic = Pick<Topic, 'title' | 'subtopics' | 'lectureHours' | 'practiceHours' | 'references'>;
 
-const in1: RawTopic[] = [
+const in1: RawTopic[] = localized([
   { title: 'Iqtisodiyotga kirish. Fanning predmeti va usullari', lectureHours: 2, practiceHours: 2, references: [1, 2, 3, 7, 11], subtopics: ['Cheklangan resurslar va cheksiz ehtiyojlar', 'Iqtisodiyot va uning bosh masalasi', 'Iqtisodiyotga oid bilimlarning shakllanishi va rivojlanishi', 'Iqtisodiy qonunlar va kategoriyalar', 'Fanning predmeti va soliq mutaxassislarini tayyorlashdagi ahamiyati', 'Iqtisodiy jarayonlarni ilmiy bilish usullari'] },
   { title: 'Ishlab chiqarish jarayoni va uning natijalari', lectureHours: 2, practiceHours: 2, references: [1, 2, 3, 4, 8, 9], subtopics: ['Ishlab chiqarish omillari va tarkibi', 'Ishlab chiqarish jarayonining mazmuni', 'Umumiy va pirovard natijalar', 'Ishlab chiqarish imkoniyatlari va uning chegarasi', 'Samaradorlik ko‘rsatkichlari va soliqlarning ta’siri'] },
   { title: 'Iqtisodiy tizimlar va mulkchilik', lectureHours: 2, practiceHours: 2, references: [1, 2, 4, 5, 6], subtopics: ['Ijtimoiy-iqtisodiy taraqqiyot bosqichlari', 'Iqtisodiy tizimlar modellari va soliqqa tortishning o‘rni', 'Mulkchilik munosabatlari: mohiyati, shakllari, turlari', 'Davlat tasarrufidan chiqarish va xususiylashtirish'] },
@@ -78,9 +79,9 @@ const in1: RawTopic[] = [
   { title: 'Tadbirkorlik faoliyati va tadbirkorlik kapitali', lectureHours: 2, practiceHours: 2, references: [1, 2, 4, 8, 14], subtopics: ['Tadbirkorlik mohiyati va belgilari', 'Tadbirkorlik shakllari va soliqqa tortish', 'Kapital va uning harakati bosqichlari', 'Asosiy va aylanma kapital, ulardan foydalanish samaradorligi'] },
   { title: 'Ishlab chiqarish xarajatlari va foyda', lectureHours: 2, practiceHours: 2, references: [1, 2, 3, 17], subtopics: ['Ishlab chiqarish xarajatlari tushunchasi va tarkibi', 'Xarajat turlari va soliqlarning ta’siri', 'Foydaning mazmuni, taqsimlanishi va ishlatilishi'] },
   { title: 'Agrar munosabatlar va agrobiznes', lectureHours: 2, practiceHours: 2, references: [1, 4, 6, 9, 11], subtopics: ['Agrar munosabatlar xususiyatlari', 'Ijara haqi va renta munosabatlari', 'Agrosanoat integratsiyasi va majmuasi', 'Agrobiznes va uning turlari'] },
-];
+]);
 
-const in2: RawTopic[] = [
+const in2: RawTopic[] = localized([
   { title: 'Milliy iqtisodiyot va uning makroiqtisodiy o‘lchamlari', lectureHours: 4, practiceHours: 4, references: [1, 2, 5, 11], subtopics: ['Milliy iqtisodiyotning qaror topishi', 'Makroiqtisodiy ko‘rsatkichlar tizimi', 'Milliy hisoblar tizimi', 'YaIM va YaMM tarkibi, YaIMni hisoblash usullari'] },
   { title: 'Yalpi talab va yalpi taklif', lectureHours: 2, practiceHours: 2, references: [1, 5, 6, 7, 11], subtopics: ['Yalpi talab va yalpi taklif tushunchalari', 'Ularga ta’sir qiluvchi omillar', 'Makroiqtisodiy muvozanat', 'Egri chiziqlar va xrapovik samarasi'] },
   { title: 'Iste’mol, jamg‘arma va investitsiyalar', lectureHours: 2, practiceHours: 2, references: [1, 2, 4, 10], subtopics: ['Iste’mol va jamg‘armaning mazmuni', 'Iste’mol va jamg‘arish o‘rtasidagi optimal nisbat', 'Investitsiyalarning vazifalari va turlari', 'Investitsiya hajmiga ta’sir etuvchi omillar'] },
@@ -94,7 +95,7 @@ const in2: RawTopic[] = [
   { title: 'Jahon xo‘jaligi va uning evolyutsiyasi', lectureHours: 2, practiceHours: 2, references: [1, 2, 3, 7, 8], subtopics: ['Ishlab chiqarishning baynalmilallashuvi', 'Xalqaro iqtisodiy munosabatlar shakllari', 'Jahon infratuzilmasi va globallashuv', 'Transmilliy kompaniyalarning ta’siri'] },
   { title: 'Xalqaro iqtisodiy munosabatlar va O‘zbekistonning jahon hamjamiyatiga kirib borishi', lectureHours: 2, practiceHours: 2, references: [1, 2, 5, 6], subtopics: ['Xalqaro iqtisodiy integratsiya nazariyalari', 'Integratsiya shakllari va guruhlari', 'O‘zbekistonning jahon iqtisodiyotiga integratsiyalashuvi'] },
   { title: 'Jahon bozori. Xalqaro valyuta va kredit munosabatlari', lectureHours: 2, practiceHours: 2, references: [1, 2, 4, 7, 17], subtopics: ['Xalqaro mehnat taqsimoti va savdo nazariyalari', 'To‘lov balansi', 'Valyuta tizimlari', 'Davlatlararo moliya institutlari'] },
-];
+]);
 
 function build(partId: 'in1' | 'in2', raw: RawTopic[], offset: number, src: SourceRef): Topic[] {
   return raw.map((t, i) => ({
@@ -109,18 +110,18 @@ function build(partId: 'in1' | 'in2', raw: RawTopic[], offset: number, src: Sour
   }));
 }
 
-export const topics: Topic[] = [...build('in1', in1, 0, SRC1), ...build('in2', in2, 12, SRC2)];
+export const topics: Topic[] = localized([...build('in1', in1, 0, SRC1), ...build('in2', in2, 12, SRC2)]);
 
-export const subject: Subject = {
+export const subject: Subject = localized({
   id: SUBJECT_ID,
   organizationId: appConfig.organization.id,
   code: appConfig.subject.code,
   name: appConfig.subject.name,
   parts,
-};
+});
 
 /** Sillabusdagi adabiyotlar ro‘yxati (har ikki qism uchun bir xil) */
-export const references: Record<number, string> = {
+export const references: Record<number, string> = localized({
   1: 'Шодмонов Ш., Рахматов М. Иқтисодиёт назарияси. Дарслик. — Тошкент: Замин нашр, 2021.',
   2: 'Jo‘rayev T.T., Hamdamov M.A. Iqtisodiyot nazariyasi. Darslik. — Toshkent, 2024.',
   3: 'Nasyrxodjayeva D.S. Ekonomicheskaya teoriya. O‘quv qo‘llanma. — Toshkent: IQTISODIYOT, 2022.',
@@ -139,4 +140,4 @@ export const references: Record<number, string> = {
   16: 'www.thestudyspace.com',
   17: 'stat.uz — Milliy statistika qo‘mitasi',
   18: 'www.economist.com',
-};
+});

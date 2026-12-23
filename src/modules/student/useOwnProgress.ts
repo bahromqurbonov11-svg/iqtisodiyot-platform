@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/services/auth/AuthContext';
 import { supabase } from '@/services/supabase';
+import { tr } from '@/i18n';
 
 type Attempt = { points: number; total: number; test_scope: number | null; taken_at: string; items?: { topic: number | null; correct: boolean }[] | null };
 
@@ -32,6 +33,6 @@ export function useOwnProgress() {
 
 export function mastery(correct: number, total: number) {
   const percent = total > 0 ? Math.round(100 * correct / total) : 0;
-  const label = percent >= 80 ? 'O‘zlashtirilgan' : percent >= 60 ? 'Mashq kerak' : 'Bo‘shliq';
+  const label = percent >= 80 ? tr('O‘zlashtirilgan') : percent >= 60 ? tr('Mashq kerak') : tr('Bo‘shliq');
   return { percent, label, tone: percent >= 80 ? 'success' : percent >= 60 ? 'warning' : 'danger' } as const;
 }

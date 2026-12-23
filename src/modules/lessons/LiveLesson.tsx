@@ -4,6 +4,7 @@ import { paths } from '@/navigation/paths';
 import { Button, Card, PageHeader } from '@/components/ui';
 import { useAuth } from '@/services/auth/AuthContext';
 import { supabase } from '@/services/supabase';
+import { intlLocale, tr, useI18n } from '@/i18n';
 
 const keyFor = (id: string) => 'econ-live-lesson:' + id;
 const lessonCall = (action: string, payload: object = {}) =>
@@ -15,6 +16,7 @@ type Student = { id: string; name: string; online: boolean; changedAt: string; s
 type Lesson = { id: string; code: string; students: Student[] };
 
 export function LessonPresence() {
+  useI18n();
   const { user } = useAuth();
   const tabId = useRef<string | undefined>(undefined);
   const id = user?.role === 'student' ? user.id : undefined;
@@ -33,11 +35,11 @@ export function LessonPresence() {
       if (pending) { repeat = true; return; }
       pending = true;
       const path = location.hash.slice(1);
-      const section = path.startsWith('/oyinlar/battle') ? 'Battle'
-        : path.startsWith('/oyinlar') ? 'O‘yinlar'
-        : path.startsWith('/test') ? 'Testlar'
-        : path.startsWith('/materiallar') ? 'Materiallar'
-        : path.startsWith('/mavzular') ? 'Mavzular' : 'Sayt';
+      const section = path.startsWith('/oyinlar/battle') ? tr('Battle')
+        : path.startsWith('/oyinlar') ? tr('O‘yinlar')
+        : path.startsWith('/test') ? tr('Testlar')
+        : path.startsWith('/materiallar') ? tr('Materiallar')
+        : path.startsWith('/mavzular') ? tr('Mavzular') : tr('Sayt');
       try {
         const visible = !document.hidden;
         const { data, error } = await lessonCall('ping', { id: lesson, tab: tabId.current, visible, section })
@@ -77,10 +79,11 @@ export function LessonPresence() {
     };
   }, [id]);
   return id && confirmed?.student === id && localStorage.getItem(keyFor(id)) === confirmed.lesson
-    ? <div className="student-live-badge" role="status">{connected ? '🟢 Jonli darsdasiz' : 'Dars bilan aloqa tiklanmoqda'}</div> : null;
+    ? <div className="student-live-badge" role="status">{connected ? tr('🟢 Jonli darsdasiz') : tr('Dars bilan aloqa tiklanmoqda')}</div> : null;
 }
 
 export function StudentLessonPage() {
+  useI18n();
   const { user } = useAuth();
   const navigate = useNavigate();
   const key = keyFor(user?.id ?? '');
@@ -104,20 +107,20 @@ export function StudentLessonPage() {
     setBusy(true);
     const { data, error } = await lessonCall('join', { code });
     setBusy(false);
-    if (error || !data?.id) { setMessage('Darsga qo‘shilmadi. Kodni tekshirib, qayta urining.'); return; }
+    if (error || !data?.id) { setMessage(tr('Darsga qo‘shilmadi. Kodni tekshirib, qayta urining.')); return; }
     localStorage.setItem(key, data.id);
     window.dispatchEvent(new Event('lesson-presence-joined'));
     setJoined(true);
     setMessage('');
     setRedirecting(true);
   }
-  return <div className="stack"><PageHeader title="Jonli dars" />
-    <Card title={joined ? 'Darsga qo‘shildingiz' : 'Darsga qo‘shilish'}>
-      {joined && <p role="status">{redirecting ? 'Darsga muvaffaqiyatli qo‘shildingiz. 3 soniyadan keyin bosh sahifa ochiladi.' : 'Saytdagi mashg‘ulotingizni odatdagidek davom ettiring.'}</p>}
+  return <div className="stack"><PageHeader title={tr('Jonli dars')} />
+    <Card title={joined ? tr('Darsga qo‘shildingiz') : tr('Darsga qo‘shilish')}>
+      {joined && <p role="status">{redirecting ? tr('Darsga muvaffaqiyatli qo‘shildingiz. 3 soniyadan keyin bosh sahifa ochiladi.') : tr('Saytdagi mashg‘ulotingizni odatdagidek davom ettiring.')}</p>}
       {!redirecting && <form className="stack" onSubmit={event => void join(event)}>
-        <label>Dars kodi <input className="search-control" inputMode="numeric" maxLength={6} value={code}
+        <label>{tr('Dars kodi')}{' '}<input className="search-control" inputMode="numeric" maxLength={6} value={code}
           onChange={event => setCode(event.target.value.replace(/\D/g, ''))} /></label>
-        <Button type="submit" disabled={busy || code.length !== 6}>{joined ? 'Boshqa darsga qo‘shilish' : 'Darsga qo‘shilish'}</Button>
+        <Button type="submit" disabled={busy || code.length !== 6}>{joined ? tr('Boshqa darsga qo‘shilish') : tr('Darsga qo‘shilish')}</Button>
       </form>}
       {message && <p role="status">{message}</p>}
     </Card>
@@ -125,12 +128,14 @@ export function StudentLessonPage() {
 }
 
 export function LessonStatusBar() {
+  useI18n();
   const { user } = useAuth();
   const adminId = user?.role === 'admin' ? user.id : undefined;
   return adminId ? <AdminLessonStatusBar key={adminId} /> : null;
 }
 
 function AdminLessonStatusBar() {
+  useI18n();
   const [lesson, setLesson] = useState<Lesson>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -157,15 +162,15 @@ function AdminLessonStatusBar() {
   }, []);
   if (!lesson) return null;
   const offline = lesson.students.filter(student => !student.online);
-  return <aside className="lesson-dock" aria-label="Jonli dars holati">
+  return <aside className="lesson-dock" aria-label={tr('Jonli dars holati')}>
     <div className="lesson-dock__alerts" aria-live="polite">
-      {failed ? <p>Jonli dars holatini yangilab bo‘lmadi.</p> :
-        offline.map(student => <p key={student.id}>{student.name} · Saytda ko‘rinmayapti</p>)}
+      {failed ? <p>{tr('Jonli dars holatini yangilab bo‘lmadi.')}</p> :
+        offline.map(student => <p key={student.id}>{tr('{0} · Saytda ko‘rinmayapti', student.name)}</p>)}
     </div>
     {!failed && <div className="lesson-dock__bar">
-      <a href={'#' + paths.adminLesson}>Jonli dars · {lesson.students.length} ishtirokchi</a>
-      <ul aria-label="Ishtirokchilar holati">{lesson.students.map(student => {
-        const label = student.name + (student.online ? ' · Saytda' : ' · Saytda ko‘rinmayapti');
+      <a href={'#' + paths.adminLesson}>{tr('Jonli dars · {0} ishtirokchi', lesson.students.length)}</a>
+      <ul aria-label={tr('Ishtirokchilar holati')}>{lesson.students.map(student => {
+        const label = student.name + (student.online ? ' · Saytda' : ' ' + tr('· Saytda ko‘rinmayapti'));
         return <li key={student.id} title={label} aria-label={label}
           className={student.online ? 'is-online' : 'is-offline'} />;
       })}</ul>
@@ -174,6 +179,7 @@ function AdminLessonStatusBar() {
 }
 
 export function AdminLessonPage() {
+  useI18n();
   const [lesson, setLesson] = useState<Lesson>();
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
@@ -190,7 +196,7 @@ export function AdminLessonPage() {
         const { data, error } = await reportLesson();
         if (!mounted) return;
         setReportFailed(Boolean(error));
-        if (error) { setMessage('Dars holatini yangilab bo‘lmadi.'); return; }
+        if (error) { setMessage(tr('Dars holatini yangilab bo‘lmadi.')); return; }
         setMessage('');
         const next = data?.id ? data as Lesson : undefined;
         const before = previous.current;
@@ -217,7 +223,7 @@ export function AdminLessonPage() {
     pending.current = true;
     try {
       const { data, error } = await lessonCall(action, { code });
-      if (error) { setMessage('Amal bajarilmadi. Kod band bo‘lsa, boshqa kod tanlang.'); return; }
+      if (error) { setMessage(tr('Amal bajarilmadi. Kod band bo‘lsa, boshqa kod tanlang.')); return; }
       previous.current = data?.id ? data : undefined;
       setLesson(previous.current);
       setNotice([]);
@@ -227,28 +233,28 @@ export function AdminLessonPage() {
   }
   const online = lesson?.students.filter(student => student.online) ?? [];
   const offline = lesson?.students.filter(student => !student.online) ?? [];
-  return <div className="stack"><PageHeader title="Jonli dars" />
-    {!lesson ? <Card title="Darsni boshlash">
+  return <div className="stack"><PageHeader title={tr('Jonli dars')} />
+    {!lesson ? <Card title={tr('Darsni boshlash')}>
       <form className="stack" onSubmit={event => { event.preventDefault(); void change('open'); }}>
-        <label>6 raqamli dars kodi <input className="search-control" inputMode="numeric" maxLength={6} value={code}
+        <label>{tr('6 raqamli dars kodi')}{' '}<input className="search-control" inputMode="numeric" maxLength={6} value={code}
           onChange={event => setCode(event.target.value.replace(/\D/g, ''))} /></label>
-        <Button type="submit" disabled={code.length !== 6}>Darsni boshlash</Button>
+        <Button type="submit" disabled={code.length !== 6}>{tr('Darsni boshlash')}</Button>
       </form>
     </Card> : <>
-      <Card title={'Dars kodi ' + lesson.code}>
-        <p>{reportFailed ? 'Aloqa tiklanishi kutilmoqda.' : `${online.length} ta saytda · ${offline.length} ta saytda ko‘rinmayapti`}</p>
-        <Button variant="secondary" onClick={() => void change('end')}>Darsni yakunlash</Button>
+      <Card title={tr('Dars kodi {0}', lesson.code)}>
+        <p>{reportFailed ? tr('Aloqa tiklanishi kutilmoqda.') : tr('{0} ta saytda · {1} ta saytda ko‘rinmayapti', online.length, offline.length)}</p>
+        <Button variant="secondary" onClick={() => void change('end')}>{tr('Darsni yakunlash')}</Button>
       </Card>
       {!reportFailed && <>
-      <p role="alert">{notice.length > 0 && notice.map(student => student.name).join(', ') + ' — saytda ko‘rinmayapti.'}</p>
-      <Card title="🟢 Saytda">
+      <p role="alert">{notice.length > 0 && tr('{0} — saytda ko‘rinmayapti.', notice.map(student => student.name).join(', '))}</p>
+      <Card title={tr('🟢 Saytda')}>
         {online.length ? <ul>{online.map(student => <li key={student.id}>{student.name}{student.section && ' · ' + student.section}</li>)}</ul>
-          : <p>Hozircha faol ishtirokchi yo‘q.</p>}
+          : <p>{tr('Hozircha faol ishtirokchi yo‘q.')}</p>}
       </Card>
-      <Card title="🔴 Saytda ko‘rinmayapti">
+      <Card title={tr('🔴 Saytda ko‘rinmayapti')}>
         {offline.length ? <ul>{offline.map(student => <li key={student.id}>
-          <strong>{student.name}</strong> · {new Date(student.changedAt).toLocaleTimeString('uz-UZ', { timeZone: 'Asia/Tashkent' })}
-        </li>)}</ul> : <p>Qizil holatdagi talabalar yo‘q.</p>}
+          <strong>{student.name}</strong> · {new Date(student.changedAt).toLocaleTimeString(intlLocale(), { timeZone: 'Asia/Tashkent' })}
+        </li>)}</ul> : <p>{tr('Qizil holatdagi talabalar yo‘q.')}</p>}
       </Card>
       </>}
     </>}

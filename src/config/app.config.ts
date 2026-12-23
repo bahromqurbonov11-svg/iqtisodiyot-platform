@@ -42,7 +42,7 @@ export const appConfig = {
   /** Til sozlamalari */
   i18n: {
     defaultLocale: 'uz' as const,
-    availableLocales: ['uz'] as const, // 'ru' keyingi bosqichda qo‘shiladi
+    availableLocales: ['uz', 'ru', 'en'] as const,
   },
 
   /** Funksiyalar holati — ishlamaydigan funksiya ishlayotgandek ko‘rsatilmasligi uchun */

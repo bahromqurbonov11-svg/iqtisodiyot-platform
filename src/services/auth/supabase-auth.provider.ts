@@ -2,6 +2,7 @@
 import { supabase } from '../supabase';
 import type { AuthProvider, SessionUser } from './auth.types';
 import type { User } from '@supabase/supabase-js';
+import { tr } from '@/i18n';
 
 let currentUser: SessionUser | null = null;
 
@@ -14,7 +15,7 @@ async function toSessionUser(user: User): Promise<SessionUser> {
 
   if (profileError || !profile) {
     throw new Error(
-      'Talaba profili yuklanmadi. Profil ruxsatlarini tekshiring.'
+      tr('Talaba profili yuklanmadi. Profil ruxsatlarini tekshiring.')
     );
   }
 
@@ -28,7 +29,7 @@ async function toSessionUser(user: User): Promise<SessionUser> {
       .single();
 
     if (groupError) {
-      throw new Error('Guruh ma’lumotini yuklab bo‘lmadi.');
+      throw new Error(tr('Guruh ma’lumotini yuklab bo‘lmadi.'));
     }
 
     groupName = group?.name;
@@ -44,7 +45,7 @@ async function toSessionUser(user: User): Promise<SessionUser> {
 
   return {
     id: user.id,
-    fullName: fullName || 'Talaba',
+    fullName: fullName || tr('Talaba'),
     role: profile.role === 'admin' ? 'admin' : 'student',
     status: 'approved',
     group: groupName,
@@ -63,7 +64,7 @@ export const supabaseAuthProvider: AuthProvider = {
     const username = login.trim().toLowerCase();
 
     if (!username || !password) {
-      throw new Error('Login va parolni kiriting.');
+      throw new Error(tr('Login va parolni kiriting.'));
     }
 
     const email = username.includes('@') ? username : `${username}@students.invalid`;
@@ -74,7 +75,7 @@ export const supabaseAuthProvider: AuthProvider = {
     });
 
     if (error || !data.user) {
-      throw new Error('Login yoki parol noto‘g‘ri.');
+      throw new Error(tr('Login yoki parol noto‘g‘ri.'));
     }
 
     try {
@@ -89,7 +90,7 @@ export const supabaseAuthProvider: AuthProvider = {
 
   async register() {
     throw new Error(
-      'Ro‘yxatdan o‘tish uchun maxsus sahifadan foydalaning.'
+      tr('Ro‘yxatdan o‘tish uchun maxsus sahifadan foydalaning.')
     );
   },
 
@@ -116,7 +117,7 @@ export async function restoreSupabaseSession(): Promise<SessionUser | null> {
     currentUser = await toSessionUser(data.user);
     return currentUser;
   } catch (err) {
-    console.error('Profilni tiklashda xatolik:', err);
+    console.error(tr('Profilni tiklashda xatolik:'), err);
     if (currentUser?.id === data.user.id) return currentUser;
     currentUser = null;
     return null;

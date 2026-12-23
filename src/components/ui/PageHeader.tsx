@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
+import { tr, useI18n } from '@/i18n';
 
 export interface Crumb {
   label: string;
@@ -17,10 +18,11 @@ interface Props {
 }
 
 export function PageHeader({ eyebrow, title, description, actions, crumbs, badges }: Props) {
+  useI18n();
   return (
     <div className="page-header">
       {crumbs && (
-        <nav className="crumbs" aria-label="Yo‘l">
+        <nav className="crumbs" aria-label={tr('Yo‘l')}>
           {crumbs.map((c, i) => (
             <span key={i} className="crumbs__item">
               {c.to ? <Link to={c.to}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}

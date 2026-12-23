@@ -10,13 +10,13 @@ import { references } from '@/data/subject';
 import { paths } from '@/navigation/paths';
 import { appConfig } from '@/config/app.config';
 import { EconomicCycleDiagram } from './EconomicCycleDiagram';
-import { useI18n } from '@/i18n';
+import { localized, tr, useI18n } from '@/i18n';
 
-const aboutHeadings = {
+const aboutHeadings = localized({
   uz: ['Iqtisodiyot nazariyasi: fan nimani o‘rgatadi?', 'Qismni tanlang', 'O‘quv yuklamasi', 'Mavzular yo‘l xaritasi', 'Ta’lim natijalari'],
   ru: ['Экономическая теория: чему учит курс?', 'Выберите часть', 'Учебная нагрузка', 'Карта тем', 'Результаты обучения'],
   en: ['Economic theory: what will you learn?', 'Choose a course part', 'Course workload', 'Topic roadmap', 'Learning outcomes'],
-} as const;
+} as const);
 
 function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -30,11 +30,11 @@ function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
   tabs[next].click();
 }
 
-const kindLabel = { knowledge: 'Bilim', skill: 'Ko‘nikma', competence: 'Malaka' } as const;
+const kindLabel = localized({ knowledge: 'Bilim', skill: 'Ko‘nikma', competence: 'Malaka' } as const);
 type Kind = keyof typeof kindLabel;
 
 /** Diagnostik zanjir: har bir bosqich uchun qisqa izoh va NAMUNA (illyustratsiya). */
-const chain = [
+const chain = localized([
   { key: 'Fan', text: 'Barcha savollar bitta fanga — Iqtisodiyot nazariyasiga bog‘lanadi.', example: 'Iqtisodiyot nazariyasi (IQN11210)' },
   { key: 'Mavzu', text: 'Fan 25 mavzuga bo‘lingan. Har bir savol aniq bir mavzuga tegishli.', example: '6-mavzu. Talab, taklif, bozor muvozanati' },
   { key: 'Tushuncha', text: 'Mavzu ichida alohida tushunchalar ajratiladi — bilimdagi bo‘shliq aynan shu darajada ko‘rinadi.', example: 'Talab qonuni' },
@@ -42,15 +42,15 @@ const chain = [
   { key: 'Savol', text: 'Test yoki o‘yin savoli tushuncha va ko‘nikmaga bog‘lab yoziladi.', example: 'Narx oshganda talab miqdori qanday o‘zgaradi?' },
   { key: 'Javob', text: 'Talabaning har bir javobi va urinishi alohida saqlanadi.', example: 'Tanlangan variant: «talab oshadi»' },
   { key: 'Xato turi', text: 'Noto‘g‘ri variantlar aniq chalkashlikka bog‘lanadi — shu sabab xatoning ehtimoliy sababi ko‘rinadi.', example: 'Talab miqdori va talabning o‘zgarishini adashtirish' },
-];
+]);
 
-const faq = [
+const faq = localized([
   { q: 'Ro‘yxatdan o‘tmasdan nimalarni ko‘rish mumkin?', a: 'Mavzular katalogi, tushunchalar, ma’ruza matnlari, glossariy, keyslar va taqdimot slaydlari ochiq. Natijalar saqlanishi va kabinetda ko‘rinishi uchun ro‘yxatdan o‘tish kerak.' },
   { q: 'Diagnostik test oddiy testdan nimasi bilan farq qiladi?', a: 'Oddiy test faqat umumiy ball beradi. Diagnostik test esa har bir savolni mavzu va tushunchaga bog‘laydi, shuning uchun qaysi tushunchada chalkashlik borligi ko‘rinadi.' },
   { q: 'O‘yinlar nima uchun kerak?', a: 'O‘yinlar bilimni qiziqarli shaklda tekshiradi. Har bir o‘yin natijasi ham mavzu bilan bog‘lanadi va kabinetingizdagi tahlilga qo‘shiladi.' },
   { q: 'Mening natijamni kim ko‘radi?', a: 'Talaba o‘z natijalarini kabinetida ko‘radi. Fan administratori (o‘qituvchi) o‘z talabalarining faoliyati va natijalarini ko‘radi.' },
   { q: 'Bajarilmagan topshiriq nolga teng deb olinadimi?', a: 'Yo‘q. Platforma bajarilmagan topshiriqni “bilim yo‘q” deb hisoblamaydi: u faqat ma’lumot yetishmasligini bildiradi.' },
-];
+]);
 
 type DonutItem = { key: string; label: string; value: number; color: string };
 
@@ -61,12 +61,13 @@ function Donut({ items, active, selected, onPreview, onSelect }: {
   onPreview: (key: string | null) => void;
   onSelect: (key: string) => void;
 }) {
+  useI18n();
   const total = items.reduce((s, i) => s + i.value, 0);
   const r = 70;
   const c = 2 * Math.PI * r;
   let offset = 0;
   return (
-    <svg viewBox="0 0 200 200" className="donut" role="group" aria-label="O‘quv yuklamasi taqsimoti">
+    <svg viewBox="0 0 200 200" className="donut" role="group" aria-label={tr('O‘quv yuklamasi taqsimoti')}>
       <circle cx="100" cy="100" r={r} fill="none" stroke="#edf0ea" strokeWidth="26" />
       {items.map((i, idx) => {
         const len = (c * i.value) / total;
@@ -81,7 +82,7 @@ function Donut({ items, active, selected, onPreview, onSelect }: {
             transform="rotate(-90 100 100)"
             tabIndex={0}
             role="button"
-            aria-label={i.label + ', ' + i.value + ' soat'}
+            aria-label={tr('{0}, {1} soat', i.label, i.value)}
             aria-pressed={selected === i.key}
             onPointerEnter={event => { if (event.pointerType === 'mouse') onPreview(i.key); }}
             onPointerLeave={event => { if (event.pointerType === 'mouse') onPreview(null); }}
@@ -99,7 +100,7 @@ function Donut({ items, active, selected, onPreview, onSelect }: {
         offset += len;
         return seg;
       })}
-      {[{ key: null, value: total, label: 'soat jami' },
+      {[{ key: null, value: total, label: tr('soat jami') },
         ...items.map(i => ({ ...i, label: i.label + ' · ' + Math.round((100 * i.value) / total) + '%' })),
       ].map(i => (
         <g key={i.key ?? 'total'} className={'donut__readout' + (i.key === active ? ' is-on' : '')} aria-hidden="true">
@@ -139,9 +140,9 @@ export function AboutPage() {
   }, [playing]);
 
   const donut: DonutItem[] = [
-    { key: 'lecture', label: 'Ma’ruza', value: part.lectureHours, color: 'var(--g-teal)' },
-    { key: 'practice', label: 'Amaliy', value: part.practiceHours, color: 'var(--g-amber)' },
-    { key: 'self', label: 'Mustaqil', value: part.selfStudyHours, color: 'var(--g-violet)' },
+    { key: 'lecture', label: tr('Ma’ruza'), value: part.lectureHours, color: 'var(--g-teal)' },
+    { key: 'practice', label: tr('Amaliy'), value: part.practiceHours, color: 'var(--g-amber)' },
+    { key: 'self', label: tr('Mustaqil'), value: part.selfStudyHours, color: 'var(--g-violet)' },
   ];
   const outcomes = part.outcomes.filter((o) => kind === 'all' || o.kind === kind);
   const cur = chain[step];
@@ -153,24 +154,23 @@ export function AboutPage() {
         <span className="about-hero__orb about-hero__orb--a" aria-hidden />
         <span className="about-hero__orb about-hero__orb--b" aria-hidden />
         <div className="container about-hero__inner">
-          <nav className="crumbs about-hero__crumbs" aria-label="Yo‘l">
-            <Link to={paths.home}>Bosh sahifa</Link> <span aria-hidden>›</span> <span aria-current="page">Fan haqida</span>
+          <nav className="crumbs about-hero__crumbs" aria-label={tr('Yo‘l')}>
+            <Link to={paths.home}>{tr('Bosh sahifa')}</Link> <span aria-hidden>›</span> <span aria-current="page">{tr('Fan haqida')}</span>
           </nav>
           <div className="about-hero__grid">
           <div>
-          <div className="eyebrow about-hero__eyebrow">Fan kodi {subject.code} · {appConfig.organization.name}</div>
+          <div className="eyebrow about-hero__eyebrow">{tr('Fan kodi {0} · {1}', subject.code, tr(appConfig.organization.name))}</div>
           <h1 className="about-hero__title" lang={locale}>{title}</h1>
           <p className="about-hero__lead">
-            Fan iqtisodiy tafakkurni shakllantiradi: cheklangan resurslar sharoitida tanlov, bozor mexanizmlari,
-            makroiqtisodiy jarayonlar hamda davlatning iqtisodiyotdagi rolini tahlil qilishga o‘rgatadi.
+            {tr('Fan iqtisodiy tafakkurni shakllantiradi: cheklangan resurslar sharoitida tanlov, bozor mexanizmlari, makroiqtisodiy jarayonlar hamda davlatning iqtisodiyotdagi rolini tahlil qilishga o‘rgatadi.')}
           </p>
           <div className="about-hero__stats">
-            <div><b><CountUp to={allTopics.length} /></b><span>mavzu</span></div>
-            <div><b><CountUp to={subject.parts.length} /></b><span>qism</span></div>
-            <div><b><CountUp to={totalCredits} /></b><span>ECTS kredit</span></div>
-            <div><b><CountUp to={totalHours} /></b><span>soat</span></div>
+            <div><b><CountUp to={allTopics.length} /></b><span>{tr('mavzu')}</span></div>
+            <div><b><CountUp to={subject.parts.length} /></b><span>{tr('qism')}</span></div>
+            <div><b><CountUp to={totalCredits} /></b><span>{tr('ECTS kredit')}</span></div>
+            <div><b><CountUp to={totalHours} /></b><span>{tr('soat')}</span></div>
           </div>
-          <p className="about-hero__src">Manba: rasmiy sillabuslar (2026–2027)</p>
+          <p className="about-hero__src">{tr('Manba: rasmiy sillabuslar (2026–2027)')}</p>
           </div>
           <EconomicCycleDiagram />
           </div>
@@ -181,7 +181,7 @@ export function AboutPage() {
         {/* ---------- Qism tanlash ---------- */}
         <Reveal>
           <h2 className="about-h" lang={locale}>{choosePart}</h2>
-          <div className="part-pick" role="tablist" aria-label="Fan qismlari" onKeyDown={navigateTabs}>
+          <div className="part-pick" role="tablist" aria-label={tr('Fan qismlari')} onKeyDown={navigateTabs}>
             {subject.parts.map((p, i) => {
               const n = allTopics.filter((t) => t.partId === p.id).length;
               return (
@@ -193,12 +193,12 @@ export function AboutPage() {
                 >
                   <span className="part-pick__num">{p.order}</span>
                   <strong>{p.title}</strong>
-                  <small>{n} mavzu · {p.credits} kredit · {p.totalHours} soat</small>
+                  <small>{tr('{0} mavzu · {1} kredit · {2} soat', n, p.credits, p.totalHours)}</small>
                 </button>
               );
             })}
           </div>
-          <p className="about-goal" key={partId}><Target size={20} aria-hidden /> <span><b>Fanning maqsadi.</b> {part.goal}</span></p>
+          <p className="about-goal" key={partId}><Target size={20} aria-hidden /> <span><b>{tr('Fanning maqsadi.')}</b> {part.goal}</span></p>
         </Reveal>
 
         {/* ---------- Yuklama ---------- */}
@@ -209,7 +209,7 @@ export function AboutPage() {
             </div>
             <div className="about-load__text">
               <h2 className="about-h" lang={locale}><Clock size={22} aria-hidden /> {workload}</h2>
-              <p className="muted small">Diagramma bo‘laklariga bosing yoki ustiga olib boring.</p>
+              <p className="muted small">{tr('Diagramma bo‘laklariga bosing yoki ustiga olib boring.')}</p>
               <ul className="about-legend">
                 {donut.map((d) => (
                   <li key={d.key}>
@@ -224,15 +224,15 @@ export function AboutPage() {
                     >
                       <i style={{ background: d.color }} aria-hidden />
                       <span>{d.label}</span>
-                      <b>{d.value} soat <small>{Math.round(100 * d.value / part.totalHours)}%</small></b>
+                      <b>{tr('{0} soat', d.value)}{' '}<small>{Math.round(100 * d.value / part.totalHours)}%</small></b>
                     </button>
                   </li>
                 ))}
               </ul>
               <dl className="about-kv">
-                <div><dt>ECTS kreditlar</dt><dd>{part.credits}</dd></div>
-                <div><dt>Jami yuklama</dt><dd>{part.totalHours} soat</dd></div>
-                <div><dt>Ta’lim tili</dt><dd>O‘zbek / rus</dd></div>
+                <div><dt>{tr('ECTS kreditlar')}</dt><dd>{part.credits}</dd></div>
+                <div><dt>{tr('Jami yuklama')}</dt><dd>{tr('{0} soat', part.totalHours)}</dd></div>
+                <div><dt>{tr('Ta’lim tili')}</dt><dd>{tr('O‘zbek / rus')}</dd></div>
               </dl>
             </div>
           </div>
@@ -241,7 +241,7 @@ export function AboutPage() {
         {/* ---------- Yo‘l xaritasi ---------- */}
         <Reveal>
           <h2 className="about-h" lang={locale}><Compass size={22} aria-hidden /> {roadmap}</h2>
-          <p className="muted small">Mavzuga bosing — kichik mavzular ochiladi.</p>
+          <p className="muted small">{tr('Mavzuga bosing — kichik mavzular ochiladi.')}</p>
           <ol className="road" key={partId}>
             {partTopics.map((t, i) => {
               const st = topicStyle(t.globalOrder);
@@ -251,7 +251,7 @@ export function AboutPage() {
                   <button type="button" className="road__head" aria-expanded={open} onClick={() => setOpenTopic(open ? null : t.id)}>
                     <span className="road__dot"><st.icon size={18} aria-hidden /></span>
                     <span className="road__text">
-                      <small>{t.globalOrder}-mavzu · {t.lectureHours} soat ma’ruza, {t.practiceHours} soat amaliy</small>
+                      <small>{tr('{0}-mavzu · {1} soat ma’ruza, {2} soat amaliy', t.globalOrder, t.lectureHours, t.practiceHours)}</small>
                       <strong>{t.title}</strong>
                     </span>
                     <ChevronDown className="road__chev" size={20} aria-hidden />
@@ -259,7 +259,7 @@ export function AboutPage() {
                   {open && (
                     <div className="road__body">
                       {t.subtopics.length > 0 && <ul>{t.subtopics.map((s) => <li key={s}>{s}</li>)}</ul>}
-                      <Link to={paths.topic(t.id)} className="btn btn--secondary btn--sm">Mavzuni ochish <ArrowRight size={15} aria-hidden /></Link>
+                      <Link to={paths.topic(t.id)} className="btn btn--secondary btn--sm">{tr('Mavzuni ochish')}{' '}<ArrowRight size={15} aria-hidden /></Link>
                     </div>
                   )}
                 </li>
@@ -271,13 +271,13 @@ export function AboutPage() {
         {/* ---------- Ta'lim natijalari ---------- */}
         <Reveal>
           <h2 className="about-h" lang={locale}><GraduationCap size={22} aria-hidden /> {learningOutcomes}</h2>
-          <p className="muted small">Fanni o‘zlashtirgan talaba…</p>
-          <div className="chips" role="tablist" aria-label="Ta’lim natijasi turi" onKeyDown={navigateTabs}>
+          <p className="muted small">{tr('Fanni o‘zlashtirgan talaba…')}</p>
+          <div className="chips" role="tablist" aria-label={tr('Ta’lim natijasi turi')} onKeyDown={navigateTabs}>
             {(['all', 'knowledge', 'skill', 'competence'] as const).map((k) => {
               const count = k === 'all' ? part.outcomes.length : part.outcomes.filter((o) => o.kind === k).length;
               return (
                 <button key={k} type="button" role="tab" aria-selected={kind === k} tabIndex={kind === k ? 0 : -1} className={'chip' + (kind === k ? ' is-on' : '')} onClick={() => setKind(k)}>
-                  {k === 'all' ? 'Barchasi' : kindLabel[k]} <span>{count}</span>
+                  {k === 'all' ? tr('Barchasi') : kindLabel[k]} <span>{count}</span>
                 </button>
               );
             })}
@@ -307,12 +307,12 @@ export function AboutPage() {
         <Reveal>
           <div className="diag">
             <div className="diag__head">
-              <h2 className="about-h"><Brain size={22} aria-hidden /> Diagnostik yondashuv</h2>
+              <h2 className="about-h"><Brain size={22} aria-hidden />{' '}{tr('Diagnostik yondashuv')}</h2>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setPlaying((p) => !p)} aria-pressed={playing}>
-                {playing ? <><Pause size={15} aria-hidden /> To‘xtatish</> : <><Play size={15} aria-hidden /> Avtomatik ko‘rsatish</>}
+                {playing ? <><Pause size={15} aria-hidden />{' '}{tr('To‘xtatish')}</> : <><Play size={15} aria-hidden />{' '}{tr('Avtomatik ko‘rsatish')}</>}
               </button>
             </div>
-            <p className="muted small">Platformada har bir savol quyidagi zanjirga bog‘lanadi. Bosqichni tanlang:</p>
+            <p className="muted small">{tr('Platformada har bir savol quyidagi zanjirga bog‘lanadi. Bosqichni tanlang:')}</p>
             <ol className="diag__chain">
               {chain.map((c, i) => (
                 <li key={c.key}>
@@ -325,15 +325,15 @@ export function AboutPage() {
             </ol>
             <div className="diag__panel" key={step}>
               <p>{cur.text}</p>
-              <div className="diag__example"><small>Namuna (illyustratsiya)</small><strong>{cur.example}</strong></div>
+              <div className="diag__example"><small>{tr('Namuna (illyustratsiya)')}</small><strong>{cur.example}</strong></div>
             </div>
-            <p className="small">Shu tufayli natija “umumiy ball” emas, balki aynan qaysi tushunchada qanday chalkashlik borligini ko‘rsatadi.</p>
+            <p className="small">{tr('Shu tufayli natija “umumiy ball” emas, balki aynan qaysi tushunchada qanday chalkashlik borligini ko‘rsatadi.')}</p>
           </div>
         </Reveal>
 
         {/* ---------- Savol-javob ---------- */}
         <Reveal>
-          <h2 className="about-h"><Layers size={22} aria-hidden /> Ko‘p so‘raladigan savollar</h2>
+          <h2 className="about-h"><Layers size={22} aria-hidden />{' '}{tr('Ko‘p so‘raladigan savollar')}</h2>
           <div className="faq">
             {faq.map((f, i) => (
               <div key={f.q} className={'faq__item' + (openFaq === i ? ' is-open' : '')}>
@@ -349,24 +349,24 @@ export function AboutPage() {
         <Reveal>
           <div className="about-cta">
             <div>
-              <h2>{part.title} mavzularini o‘rganishni boshlang</h2>
-              <p>Mavzu sahifasida tushunchalar, jonli grafik, taqdimot va diagnostik test bir joyda.</p>
+              <h2>{tr('{0} mavzularini o‘rganishni boshlang', part.title)}</h2>
+              <p>{tr('Mavzu sahifasida tushunchalar, jonli grafik, taqdimot va diagnostik test bir joyda.')}</p>
             </div>
             <Link to={paths.topics + '?qism=' + part.id} className="btn btn--primary">
-              <BookOpen size={17} aria-hidden /> Mavzularga o‘tish <ArrowRight size={16} aria-hidden />
+              <BookOpen size={17} aria-hidden />{' '}{tr('Mavzularga o‘tish')}{' '}<ArrowRight size={16} aria-hidden />
             </Link>
           </div>
         </Reveal>
 
         <Reveal>
           <details className="refs-box">
-            <summary>Asosiy va qo‘shimcha adabiyotlar, axborot manbalari</summary>
+            <summary>{tr('Asosiy va qo‘shimcha adabiyotlar, axborot manbalari')}</summary>
             <ol className="refs">
               {Object.entries(references).slice(0, 11).map(([n, r]) => (
                 <li key={n}><span className="refs__n">[{n}]</span> {r}</li>
               ))}
             </ol>
-            <h4 className="mt-4">Axborot manbalari</h4>
+            <h4 className="mt-4">{tr('Axborot manbalari')}</h4>
             <ol className="refs">
               {Object.entries(references).slice(11).map(([n, r]) => (
                 <li key={n}><span className="refs__n">[{n}]</span> {r}</li>

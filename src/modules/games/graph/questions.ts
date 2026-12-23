@@ -1,3 +1,4 @@
+import { localized } from '@/i18n';
 /**
  * "Grafikni boshqar" o‘yini savollar banki (30 ta).
  * Javob vektori: [talab, taklif, narx]
@@ -12,7 +13,7 @@ export interface GraphQuestion {
   quantity?: number; market?: number; gap?: number; fixedPrice?: number;
 }
 
-export const graphQuestions: GraphQuestion[] = [
+export const graphQuestions: GraphQuestion[] = localized([
   { id: 1, prompt: 'Aholi daromadi biroz oshdi (odatiy tovar). Shu bilan birga xaridorlar soni ham biroz ko‘paydi. Ikkala omilning kuchi bir xil. Narx bozorda erkin shakllanadi.', answer: [2, 0, 1] },
   { id: 2, prompt: 'Ish haqi xarajati keskin oshdi. Shu paytda ishlab chiqarishning yangi usuli xarajatni biroz kamaytirdi. Narx bozorda erkin shakllanadi.', answer: [0, -1, 1] },
   { id: 3, prompt: 'Sotuvchilarga solinadigan soliq biroz oshdi. Shu bilan birga davlat ishlab chiqaruvchiga xuddi shuncha miqdorda yordam to‘ladi. Narx bozorda erkin shakllanadi.', answer: [0, 0, 0] },
@@ -43,7 +44,7 @@ export const graphQuestions: GraphQuestion[] = [
   { id: 28, prompt: 'Ish haqi keskin oshdi: xaridorlar daromadi biroz oshdi (odatiy tovar), ishlab chiqarish xarajati esa keskin oshdi. Narx bozorda erkin shakllanadi.', answer: [1, -2, 1] },
   { id: 29, prompt: 'Aholi soni keskin ortdi, ishlab chiqaruvchilarga beriladigan yordam ham keskin oshirildi. Narx bozorda erkin shakllanadi.', answer: [2, 2, 0] },
   { id: 30, prompt: 'Talab keskin oshdi, taklif keskin kamaydi. Davlat narxni avvalgisidan pastroq qilib ushlab turdi.', answer: [2, -2, -1] },
-];
+]);
 
 /** Savollarni takrorsiz tanlaydi (Fisher–Yates). */
 export function pickQuestions(count = 10, additional: readonly GraphQuestion[] = []): GraphQuestion[] {

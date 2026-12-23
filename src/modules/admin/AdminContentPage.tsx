@@ -14,6 +14,8 @@ import { supabase } from '@/services/supabase';
 import { useAuth } from '@/services/auth/AuthContext';
 import { paths } from '@/navigation/paths';
 import { powerpointEmbedUrl } from '@/services/powerpointEmbed';
+import { tr, useI18n } from '@/i18n';
+import { fileTitle } from '@/i18n/remote';
 
 type Resource = {
   id: string;
@@ -33,6 +35,7 @@ const BUCKET = 'learning-resources';
 const MAX_SIZE = 25 * 1024 * 1024;
 
 export function AdminContentPage() {
+  useI18n();
   const { user } = useAuth();
   const topics = catalogService.getTopics().data;
 
@@ -80,17 +83,17 @@ export function AdminContentPage() {
     setMessage('');
 
     if (!user || user.role !== 'admin') {
-      setError('Faqat administrator resurs yuklay oladi.');
+      setError(tr('Faqat administrator resurs yuklay oladi.'));
       return;
     }
 
     if (!title.trim() || !topicName || !kind || !file) {
-      setError('Resurs nomi, mavzu, turi va faylni kiriting.');
+      setError(tr('Resurs nomi, mavzu, turi va faylni kiriting.'));
       return;
     }
 
     if (file.size > MAX_SIZE) {
-      setError('Fayl hajmi 25 MB dan oshmasligi kerak.');
+      setError(tr('Fayl hajmi 25 MB dan oshmasligi kerak.'));
       return;
     }
 
@@ -101,7 +104,7 @@ export function AdminContentPage() {
         await supabase.auth.getUser();
 
       if (authError || !authData.user) {
-        throw new Error('Qayta tizimga kiring.');
+        throw new Error(tr('Qayta tizimga kiring.'));
       }
 
       const extension =
@@ -151,14 +154,14 @@ export function AdminContentPage() {
       setTopicName('');
       setFile(null);
       setFileInputKey((value) => value + 1);
-      setMessage('Resurs muvaffaqiyatli yuklandi.');
+      setMessage(tr('Resurs muvaffaqiyatli yuklandi.'));
 
       await loadResources();
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Resursni yuklashda xatolik yuz berdi.'
+          : tr('Resursni yuklashda xatolik yuz berdi.')
       );
     } finally {
       setUploading(false);
@@ -175,7 +178,7 @@ export function AdminContentPage() {
       });
 
     if (downloadError || !data?.signedUrl) {
-      setError(downloadError?.message || 'Faylni ochib bo‘lmadi.');
+      setError(downloadError?.message || tr('Faylni ochib bo‘lmadi.'));
       return;
     }
 
@@ -190,11 +193,11 @@ export function AdminContentPage() {
 
   async function handleDelete(resource: Resource) {
     if (user?.role !== 'admin') {
-      setError('Faqat administrator resurs o‘chira oladi.');
+      setError(tr('Faqat administrator resurs o‘chira oladi.'));
       return;
     }
 
-    if (!window.confirm(`"${resource.title}" resursi o‘chirilsinmi?`)) {
+    if (!window.confirm(tr('"{0}" resursi o‘chirilsinmi?', fileTitle(resource.title)))) {
       return;
     }
 
@@ -204,7 +207,7 @@ export function AdminContentPage() {
     if (!resource.deletion_pending) {
       const { error } = await supabase.from('learning_resources')
         .update({ deletion_pending: true }).eq('id', resource.id).select('id').single();
-      if (error) { setError('O‘chirishni boshlashning imkoni bo‘lmadi.'); return; }
+      if (error) { setError(tr('O‘chirishni boshlashning imkoni bo‘lmadi.')); return; }
       setResources(rows => rows.map(row => row.id === resource.id ? { ...row, deletion_pending: true } : row));
     }
 
@@ -213,7 +216,7 @@ export function AdminContentPage() {
       .remove([resource.file_path]);
 
     if (storageError) {
-      setError('Faylni o‘chirib bo‘lmadi. Shu resursda o‘chirishni qayta urining.');
+      setError(tr('Faylni o‘chirib bo‘lmadi. Shu resursda o‘chirishni qayta urining.'));
       return;
     }
 
@@ -223,11 +226,11 @@ export function AdminContentPage() {
       .eq('id', resource.id);
 
     if (deleteError) {
-      setError('Ro‘yxatdagi yozuvni tozalab bo‘lmadi. Shu resursda o‘chirishni qayta urining.');
+      setError(tr('Ro‘yxatdagi yozuvni tozalab bo‘lmadi. Shu resursda o‘chirishni qayta urining.'));
       return;
     }
 
-    setMessage('Resurs o‘chirildi.');
+    setMessage(tr('Resurs o‘chirildi.'));
     await loadResources();
   }
 
@@ -239,18 +242,18 @@ export function AdminContentPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Administrator paneli"
-        title="Kontent boshqaruvi"
-        description="O‘quv resurslarini yuklash va boshqarish."
+        eyebrow={tr('Administrator paneli')}
+        title={tr('Kontent boshqaruvi')}
+        description={tr('O‘quv resurslarini yuklash va boshqarish.')}
       />
 
-      <Card title="PowerPoint for the web" className="mt-5">
+      <Card title={tr('PowerPoint for the web')} className="mt-5">
         <form className="stack" onSubmit={async event => {
           event.preventDefault();
           if (!embedResource || user?.role !== 'admin') return;
           const url = powerpointEmbedUrl(embedDraft);
           if (embedDraft.trim() && !url) {
-            setEmbedStatus('OneDrive yoki SharePoint bergan Embed havolasini kiriting.');
+            setEmbedStatus(tr('OneDrive yoki SharePoint bergan Embed havolasini kiriting.'));
             return;
           }
           setEmbedSaving(true);
@@ -259,10 +262,10 @@ export function AdminContentPage() {
           if (!error && data) {
             setResources(rows => rows.map(row => row.id === embedResource ? { ...row, powerpoint_embed_url: url } : row));
           }
-          setEmbedStatus(error || !data ? 'Havolani saqlab bo‘lmadi.' : 'Sozlama saqlandi.');
+          setEmbedStatus(error || !data ? tr('Havolani saqlab bo‘lmadi.') : tr('Sozlama saqlandi.'));
           setEmbedSaving(false);
         }}>
-          <label htmlFor="powerpoint-resource">Taqdimot</label>
+          <label htmlFor="powerpoint-resource">{tr('Taqdimot')}</label>
           <select id="powerpoint-resource" className="search-control" value={embedResource} disabled={embedSaving}
             required onChange={event => {
               const id = event.target.value;
@@ -270,36 +273,36 @@ export function AdminContentPage() {
               setEmbedDraft(resources.find(row => row.id === id)?.powerpoint_embed_url ?? '');
               setEmbedStatus('');
             }}>
-            <option value="">Taqdimotni tanlang</option>
+            <option value="">{tr('Taqdimotni tanlang')}</option>
             {resources.filter(row => /\.pptx$/i.test(row.file_name)).map(row =>
               <option key={row.id} value={row.id}>{row.title}</option>)}
           </select>
-          <label htmlFor="powerpoint-embed">Microsoft Embed havolasi</label>
+          <label htmlFor="powerpoint-embed">{tr('Microsoft Embed havolasi')}</label>
           <input id="powerpoint-embed" type="url" className="search-control" value={embedDraft} maxLength={4096}
             disabled={!embedResource || embedSaving} onChange={event => setEmbedDraft(event.target.value)} />
-          <Button type="submit" disabled={!embedResource || embedSaving}>Saqlash</Button>
+          <Button type="submit" disabled={!embedResource || embedSaving}>{tr('Saqlash')}</Button>
           {embedStatus && <p role="status">{embedStatus}</p>}
         </form>
       </Card>
-      <Card title="Yangi resurs yuklash" className="mt-5">
+      <Card title={tr('Yangi resurs yuklash')} className="mt-5">
         <form onSubmit={handleUpload}>
           <div className="mt-3">
             <label htmlFor="resource-title">
-              Resurs nomi
+              {tr('Resurs nomi')}
             </label>
             <input
               id="resource-title"
               className="input"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="Masalan: Talab va taklif mavzusi"
+              placeholder={tr('Masalan: Talab va taklif mavzusi')}
               required
             />
           </div>
 
           <div className="mt-3">
             <label htmlFor="resource-topic">
-              Mavzu
+              {tr('Mavzu')}
             </label>
             <select
               id="resource-topic"
@@ -308,7 +311,7 @@ export function AdminContentPage() {
               onChange={(event) => setTopicName(event.target.value)}
               required
             >
-              <option value="">Mavzuni tanlang</option>
+              <option value="">{tr('Mavzuni tanlang')}</option>
               {topics.map((topic) => (
                 <option key={topic.id} value={topic.id}>
                   {topic.globalOrder}. {topic.title}
@@ -318,33 +321,33 @@ export function AdminContentPage() {
           </div>
 
           <div className="mt-3">
-            <label htmlFor="resource-kind">Material turi</label>
+            <label htmlFor="resource-kind">{tr('Material turi')}</label>
             <select id="resource-kind" className="input" value={kind} onChange={(event) => setKind(event.target.value)} required>
-              <option value="">Turini tanlang</option>
-              <option value="slides">Taqdimot</option>
-              <option value="lecture">Ma’ruza</option>
-              <option value="glossary">Glossariy</option>
-              <option value="case">Keys / amaliy topshiriq</option>
+              <option value="">{tr('Turini tanlang')}</option>
+              <option value="slides">{tr('Taqdimot')}</option>
+              <option value="lecture">{tr('Ma’ruza')}</option>
+              <option value="glossary">{tr('Glossariy')}</option>
+              <option value="case">{tr('Keys / amaliy topshiriq')}</option>
             </select>
           </div>
 
           <div className="mt-3">
             <label htmlFor="resource-description">
-              Tavsif
+              {tr('Tavsif')}
             </label>
             <textarea
               id="resource-description"
               className="input"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Resurs haqida qisqacha ma’lumot"
+              placeholder={tr('Resurs haqida qisqacha ma’lumot')}
               rows={3}
             />
           </div>
 
           <div className="mt-3">
             <label htmlFor="resource-file">
-              Fayl tanlash
+              {tr('Fayl tanlash')}
             </label>
             <input
               key={fileInputKey}
@@ -358,7 +361,7 @@ export function AdminContentPage() {
               required
             />
             <p className="small muted">
-              Maksimal hajm: 25 MB.
+              {tr('Maksimal hajm: 25 MB.')}
             </p>
           </div>
 
@@ -381,7 +384,7 @@ export function AdminContentPage() {
               disabled={uploading}
             >
               <Upload size={16} />
-              {uploading ? 'Yuklanmoqda...' : 'Resursni yuklash'}
+              {uploading ? tr('Yuklanmoqda...') : tr('Resursni yuklash')}
             </button>
           </div>
         </form>
@@ -391,7 +394,7 @@ export function AdminContentPage() {
         <div className="stat">
           <div className="stat__top">
             <span className="stat__label">
-              Mavzular
+              {tr('Mavzular')}
             </span>
             <BookOpen size={18} />
           </div>
@@ -403,7 +406,7 @@ export function AdminContentPage() {
         <div className="stat stat--success">
           <div className="stat__top">
             <span className="stat__label">
-              Yuklangan resurslar
+              {tr('Yuklangan resurslar')}
             </span>
             <FileText size={18} />
           </div>
@@ -413,7 +416,7 @@ export function AdminContentPage() {
         </div>
       </div>
 
-      <Card title="Yuklangan resurslar" className="mt-5">
+      <Card title={tr('Yuklangan resurslar')} className="mt-5">
         <button
           type="button"
           className="btn btn--secondary btn--md"
@@ -421,26 +424,26 @@ export function AdminContentPage() {
           disabled={loading}
         >
           <RefreshCw size={16} />
-          Yangilash
+          {tr('Yangilash')}
         </button>
 
         {loading ? (
           <p className="muted mt-3">
-            Resurslar yuklanmoqda...
+            {tr('Resurslar yuklanmoqda...')}
           </p>
         ) : resources.length === 0 ? (
           <p className="muted mt-3">
-            Hozircha resurs yuklanmagan.
+            {tr('Hozircha resurs yuklanmagan.')}
           </p>
         ) : (
           <div className="table-wrap mt-3">
             <table className="table">
               <thead>
                 <tr>
-                  <th>Resurs nomi</th>
-                  <th>Mavzu</th>
-                  <th>Hajmi</th>
-                  <th>Amallar</th>
+                  <th>{tr('Resurs nomi')}</th>
+                  <th>{tr('Mavzu')}</th>
+                  <th>{tr('Hajmi')}</th>
+                  <th>{tr('Amallar')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -452,8 +455,8 @@ export function AdminContentPage() {
                   return (
                     <tr key={resource.id}>
                       <td>
-                        <strong>{resource.title}</strong>
-                        {resource.deletion_pending && <p className="small muted">O‘chirish yakunlanmagan</p>}
+                        <strong>{fileTitle(resource.title)}</strong>
+                        {resource.deletion_pending && <p className="small muted">{tr('O‘chirish yakunlanmagan')}</p>}
                         <div className="small muted">
                           {resource.file_name}
                         </div>
@@ -474,7 +477,7 @@ export function AdminContentPage() {
                             }
                           >
                             <Download size={14} />
-                            Yuklab olish
+                            {tr('Yuklab olish')}
                           </button>
 
                           <button
@@ -485,7 +488,7 @@ export function AdminContentPage() {
                             }
                           >
                             <Trash2 size={14} />
-                            O‘chirish
+                            {tr('O‘chirish')}
                           </button>
                         </div>
                       </td>
@@ -503,7 +506,7 @@ export function AdminContentPage() {
         variant="ghost"
         className="mt-4"
       >
-        Materiallar sahifasi
+        {tr('Materiallar sahifasi')}
       </Button>
     </>
   );

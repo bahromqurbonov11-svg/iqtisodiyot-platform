@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Brand } from '@/components/Brand';
 import { paths } from '@/navigation/paths';
 import { appConfig } from '@/config/app.config';
-import { useI18n } from '@/i18n';
+import { tr, useI18n } from '@/i18n';
 import { useAuth } from '@/services/auth/AuthContext';
 import { SiteStatsLine } from './VisitReport';
 
@@ -15,17 +15,16 @@ export function Footer() {
         <div className="site-footer__about">
           <Brand />
           <p className="muted small">
-            {appConfig.organization.name}. Fan kodi {appConfig.subject.code}. Platforma talabalar bilimidagi bo‘shliqlarni aniqlash
-            va o‘qituvchiga tahliliy ma’lumot berish uchun ishlab chiqilgan.
+            {tr('{0}. Fan kodi {1}. Platforma talabalar bilimidagi bo‘shliqlarni aniqlash va o‘qituvchiga tahliliy ma’lumot berish uchun ishlab chiqilgan.', tr(appConfig.organization.name), appConfig.subject.code)}
           </p>
           <address className="small" style={{ fontStyle: 'normal', marginTop: 12, lineHeight: 1.65 }}>
-            <div>Mualliflar:</div>
+            <div>{tr('Mualliflar:')}</div>
             <ul className="site-footer__authors">
-              <li><strong>Shadmanov Erkin Sherkulovich</strong></li>
-              <li><strong>Qurbonov Baxromjon Baxtiyor o‘g‘li</strong></li>
+              <li><strong>{tr('Shadmanov Erkin Sherkulovich')}</strong></li>
+              <li><strong>{tr('Qurbonov Baxromjon Baxtiyor o‘g‘li')}</strong></li>
             </ul>
-            <div>Telefon: <a href="tel:+998938636355" className="link">+998 93 863 63 55</a></div>
-            <div>Telegram: <a href="https://t.me/BaxromjonQurbonov" className="link">@BaxromjonQurbonov</a></div>
+            <div>{tr('Telefon:')}{' '}<a href="tel:+998938636355" className="link">+998 93 863 63 55</a></div>
+            <div>{tr('Telegram:')}{' '}<a href="https://t.me/BaxromjonQurbonov" className="link">{'@BaxromjonQurbonov'}</a></div>
           </address>
         </div>
         <div>
@@ -57,8 +56,8 @@ export function Footer() {
       <div className="container site-footer__bottom">
         <SiteStatsLine />
         <div>
-          <p>© 2026 Shadmanov E.Sh., Qurbonov B.B. Barcha huquqlar himoyalangan.</p>
-          <p>Sayt materiallaridan foydalanganda «Iqtisodiyot nazariyasi — ta’lim va analitika» saytini manba sifatida ko‘rsating.</p>
+          <p>{tr('© 2026 Shadmanov E.Sh., Qurbonov B.B. Barcha huquqlar himoyalangan.')}</p>
+          <p>{tr('Sayt materiallaridan foydalanganda «Iqtisodiyot nazariyasi — ta’lim va analitika» saytini manba sifatida ko‘rsating.')}</p>
         </div>
       </div>
     </footer>

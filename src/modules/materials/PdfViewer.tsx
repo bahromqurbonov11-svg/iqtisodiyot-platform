@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { tr, useI18n } from '@/i18n';
 
 /**
  * Faqat ko‘rish uchun PDF ko‘rgich: sahifalar canvas sifatida chiziladi,
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui';
  * Eslatma: brauzerda to‘liq himoya mumkin emas — bu faqat oddiy foydalanuvchi uchun to‘siq.
  */
 export function PdfViewer({ url, title, onClose }: { url: string; title: string; onClose: () => void }) {
+  useI18n();
   const host = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [pages, setPages] = useState(0);
@@ -38,7 +40,7 @@ export function PdfViewer({ url, title, onClose }: { url: string; title: string;
           canvas.height = viewport.height;
           canvas.style.width = '100%';
           canvas.className = 'pdf-page';
-          canvas.setAttribute('aria-label', n + '-sahifa');
+          canvas.setAttribute('aria-label', tr('{0}-sahifa', n));
           host.current.appendChild(canvas);
           await page.render({ canvasContext: canvas.getContext('2d')!, viewport }).promise;
         }
@@ -61,13 +63,13 @@ export function PdfViewer({ url, title, onClose }: { url: string; title: string;
     <div className="pdfv" role="dialog" aria-modal="true" aria-label={title} onContextMenu={e => e.preventDefault()}>
       <div className="pdfv__bar">
         <strong>{title}</strong>
-        <span className="small muted">{pages > 0 ? pages + ' sahifa · faqat ko‘rish' : 'faqat ko‘rish'}</span>
-        <Button variant="ghost" onClick={onClose} icon={<X size={16} />}>Yopish</Button>
+        <span className="small muted">{pages > 0 ? tr('{0} sahifa · faqat ko‘rish', pages) : tr('faqat ko‘rish')}</span>
+        <Button variant="ghost" onClick={onClose} icon={<X size={16} />}>{tr('Yopish')}</Button>
       </div>
       <div className="pdfv__scroll">
         <div ref={host} className="pdfv__pages" />
-        {status === 'loading' && <p role="status" className="center">PDF yuklanmoqda…</p>}
-        {status === 'error' && <p role="alert" className="center">Hujjatni ochib bo‘lmadi.</p>}
+        {status === 'loading' && <p role="status" className="center">{tr('PDF yuklanmoqda…')}</p>}
+        {status === 'error' && <p role="alert" className="center">{tr('Hujjatni ochib bo‘lmadi.')}</p>}
       </div>
     </div>,
     document.body,

@@ -6,11 +6,12 @@ import { paths } from '@/navigation/paths';
 import { catalogService } from '@/services/catalog.service';
 import { useRecordGame } from './recordGame';
 import { useAwayReset } from '@/services/useAwayReset';
+import { localized, tr, useI18n } from '@/i18n';
 
-const gameTypes = {
+const gameTypes = localized({
   moslashtirish: { title: 'Tushunchalarni moslashtirish', other: 'vaziyatli-qaror' },
   'vaziyatli-qaror': { title: 'Vaziyatni tahlil qiling', other: 'moslashtirish' },
-} as const;
+} as const);
 const taskCount = 10;
 const pairStyle = { whiteSpace: 'normal', height: 'auto', minHeight: 48, paddingBlock: 10, lineHeight: 1.35, textAlign: 'left', justifyContent: 'flex-start' } as const;
 
@@ -24,6 +25,7 @@ function shuffle<T>(items: readonly T[]): T[] {
 }
 
 export function GameDetailPage() {
+  useI18n();
   const { slug = '' } = useParams();
   const [params] = useSearchParams();
   const topicId = params.get('mavzu');
@@ -38,10 +40,10 @@ export function GameDetailPage() {
   return (
     <div className="container page">
       <PageHeader
-        crumbs={[{ label: 'O‘yinlar', to: paths.games + '?mavzu=' + topic.id }, { label: mode.title }]}
-        eyebrow={topic.globalOrder + '-mavzu'} title={mode.title} description={topic.title}
-        badges={<Badge tone="info">10 ta topshiriq</Badge>}
-        actions={<Button variant="secondary" to={paths.topic(topic.id)}>Mavzuga qaytish</Button>}
+        crumbs={[{ label: tr('O‘yinlar'), to: paths.games + '?mavzu=' + topic.id }, { label: mode.title }]}
+        eyebrow={tr('{0}-mavzu', topic.globalOrder)} title={mode.title} description={topic.title}
+        badges={<Badge tone="info">{tr('10 ta topshiriq')}</Badge>}
+        actions={<Button variant="secondary" to={paths.topic(topic.id)}>{tr('Mavzuga qaytish')}</Button>}
       />
       <div className="stack">
         <GameSession key={topic.id + ':' + slug} concepts={concepts} matching={matching} topic={topic.globalOrder} />
@@ -54,6 +56,7 @@ export function GameDetailPage() {
 }
 
 function GameSession({ concepts, matching, topic }: { concepts: readonly GameConcept[]; matching: boolean; topic: number }) {
+  useI18n();
   const [attempt, setAttempt] = useState(0);
   return matching ? (
     <MatchingGame key={attempt} topic={topic} concepts={concepts} restart={() => setAttempt((n) => n + 1)} />
@@ -63,18 +66,20 @@ function GameSession({ concepts, matching, topic }: { concepts: readonly GameCon
 }
 
 function Score({ score, restart }: { score: number; restart: () => void }) {
+  useI18n();
   return (
-    <Card title="O‘yin yakunlandi">
+    <Card title={tr('O‘yin yakunlandi')}>
       <div className="stack">
-        <p role="status"><strong>{score} / {taskCount}</strong> to‘g‘ri · {score * 10}%</p>
-        <p>{score === taskCount ? 'Barcha topshiriqlar to‘g‘ri bajarildi.' : 'Mavzuni takrorlab, natijangizni yaxshilab ko‘ring.'}</p>
-        <div><Button onClick={restart}>Qayta o‘ynash</Button></div>
+        <p role="status"><strong>{score} / {taskCount}</strong>{' '}{tr('to‘g‘ri · {0}%', score * 10)}</p>
+        <p>{score === taskCount ? tr('Barcha topshiriqlar to‘g‘ri bajarildi.') : tr('Mavzuni takrorlab, natijangizni yaxshilab ko‘ring.')}</p>
+        <div><Button onClick={restart}>{tr('Qayta o‘ynash')}</Button></div>
       </div>
     </Card>
   );
 }
 
 function MatchingGame({ concepts, restart, topic }: { concepts: readonly GameConcept[]; restart: () => void; topic: number }) {
+  useI18n();
   const record = useRecordGame();
   const [round, setRound] = useState(0);
   const [ordering] = useState(() => Array.from({ length: 2 }, () => ({
@@ -137,10 +142,10 @@ function MatchingGame({ concepts, restart, topic }: { concepts: readonly GameCon
   }
 
   return (
-    <Card title={'Moslashtirish · ' + (round + 1) + '/2-bosqich'}>
+    <Card title={tr('Moslashtirish · {0}/2-bosqich', (round + 1))}>
       <div className="stack">
-        <p>{round === 0 ? 'Chapdan atamani, o‘ngdan uning ta’rifini tanlang.' : 'Chapdan ta’rifni, o‘ngdan unga mos atamani tanlang.'} Besh juftlikni belgilang.</p>
-        <progress value={round * 5 + Object.keys(pairs).length} max={taskCount} aria-label="Bajarilgan topshiriqlar" />
+        <p>{round === 0 ? tr('Chapdan atamani, o‘ngdan uning ta’rifini tanlang.') : tr('Chapdan ta’rifni, o‘ngdan unga mos atamani tanlang.')}{' '}{tr('Besh juftlikni belgilang.')}</p>
+        <progress value={round * 5 + Object.keys(pairs).length} max={taskCount} aria-label={tr('Bajarilgan topshiriqlar')} />
         <div className="matching-board" ref={board}>
           <svg className="matching-arrows" aria-hidden="true">
             {arrows.map(arrow => <g key={arrow.id}>
@@ -150,7 +155,7 @@ function MatchingGame({ concepts, restart, topic }: { concepts: readonly GameCon
               <path d={arrow.path} fill="none" stroke={arrow.color} strokeWidth="2" markerEnd={`url(#pair-arrow-${arrow.id})`} />
             </g>)}
           </svg>
-          <div className="stack stack--sm" aria-label="Birinchi ustun">
+          <div className="stack stack--sm" aria-label={tr('Birinchi ustun')}>
             {left.map((id, i) => (
               <Button key={id} data-left={id} block style={pairStyle} aria-pressed={picked === id} variant={picked === id ? 'primary' : 'secondary'} disabled={checked} onClick={() => setPicked(id)}>
                 {i + 1}. {concepts[id][round === 0 ? 0 : 1]}
@@ -158,7 +163,7 @@ function MatchingGame({ concepts, restart, topic }: { concepts: readonly GameCon
               </Button>
             ))}
           </div>
-          <div className="stack stack--sm" aria-label="Ikkinchi ustun">
+          <div className="stack stack--sm" aria-label={tr('Ikkinchi ustun')}>
             {right.map((id, i) => (
               <Button key={id} data-right={id} block style={pairStyle} variant="secondary" disabled={checked || picked === null} onClick={() => assign(id)}>
                 {String.fromCharCode(65 + i)}. {concepts[id][round === 0 ? 1 : 0]}
@@ -167,24 +172,24 @@ function MatchingGame({ concepts, restart, topic }: { concepts: readonly GameCon
           </div>
         </div>
         {checked && (
-          <Notice kind="info" title={roundScore + ' / 5 juftlik to‘g‘ri'}>
+          <Notice kind="info" title={tr('{0} / 5 juftlik to‘g‘ri', roundScore)}>
             <ul className="dots">
-              {left.map((id, i) => <li key={id}>{i + 1}. {pairs[id] === id ? 'To‘g‘ri' : 'Xato'} · {concepts[id][0]} — {concepts[id][1]}</li>)}
+              {left.map((id, i) => <li key={id}>{i + 1}. {pairs[id] === id ? tr('To‘g‘ri') : tr('Xato')} · {concepts[id][0]} — {concepts[id][1]}</li>)}
             </ul>
           </Notice>
         )}
         <div>{checked ? (
-          <Button onClick={advance}>{round === 0 ? 'Keyingi bosqich' : 'Natijani ko‘rish'}</Button>
+          <Button onClick={advance}>{round === 0 ? tr('Keyingi bosqich') : tr('Natijani ko‘rish')}</Button>
         ) : (
           <Button disabled={Object.keys(pairs).length !== concepts.length} onClick={() => {
             const nextResults = [...results, ...left.map(id => ({
-              question: (round === 0 ? 'Ta’rifni moslang · ' : 'Atamani moslang · ') + concepts[id][round === 0 ? 0 : 1],
+              question: (round === 0 ? tr('Ta’rifni moslang') : tr('Atamani moslang')) + ' · ' + concepts[id][round === 0 ? 0 : 1],
               correct: pairs[id] === id,
             }))];
             setResults(nextResults);
             if (round === 1) record('matching', topic, nextResults);
             setChecked(true); setPicked(null);
-          }}>Juftliklarni tekshirish</Button>
+          }}>{tr('Juftliklarni tekshirish')}</Button>
         )}</div>
       </div>
     </Card>
@@ -192,6 +197,7 @@ function MatchingGame({ concepts, restart, topic }: { concepts: readonly GameCon
 }
 
 function SituationGame({ concepts, restart, topic }: { concepts: readonly GameConcept[]; restart: () => void; topic: number }) {
+  useI18n();
   const record = useRecordGame();
   const [questions] = useState(() => [false, true].flatMap(reverse => shuffle(concepts.map((_, answer) => {
     const alternatives = shuffle(concepts.map((_, id) => id).filter(id => id !== answer)).slice(0, 2);
@@ -208,7 +214,7 @@ function SituationGame({ concepts, restart, topic }: { concepts: readonly GameCo
 
   const { answer, reverse } = question;
   const evidenceField = reverse ? 2 : 1;
-  const evidenceLabel = reverse ? 'Amaliy misol' : 'Asoslovchi ta’rif';
+  const evidenceLabel = reverse ? tr('Amaliy misol') : tr('Asoslovchi ta’rif');
   const complete = slots.term !== undefined && slots.evidence !== undefined;
   const correct = slots.term === answer && slots.evidence === answer;
 
@@ -217,18 +223,18 @@ function SituationGame({ concepts, restart, topic }: { concepts: readonly GameCo
   }
 
   return (
-    <Card title={`Tahlil doskasi · ${index + 1} / ${questions.length}`}>
+    <Card title={tr('Tahlil doskasi · {0} / {1}', index + 1, questions.length)}>
       <div className="stack">
-        <progress value={index + Number(checked)} max={questions.length} aria-label="Bajarilgan topshiriqlar" />
+        <progress value={index + Number(checked)} max={questions.length} aria-label={tr('Bajarilgan topshiriqlar')} />
         <div className="situation-clue">
-          <small>{reverse ? 'Nazariy belgi' : 'Amaliy vaziyat'}</small>
+          <small>{reverse ? tr('Nazariy belgi') : tr('Amaliy vaziyat')}</small>
           <p>{concepts[answer][reverse ? 1 : 2]}</p>
         </div>
-        <p>Kartani bosing yoki mos katakka sudrang. Tekshirishdan oldin kartalarni almashtirish mumkin.</p>
+        <p>{tr('Kartani bosing yoki mos katakka sudrang. Tekshirishdan oldin kartalarni almashtirish mumkin.')}</p>
         <div className="situation-desk">
           {(['term', 'evidence'] as const).map(kind => {
             const selected = slots[kind];
-            const label = kind === 'term' ? 'Iqtisodiy tushuncha' : evidenceLabel;
+            const label = kind === 'term' ? tr('Iqtisodiy tushuncha') : evidenceLabel;
             const field = kind === 'term' ? 0 : evidenceField;
             return (
               <div key={kind} className="stack stack--sm">
@@ -241,7 +247,7 @@ function SituationGame({ concepts, restart, topic }: { concepts: readonly GameCo
                     if (type === kind && question[kind === 'term' ? 'terms' : 'evidence'].includes(Number(id))) place(kind, Number(id));
                   }}>
                   <strong>{label}</strong>
-                  <p>{selected === undefined ? 'Kartani shu yerga qo‘ying' : concepts[selected][field]}</p>
+                  <p>{selected === undefined ? tr('Kartani shu yerga qo‘ying') : concepts[selected][field]}</p>
                 </div>
                 {question[kind === 'term' ? 'terms' : 'evidence'].map(id =>
                   <button key={id} type="button" className="test-option situation-card" disabled={checked}
@@ -253,13 +259,13 @@ function SituationGame({ concepts, restart, topic }: { concepts: readonly GameCo
             );
           })}
         </div>
-        {checked && <Notice kind="info" title={correct ? 'Tahlil to‘g‘ri' : 'Tahlilni solishtiring'}>
+        {checked && <Notice kind="info" title={correct ? tr('Tahlil to‘g‘ri') : tr('Tahlilni solishtiring')}>
           <p><strong>{concepts[answer][0]}</strong> · {concepts[answer][1]}</p>
           <p>{concepts[answer][2]}</p>
         </Notice>}
         {checked ? (
           <Button onClick={() => { setIndex(index + 1); setSlots({}); setChecked(false); }}>
-            {index === questions.length - 1 ? 'Natijani ko‘rish' : 'Keyingi vaziyat'}
+            {index === questions.length - 1 ? tr('Natijani ko‘rish') : tr('Keyingi vaziyat')}
           </Button>
         ) : <Button disabled={!complete} onClick={() => {
           if (correct) setScore(score + 1);
@@ -267,7 +273,7 @@ function SituationGame({ concepts, restart, topic }: { concepts: readonly GameCo
           setResults(nextResults);
           if (index === questions.length - 1) record('situation', topic, nextResults);
           setChecked(true);
-        }}>Tahlilni tekshirish</Button>}
+        }}>{tr('Tahlilni tekshirish')}</Button>}
       </div>
     </Card>
   );

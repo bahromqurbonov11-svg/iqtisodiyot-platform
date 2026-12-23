@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/services/auth/AuthContext';
 import { supabase } from '@/services/supabase';
+import { tr, useI18n } from '@/i18n';
 
 const TopicAccess = createContext({ maximum: null as number | null, failed: false,
   setMaximum: (_value: number) => {}, refresh: () => {} });
 
 export function TopicAccessProvider({ children }: { children: ReactNode }) {
+  useI18n();
   const { user } = useAuth();
   const id = user?.id ?? 'guest';
   const [state, setState] = useState<{ id: string; maximum: number | null; failed: boolean }>();
@@ -44,7 +46,8 @@ export function useTopicAccess() {
 }
 
 export function TopicAccessNotice({ pending, failed }: { pending?: boolean; failed?: boolean }) {
+  useI18n();
   return <div className="container page"><p role="status">
-    {failed ? 'Mavzuga kirish holatini tekshirib bo‘lmadi.' : pending ? 'Mavzuga kirish holati tekshirilmoqda…' : 'Bu mavzu hali ochilmagan.'}
+    {failed ? tr('Mavzuga kirish holatini tekshirib bo‘lmadi.') : pending ? tr('Mavzuga kirish holati tekshirilmoqda…') : tr('Bu mavzu hali ochilmagan.')}
   </p></div>;
 }

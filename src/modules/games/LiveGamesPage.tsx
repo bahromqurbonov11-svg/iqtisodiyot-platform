@@ -8,6 +8,8 @@ import { paths } from '@/navigation/paths';
 import { Chart, GraphControls } from './GraphGame';
 import { graphQuestions } from './graph/questions';
 import { topicGameBank } from '@/data/topicGames';
+import { localized, sourceText, tr, useI18n } from '@/i18n';
+import { questionParts, trQuestion, useTexts } from '@/i18n/remote';
 
 type Visual = { title: string; values: number[]; labels: string[] };
 type Room = {
@@ -20,7 +22,7 @@ type Room = {
   personal?: { place: number; score: number; correct: number; responses: number } | null;
   ranking: { name: string; score: number; correct: number; responses: number }[] | null; distribution: number[] | null;
 };
-const titles = { quiz: 'Viktorina', match: 'Tushunchalarni moslashtirish', graph: 'Grafikni boshqarish' };
+const titles = localized({ quiz: 'Viktorina', match: 'Tushunchalarni moslashtirish', graph: 'Grafikni boshqarish' });
 const shuffle = <T,>(values: readonly T[]) => {
   const result = [...values];
   for (let i = result.length - 1; i > 0; i--) {
@@ -32,16 +34,19 @@ const shuffle = <T,>(values: readonly T[]) => {
 const ROUND_SECONDS = 100;
 
 export function LiveGamesPage() {
+  useI18n();
   const { user } = useAuth();
   return <LiveGame key={user?.id ?? 'guest'} />;
 }
 
 export function BattlePage() {
+  useI18n();
   const { user } = useAuth();
   return <LiveGame key={user?.id ?? 'guest'} battle />;
 }
 
 function LiveGame({ battle = false }: { battle?: boolean }) {
+  useI18n();
   const { user } = useAuth();
   const rpc = battle ? 'econ_battle' : 'econ_live_mixed';
   const roundSeconds = battle ? 30 : ROUND_SECONDS;
@@ -52,6 +57,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
   const [roundCount, setRoundCount] = useState(10);
   const [room, setRoom] = useState<Room>();
   const [message, setMessage] = useState('');
+  useTexts([...questionParts(room?.prompt ?? ''), ...(room?.options ?? [])]);
   const [busy, setBusy] = useState(false);
   const [connectionLost, setConnectionLost] = useState(false);
   const locked = useRef(false);
@@ -73,12 +79,12 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
     const { data, error } = await supabase.rpc(rpc, { operation, room_code: overrideCode, payload });
     if (version === sequence.current) {
       if (error || !data) {
-        setMessage(operation === 'join' ? 'Xona topilmadi yoki mashg‘ulot tugagan.'
-          : error?.message === 'Round closed' ? 'Raund vaqti tugadi. Keyingi raundni kuting.'
-          : error?.message === 'Waiting for answers' ? 'Ayrim talabalar hali javob bermadi.'
-          : error?.message === 'Question bank exhausted' ? 'Bu mavzudagi barcha savollar berildi.'
-          : error?.message === 'Topic unavailable' ? 'Bu mavzu hozir siz uchun yopiq.'
-          : 'Amal bajarilmadi. Xona holatini tekshirib, qayta urining.');
+        setMessage(operation === 'join' ? tr('Xona topilmadi yoki mashg‘ulot tugagan.')
+          : error?.message === 'Round closed' ? tr('Raund vaqti tugadi. Keyingi raundni kuting.')
+          : error?.message === 'Waiting for answers' ? tr('Ayrim talabalar hali javob bermadi.')
+          : error?.message === 'Question bank exhausted' ? tr('Bu mavzudagi barcha savollar berildi.')
+          : error?.message === 'Topic unavailable' ? tr('Bu mavzu hozir siz uchun yopiq.')
+          : tr('Amal bajarilmadi. Xona holatini tekshirib, qayta urining.'));
       } else {
         const next = data as Room;
         if (next.serverNow) clockOffset.current = Date.parse(next.serverNow) - Date.now();
@@ -163,81 +169,82 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
         const chosen = indices.slice(0, 3);
         const options = shuffle(chosen);
         void action('start', { topic: number, id: number + '-' + chosen.join(','),
-          prompt: chosen.map((i, position) => (position + 1) + '. ' + pool[i][1]).join('\n'),
-          options: options.map(i => pool[i][0]), answer: chosen.map(i => options.indexOf(i)) });
+          prompt: chosen.map((i, position) => (position + 1) + '. ' + sourceText(pool[i][1])).join('\n'),
+          options: options.map(i => sourceText(pool[i][0])), answer: chosen.map(i => options.indexOf(i)) });
         return;
       }
-      setMessage('Moslashtirish uchun yangi atamalar qolmadi.');
+      setMessage(tr('Moslashtirish uchun yangi atamalar qolmadi.'));
       return;
     }
     const unused = graphQuestions.filter(item => !room.used?.includes('graph:6-' + item.id));
     const next = shuffle(unused)[0];
-    if (next) void action('start', { ...next, topic: 6, id: '6-' + next.id });
+    if (next) void action('start', { ...next, prompt: sourceText(next.prompt),
+      topic: 6, id: '6-' + next.id });
   }
 
   return <div className="container page stack">
-    <PageHeader title={battle ? 'Battle' : 'Jonli aralash o‘yin'} description={battle ? 'Savollar doirasi, o‘yin turi va savollar sonini tanlang. Har savolga 30 soniya.' : '5 ta test, 3 ta moslashtirish va 2 ta grafik. Har bir raund uchun 100 soniya.'}
-      crumbs={[{ label: 'O‘yinlar', to: paths.games }, { label: 'Jonli mashg‘ulot' }]} />
-    {!user ? <Card title="Tizimga kirish"><p>Xona ochish yoki qo‘shilish uchun hisobingizga kiring.</p>
-      <Button to={paths.login + (code ? '?xona=' + encodeURIComponent(code) + (battle ? '&battle=1' : '') : '')}>Tizimga kirish</Button></Card> : !room ? <>
-      <Card title="Xonaga qo‘shilish">
+    <PageHeader title={battle ? tr('Battle') : tr('Jonli aralash o‘yin')} description={battle ? tr('Savollar doirasi, o‘yin turi va savollar sonini tanlang. Har savolga 30 soniya.') : tr('5 ta test, 3 ta moslashtirish va 2 ta grafik. Har bir raund uchun 100 soniya.')}
+      crumbs={[{ label: tr('O‘yinlar'), to: paths.games }, { label: tr('Jonli mashg‘ulot') }]} />
+    {!user ? <Card title={tr('Tizimga kirish')}><p>{tr('Xona ochish yoki qo‘shilish uchun hisobingizga kiring.')}</p>
+      <Button to={paths.login + (code ? '?xona=' + encodeURIComponent(code) + (battle ? '&battle=1' : '') : '')}>{tr('Tizimga kirish')}</Button></Card> : !room ? <>
+      <Card title={tr('Xonaga qo‘shilish')}>
         <form className="stack" onSubmit={event => { event.preventDefault(); void action('join'); }}>
-          <label htmlFor="live-code">Xona kodi</label>
+          <label htmlFor="live-code">{tr('Xona kodi')}</label>
           <input id="live-code" className="search-control" value={code} maxLength={6} autoCapitalize="characters"
             onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-F0-9]/g, ''))} />
-          <Button type="submit" disabled={busy || code.length !== 6}>Qo‘shilish</Button>
+          <Button type="submit" disabled={busy || code.length !== 6}>{tr('Qo‘shilish')}</Button>
         </form>
       </Card>
-      {(battle ? user.role === 'student' || user.role === 'admin' : user.role === 'admin') && <Card title={battle ? 'O‘yinni boshlash' : 'Mashg‘ulot ochish'}><div className="stack">
-        <label>{battle ? 'Savollar doirasi' : 'Mavzu'}<select className="search-control" value={topic} onChange={event => setTopic(Number(event.target.value))}>
-          {battle && <><option value={0}>Umumiy savollar</option><option value={-1}>1-semestr</option></>}
+      {(battle ? user.role === 'student' || user.role === 'admin' : user.role === 'admin') && <Card title={battle ? tr('O‘yinni boshlash') : tr('Mashg‘ulot ochish')}><div className="stack">
+        <label>{battle ? tr('Savollar doirasi') : tr('Mavzu')}<select className="search-control" value={topic} onChange={event => setTopic(Number(event.target.value))}>
+          {battle && <><option value={0}>{tr('Umumiy savollar')}</option><option value={-1}>{tr('1-semestr')}</option></>}
           {catalogService.getTopics().data.map(t => <option key={t.id} value={t.globalOrder}>{t.globalOrder}. {t.title}</option>)}
         </select></label>
         {battle && <>
-          <label>O‘yin turi<select className="search-control" value={battleMode} onChange={event => setBattleMode(event.target.value)}>
-            <option value="quiz">Viktorina</option><option value="mixed">Aralash · viktorina, grafik va moslashtirish</option>
+          <label>{tr('O‘yin turi')}<select className="search-control" value={battleMode} onChange={event => setBattleMode(event.target.value)}>
+            <option value="quiz">{tr('Viktorina')}</option><option value="mixed">{tr('Aralash · viktorina, grafik va moslashtirish')}</option>
           </select></label>
-          <label>Savollar soni<select className="search-control" value={roundCount} onChange={event => setRoundCount(Number(event.target.value))}>
+          <label>{tr('Savollar soni')}<select className="search-control" value={roundCount} onChange={event => setRoundCount(Number(event.target.value))}>
             {[5, 10, 15, 20].map(value => <option key={value}>{value}</option>)}
           </select></label>
         </>}
-        <Button disabled={busy} onClick={() => void action('create', battle ? { topic, mode: battleMode, count: roundCount } : { topic })}>{battle ? 'Xona ochish' : 'Xona yaratish'}</Button>
+        <Button disabled={busy} onClick={() => void action('create', battle ? { topic, mode: battleMode, count: roundCount } : { topic })}>{battle ? tr('Xona ochish') : tr('Xona yaratish')}</Button>
       </div></Card>}
     </> : <>
-      <Card title={'Xona kodi ' + room.code}>
-        <p>{room.players} ta ishtirokchi{room.round > 0 && ' · ' + room.answered + ' ta javob'}
-          {room.host && room.round > 0 && <> · <strong>{Math.max(0, room.players - room.answered)} ta javob bermagan</strong></>}
+      <Card title={tr('Xona kodi {0}', room.code)}>
+        <p>{tr('{0} ta ishtirokchi', room.players)}{room.round > 0 && ' ' + tr('· {0} ta javob', room.answered)}
+          {room.host && room.round > 0 && <> · <strong>{tr('{0} ta javob bermagan', Math.max(0, room.players - room.answered))}</strong></>}
         </p>
         {room.host && <div className="presentation-actions">
           <Button variant="secondary" onClick={async () => {
-            try { await navigator.clipboard.writeText(window.location.href); setMessage('Xona havolasi nusxalandi.'); }
-            catch { setMessage('Xona kodini talabalarga yuboring.'); }
-          }}>Havolani nusxalash</Button>
-          {battle && !room.finished && !room.round && <Button disabled={busy || room.players < 2} onClick={() => void action('start')}>O‘yinni boshlash</Button>}
+            try { await navigator.clipboard.writeText(window.location.href); setMessage(tr('Xona havolasi nusxalandi.')); }
+            catch { setMessage(tr('Xona kodini talabalarga yuboring.')); }
+          }}>{tr('Havolani nusxalash')}</Button>
+          {battle && !room.finished && !room.round && <Button disabled={busy || room.players < 2} onClick={() => void action('start')}>{tr('O‘yinni boshlash')}</Button>}
           {!battle && !room.finished && <>
-            {(!room.fixedRounds || room.round < 10) && <Button disabled={busy || (room.round > 0 && !room.closed)} onClick={start}>{room.round ? 'Keyingi raund' : 'Birinchi raund'}</Button>}
+            {(!room.fixedRounds || room.round < 10) && <Button disabled={busy || (room.round > 0 && !room.closed)} onClick={start}>{room.round ? tr('Keyingi raund') : tr('Birinchi raund')}</Button>}
             {room.round > 0 && !room.closed && room.players > 0 && room.answered === room.players &&
-              <Button disabled={busy} onClick={() => void action('close')}>Raundni yakunlash</Button>}
-            <Button disabled={busy} variant="secondary" onClick={() => void action('finish')}>Mashg‘ulotni yakunlash</Button>
+              <Button disabled={busy} onClick={() => void action('close')}>{tr('Raundni yakunlash')}</Button>}
+            <Button disabled={busy} variant="secondary" onClick={() => void action('finish')}>{tr('Mashg‘ulotni yakunlash')}</Button>
           </>}
         </div>}
       </Card>
-      {connectionLost && <p role="status">Xona bilan aloqa uzildi. Sayt xonaga qayta ulanishga urinmoqda.</p>}
-      {room.personal && <Card title="Mening natijam">
-        <p><strong>{room.personal.place}-o‘rin</strong> / {room.players} · <strong>{room.personal.score} ball</strong></p>
-        <p>{room.personal.responses} ta javobdan {room.personal.correct} tasi to‘g‘ri.</p>
+      {connectionLost && <p role="status">{tr('Xona bilan aloqa uzildi. Sayt xonaga qayta ulanishga urinmoqda.')}</p>}
+      {room.personal && <Card title={tr('Mening natijam')}>
+        <p><strong>{tr('{0}-o‘rin', room.personal.place)}</strong> / {room.players} · <strong>{tr('{0} ball', room.personal.score)}</strong></p>
+        <p>{tr('{0} ta javobdan {1} tasi to‘g‘ri.', room.personal.responses, room.personal.correct)}</p>
       </Card>}
-      {(battle || !room.host) && !room.finished && <Card title="Jonli top uchlik" subtitle={battle ? 'To‘g‘ri javobga 100 ball va tezlik uchun 50 ballgacha bonus.' : 'To‘g‘ri javob uchun 100 ball va tezlikka qarab 99 ballgacha qo‘shimcha ball.'}>
-        {room.top.length ? <ol>{room.top.map((row, i) => <li key={i}>{i + 1}. {row.name} · {row.score} ball</li>)}</ol> : <p>Ishtirokchilar kutilmoqda.</p>}
+      {(battle || !room.host) && !room.finished && <Card title={tr('Jonli top uchlik')} subtitle={battle ? tr('To‘g‘ri javobga 100 ball va tezlik uchun 50 ballgacha bonus.') : tr('To‘g‘ri javob uchun 100 ball va tezlikka qarab 99 ballgacha qo‘shimcha ball.')}>
+        {room.top.length ? <ol>{room.top.map((row, i) => <li key={i}>{tr('{0}. {1} · {2} ball', i + 1, row.name, row.score)}</li>)}</ol> : <p>{tr('Ishtirokchilar kutilmoqda.')}</p>}
       </Card>}
-      {room.prompt && <Card title={room.round + (room.fixedRounds ? ' / ' + (room.totalRounds ?? 10) : '') + '-raund · ' + (room.roundKind ? titles[room.roundKind] : '')} subtitle={room.closed ? 'Raund yopildi' : seconds + ' soniya qoldi'}>
+      {room.prompt && <Card title={tr('{0}-raund · {1}', room.round + (room.fixedRounds ? ' / ' + (room.totalRounds ?? 10) : ''), (room.roundKind ? titles[room.roundKind] : ''))} subtitle={room.closed ? tr('Raund yopildi') : tr('{0} soniya qoldi', seconds)}>
         <div className="stack">
-          <p style={{ whiteSpace: 'pre-line' }}><strong>{room.prompt}</strong></p>
-          {!battle && room.host && !room.closed && <p className="small muted">Bu o‘qituvchi oynasi. Javoblarni xonaga qo‘shilgan talabalar belgilaydi.</p>}
-          {room.visual && <Card title={room.visual.title}>
+          <p style={{ whiteSpace: 'pre-line' }}><strong>{trQuestion(room.prompt)}</strong></p>
+          {!battle && room.host && !room.closed && <p className="small muted">{tr('Bu o‘qituvchi oynasi. Javoblarni xonaga qo‘shilgan talabalar belgilaydi.')}</p>}
+          {room.visual && <Card title={tr(room.visual.title)}>
             {room.visual.values.map((value, i) => <div key={i} className="analytics-bar">
-              <span>{room.visual?.labels[i]} · {value}</span>
-              <progress max={Math.max(...room.visual!.values.map(Math.abs), 1)} value={Math.abs(value)} aria-label={room.visual?.labels[i]} />
+              <span>{tr(room.visual?.labels[i] ?? '')} · {value}</span>
+              <progress max={Math.max(...room.visual!.values.map(Math.abs), 1)} value={Math.abs(value)} aria-label={tr(room.visual?.labels[i] ?? '')} />
             </div>)}
           </Card>}
           {room.roundKind === 'match' ? <MatchRound key={room.round} room={battle ? { ...room, host: false } : room} disabled={busy || seconds <= 0}
@@ -248,67 +255,69 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
             disabled={busy || (!battle && room.host) || room.closed || seconds <= 0 || room.own != null}
             onClick={() => void action('answer', { round: room.round, answer: i })}>
             <b>{String.fromCharCode(65 + i)}</b>
-            <span>{option}
-              {room.closed && room.answered > 0 && room.distribution && <> · {room.distribution[i]} ta ovoz</>}
-              {room.closed && room.answer === i && <> · <strong>To‘g‘ri javob</strong></>}
+            <span>{tr(option)}
+              {room.closed && room.answered > 0 && room.distribution && <>{' '}{tr('· {0} ta ovoz', room.distribution[i])}</>}
+              {room.closed && room.answer === i && <> · <strong>{tr('To‘g‘ri javob')}</strong></>}
             </span>
           </button>) : <GraphRound key={room.round} room={battle ? { ...room, host: false } : room} disabled={busy || seconds <= 0}
             submit={answer => void action('answer', { round: room.round, answer })} />}
           {room.own != null && <p role="status">{roundFeedback(room, battle)}</p>}
-          {room.closed && !room.answered && <p role="status">Bu raundda javob kelmadi.</p>}
+          {room.closed && !room.answered && <p role="status">{tr('Bu raundda javob kelmadi.')}</p>}
         </div>
       </Card>}
-      {!room.round && !room.finished && <p role="status">{battle ? 'Kamida ikki kishi yig‘ilgach, xona egasi o‘yinni boshlaydi.' : 'O‘qituvchi birinchi raundni boshlashini kuting.'}</p>}
-      {room.ranking && <Card title={room.finished ? 'Yakuniy reyting' : battle ? 'Ishtirokchilar' : 'Joriy reyting'}>
+      {!room.round && !room.finished && <p role="status">{battle ? tr('Kamida ikki kishi yig‘ilgach, xona egasi o‘yinni boshlaydi.') : tr('O‘qituvchi birinchi raundni boshlashini kuting.')}</p>}
+      {room.ranking && <Card title={room.finished ? tr('Yakuniy reyting') : battle ? tr('Ishtirokchilar') : tr('Joriy reyting')}>
         {room.ranking.length ? <div className="table-wrap"><table className="table">
-          <thead><tr><th>O‘rin</th><th>Talaba</th><th>Ball</th><th>To‘g‘ri javob</th><th>Yuborilgan javob</th></tr></thead>
-          <tbody>{room.ranking.map((row, i) => <tr key={i}><td data-label="O‘rin">{i + 1}</td>
-            <td data-label="Talaba">{row.name}</td><td data-label="Ball">{row.score}</td>
-            <td data-label="To‘g‘ri javob">{row.correct}</td><td data-label="Yuborilgan javob">{row.responses}</td></tr>)}</tbody>
+          <thead><tr><th>{tr('O‘rin')}</th><th>{tr('Talaba')}</th><th>{tr('Ball')}</th><th>{tr('To‘g‘ri javob')}</th><th>{tr('Yuborilgan javob')}</th></tr></thead>
+          <tbody>{room.ranking.map((row, i) => <tr key={i}><td data-label={tr('O‘rin')}>{i + 1}</td>
+            <td data-label={tr('Talaba')}>{row.name}</td><td data-label={tr('Ball')}>{row.score}</td>
+            <td data-label={tr('To‘g‘ri javob')}>{row.correct}</td><td data-label={tr('Yuborilgan javob')}>{row.responses}</td></tr>)}</tbody>
         </table></div>
-          : <p>Ishtirokchilar yo‘q.</p>}
+          : <p>{tr('Ishtirokchilar yo‘q.')}</p>}
       </Card>}
-      {room.finished && <Button to={paths.games} variant="secondary">O‘yinlarga qaytish</Button>}
+      {room.finished && <Button to={paths.games} variant="secondary">{tr('O‘yinlarga qaytish')}</Button>}
     </>}
     {message && <p role="status">{message}</p>}
   </div>;
 }
 
 function roundFeedback(room: Room, battle: boolean) {
-  if (!room.closed) return 'Javobingiz qabul qilindi.';
-  if (JSON.stringify(room.own) === JSON.stringify(room.answer)) return 'Javobingiz to‘g‘ri. Tezlik bonusi qo‘shildi.';
+  if (!room.closed) return tr('Javobingiz qabul qilindi.');
+  if (JSON.stringify(room.own) === JSON.stringify(room.answer)) return tr('Javobingiz to‘g‘ri. Tezlik bonusi qo‘shildi.');
   if (!battle && Array.isArray(room.own) && Array.isArray(room.answer) && room.answer.length === 3) {
     const answer = room.answer;
     const correct = room.own.filter((value, index) => value === answer[index]).length;
-    return '3 qismdan ' + correct + ' tasi to‘g‘ri · ' + Math.round(correct * 100 / 3) + ' ball.';
+    return tr('3 qismdan {0} tasi to‘g‘ri · {1} ball.', correct, Math.round(correct * 100 / 3));
   }
-  return 'Javobingiz xato.';
+  return tr('Javobingiz xato.');
 }
 
 function MatchRound({ room, disabled, submit }: { room: Room; disabled: boolean; submit: (values: number[]) => void }) {
+  useI18n();
   const [values, setValues] = useState<number[]>(Array.isArray(room.own) ? room.own : [-1, -1, -1]);
   const frozen = disabled || room.host || room.closed || room.own != null;
   return <div className="stack">
-    {values.map((value, i) => <label key={i}>{i + 1}-ta’rifga mos atama
+    {values.map((value, i) => <label key={i}>{tr('{0}-ta’rifga mos atama', i + 1)}
       <select className="search-control" value={value} disabled={frozen}
         onChange={event => setValues(current => current.map((entry, j) => i === j ? Number(event.target.value) : entry))}>
-        <option value={-1}>Atamani tanlang</option>
-        {room.options?.map((option, j) => <option key={j} value={j} disabled={values.some((choice, k) => k !== i && choice === j)}>{option}</option>)}
+        <option value={-1}>{tr('Atamani tanlang')}</option>
+        {room.options?.map((option, j) => <option key={j} value={j} disabled={values.some((choice, k) => k !== i && choice === j)}>{tr(option)}</option>)}
       </select>
     </label>)}
-    {!room.host && !room.closed && <Button disabled={frozen || values.includes(-1)} onClick={() => submit(values)}>Javobni yuborish</Button>}
-    {room.closed && Array.isArray(room.answer) && <p>To‘g‘ri juftliklar · {room.answer.map((answer, i) => (i + 1) + '. ' + room.options?.[answer]).join(' · ')}</p>}
+    {!room.host && !room.closed && <Button disabled={frozen || values.includes(-1)} onClick={() => submit(values)}>{tr('Javobni yuborish')}</Button>}
+    {room.closed && Array.isArray(room.answer) && <p>{tr('To‘g‘ri juftliklar · {0}', room.answer.map((answer, i) => (i + 1) + '. ' + tr(room.options?.[answer] ?? '')).join(' · '))}</p>}
   </div>;
 }
 
 function GraphRound({ room, disabled, submit }: { room: Room; disabled: boolean; submit: (answer: number[]) => void }) {
+  useI18n();
   const [values, setValues] = useState([0, 0, 0]);
   const frozen = disabled || room.host || room.closed || room.own != null;
   const shown = room.closed && Array.isArray(room.answer) ? room.answer : Array.isArray(room.own) ? room.own : values;
   return <div className="stack">
     <Chart values={shown} />
-    {room.closed && Array.isArray(room.answer) && <strong>To‘g‘ri javob</strong>}
+    {room.closed && Array.isArray(room.answer) && <strong>{tr('To‘g‘ri javob')}</strong>}
     <GraphControls values={shown} onChange={setValues} disabled={frozen} />
-    {!room.host && !room.closed && <Button disabled={frozen} onClick={() => submit(values)}>Javobni yuborish</Button>}
+    {!room.host && !room.closed && <Button disabled={frozen} onClick={() => submit(values)}>{tr('Javobni yuborish')}</Button>}
   </div>;
 }

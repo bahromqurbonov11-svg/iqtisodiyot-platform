@@ -54,10 +54,16 @@ Hozir `demoAuthProvider` — haqiqiy kirish yo‘q, faqat “demo ko‘rish reji
 | 7 — analitika | `analytics.service.ts` → server hisob-kitoblari |
 | 9 — markaziy | `federation/export` endpointi |
 
-## Rus tili
+## Uch til (o‘zbekcha, ruscha, inglizcha)
 
-`src/i18n/ru.ts` — `uz.ts` bilan bir xil kalitlar. `appConfig.i18n.availableLocales` ga
-`'ru'` qo‘shilgach, til almashtirgich yoqiladi. Mavzu nomlari uchun `IN_sillabus_*_RU.docx` mavjud.
+- Kod va baza o‘zbekcha qoladi: `tr('Matn')` o‘zbekcha matnning o‘zi bo‘yicha tarjimani topadi, topilmasa
+  o‘zbekchasini ko‘rsatadi. Yangi matn qo‘shilsa, `tr()` ga o‘raladi va `src/i18n/locales/{ru,en}/` ga yoziladi.
+  `npm run i18n:check` tarjimasi yo‘q matnlarni topadi.
+- Savol, slayd, ma’ruza va keys yechimlarining tarjimasi bazada: `econ_translations` jadvali va `econ_translate`
+  funksiyasi (`docs/translations.sql`). Ular ochiq omborga yozilmaydi, chunki sayt manba kodi hammaga ko‘rinadi.
+- Savol uchala tilda ham bitta savol: natija va tahlil o‘zbekcha manba bo‘yicha saqlanadi.
+- Savol yoki slayd matni o‘zgarsa, tarjimasi ham yangilanishi kerak; ungacha o‘zgargan joy o‘zbekcha ko‘rinadi.
+- `.pptx` fayl brauzerda tarjima qilinadi (`src/i18n/pptx.ts`), asl fayl o‘zgarmaydi.
 
 ## O‘quv materiallari (v0.3.0 dan)
 

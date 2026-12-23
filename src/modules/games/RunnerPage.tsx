@@ -11,8 +11,10 @@ const MAX_LIVES = 3;
 type Quiz = { question: string; options: string[] };
 type Phase = 'ready' | 'running' | 'loading' | 'quiz' | 'over';
 const initial = () => ({ x: 520, y: 0, velocity: 0, counted: false, score: 0, heights: [30] });
-const encouragement = ['Diqqatni jamlang!', 'Yana bir to‘siq ortda!', 'Keyingi marraga yaqinlashyapsiz!', 'Shu sur’atda davom eting!'];
+const encouragement = localized(['Diqqatni jamlang!', 'Yana bir to‘siq ortda!', 'Keyingi marraga yaqinlashyapsiz!', 'Shu sur’atda davom eting!']);
 import { useAwayReset } from '@/services/useAwayReset';
+import { localized, tr, useI18n } from '@/i18n';
+import { useTexts } from '@/i18n/remote';
 
 const runner = (action: string, run?: string, choice?: number) =>
   supabase.rpc('econ_runner', { action, run_id: run ?? null, choice: choice ?? null });
@@ -29,16 +31,19 @@ async function loadAdminBank() {
 }
 
 export function RunnerPage() {
+  useI18n();
   const [attempt, setAttempt] = useState(0);
   return <RunnerSession key={attempt} discard={() => setAttempt(value => value + 1)} />;
 }
 
 function RunnerSession({ discard }: { discard: () => void }) {
+  useI18n();
   const { user } = useAuth();
   const [phase, setPhase] = useState<Phase>('ready');
   useAwayReset(phase !== 'ready' && phase !== 'over', discard);
   const [quiz, setQuiz] = useState<Quiz>();
   const [quizResult, setQuizResult] = useState<'correct' | 'wrong' | 'error'>();
+  useTexts(quiz ? [quiz.question, ...quiz.options] : []);
   const [score, setScore] = useState(0);
   const [frame, setFrame] = useState(initial);
   const [rank, setRank] = useState<RankedPlayer[]>();
@@ -85,7 +90,7 @@ function RunnerSession({ discard }: { discard: () => void }) {
     setPhase('loading');
     if (user?.role === 'admin') {
       const bank = await loadAdminBank();
-      if (!bank?.length) { setMessage('Marradagi savolni yuklab bo‘lmadi. Urinish bekor qilindi.'); setPhase('ready'); return; }
+      if (!bank?.length) { setMessage(tr('Marradagi savolni yuklab bo‘lmadi. Urinish bekor qilindi.')); setPhase('ready'); return; }
       const item = bank[Math.floor(Math.random() * bank.length)];
       const order = item.options.map((_, i) => i).sort(() => Math.random() - .5);
       localQ.current = { options: order.map(i => item.options[i]), right: order.indexOf(item.correct_index), topic: item.topic };
@@ -96,7 +101,7 @@ function RunnerSession({ discard }: { discard: () => void }) {
     }
     const { data, error } = await runner('question', run.current);
     if (error || data?.status !== 'ok') {
-      setMessage('Marradagi savolni yuklab bo‘lmadi. Urinish bekor qilindi.');
+      setMessage(tr('Marradagi savolni yuklab bo‘lmadi. Urinish bekor qilindi.'));
       setPhase('ready');
       return;
     }
@@ -164,14 +169,14 @@ function RunnerSession({ discard }: { discard: () => void }) {
       setScore(0);
       setPep(encouragement[0]);
       setMissedTopic(undefined);
-      setMessage('Administrator rejimi: natija reytingga yozilmaydi, savollar butun test bankidan olinadi.');
+      setMessage(tr('Administrator rejimi: natija reytingga yozilmaydi, savollar butun test bankidan olinadi.'));
       setPhase('running');
       return;
     }
     const { data, error } = await runner('start');
     setBusy(false);
     if (error || data?.status !== 'ok') {
-      setMessage(data?.status === 'ineligible' ? 'Reytingli o‘yin Soliq oliy maktabi talabalari uchun.' : 'O‘yinni boshlashda xatolik yuz berdi.');
+      setMessage(data?.status === 'ineligible' ? tr('Reytingli o‘yin Soliq oliy maktabi talabalari uchun.') : tr('O‘yinni boshlashda xatolik yuz berdi.'));
       return;
     }
     run.current = data.id;
@@ -214,7 +219,7 @@ function RunnerSession({ discard }: { discard: () => void }) {
     } else if (quizResult === 'wrong') {
       finish();
     } else if (quizResult === 'error') {
-      setMessage('Javobni saqlab bo‘lmadi. Urinish bekor qilindi.');
+      setMessage(tr('Javobni saqlab bo‘lmadi. Urinish bekor qilindi.'));
       setPhase('ready');
     }
   }
@@ -222,12 +227,12 @@ function RunnerSession({ discard }: { discard: () => void }) {
   const topic = catalogService.getTopics().data.find(t => t.globalOrder === missedTopic);
 
   return <div className="container page runner-page">
-    <PageHeader title="Marraga yugurish" crumbs={[{ label: 'O‘yinlar', to: paths.games }, { label: 'Marraga yugurish' }]}
-      description="To‘siqlardan uchib o‘ting: 3 marta urilishga ruxsat bor. Har 5 ballik marrada bitta savolga javob bering (xato javob raundni tugatadi)." />
+    <PageHeader title={tr('Marraga yugurish')} crumbs={[{ label: tr('O‘yinlar'), to: paths.games }, { label: tr('Marraga yugurish') }]}
+      description={tr('To‘siqlardan uchib o‘ting: 3 marta urilishga ruxsat bor. Har 5 ballik marrada bitta savolga javob bering (xato javob raundni tugatadi).')} />
     <div className="stack">
-      <Card title={score + ' ball · jon: ' + '❤'.repeat(lives) + '🖤'.repeat(MAX_LIVES - lives)}>
+      <Card title={tr('{0} ball · jon: {1}{2}', score, '❤'.repeat(lives), '🖤'.repeat(MAX_LIVES - lives))}>
         <div className="runner-controls">
-          <div role="group" aria-label="O‘yin tezligi" className="presentation-actions">
+          <div role="group" aria-label={tr('O‘yin tezligi')} className="presentation-actions">
             {[1, 2, 3].map(value => <button key={value} type="button"
               className={speed === value ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
               aria-pressed={speed === value} onClick={() => {
@@ -238,7 +243,7 @@ function RunnerSession({ discard }: { discard: () => void }) {
           </div>
           <strong aria-live="polite">{pep}</strong>
         </div>
-        <button ref={track} type="button" className="runner-track" aria-label="Ko‘tarilish" onClick={jump} onKeyDown={event => {
+        <button ref={track} type="button" className="runner-track" aria-label={tr('Ko‘tarilish')} onClick={jump} onKeyDown={event => {
           if (event.key === 'ArrowUp') { event.preventDefault(); jump(); }
         }}>
           <svg viewBox="0 0 590 190" preserveAspectRatio="xMidYMax meet" width="100%" aria-hidden="true">
@@ -281,29 +286,29 @@ function RunnerSession({ discard }: { discard: () => void }) {
           </svg>
         </button>
         <div className="stack mt-3">
-          {!user && <Button to={paths.login}>O‘ynash uchun kiring</Button>}
-          {user && (phase === 'ready' || phase === 'over') && <Button disabled={busy} onClick={() => void start()}>{phase === 'over' ? 'Qayta o‘ynash' : 'Boshlash'}</Button>}
-          {phase === 'running' && <p className="small muted"><span className="hint-touch">Ko‘tarilish uchun o‘yin maydoniga bosing.</span><span className="hint-key">Ko‘tarilish uchun maydonni bosing yoki ↑ tugmasidan foydalaning.</span></p>}
-          {phase === 'loading' && <p role="status">Savol yuklanmoqda…</p>}
-          {phase === 'over' && <strong>Raund natijasi: {score} ball</strong>}
+          {!user && <Button to={paths.login}>{tr('O‘ynash uchun kiring')}</Button>}
+          {user && (phase === 'ready' || phase === 'over') && <Button disabled={busy} onClick={() => void start()}>{phase === 'over' ? tr('Qayta o‘ynash') : tr('Boshlash')}</Button>}
+          {phase === 'running' && <p className="small muted"><span className="hint-touch">{tr('Ko‘tarilish uchun o‘yin maydoniga bosing.')}</span><span className="hint-key">{tr('Ko‘tarilish uchun maydonni bosing yoki ↑ tugmasidan foydalaning.')}</span></p>}
+          {phase === 'loading' && <p role="status">{tr('Savol yuklanmoqda…')}</p>}
+          {phase === 'over' && <strong>{tr('Raund natijasi: {0} ball', score)}</strong>}
           {message && <p role="status">{message}</p>}
           {topic && <Button variant="secondary" to={paths.topic(topic.id)}>{topic.title}</Button>}
         </div>
       </Card>
       <GameTopThree players={user ? rank : undefined} signedIn={Boolean(user)}
-        description="To‘g‘ri javob bilan tasdiqlangan eng yuqori marra hisoblanadi." />
+        description={tr('To‘g‘ri javob bilan tasdiqlangan eng yuqori marra hisoblanadi.')} />
     </div>
     <dialog ref={quizDialog} className="target-dialog" aria-labelledby="runner-quiz-heading" onCancel={event => event.preventDefault()}>
       {quiz && <div className="stack">
-        <h2 id="runner-quiz-heading">Marra savoli</h2>
-        <strong>{quiz.question}</strong>
+        <h2 id="runner-quiz-heading">{tr('Marra savoli')}</h2>
+        <strong>{tr(quiz.question)}</strong>
         {!quizResult ? quiz.options.map((option, i) => (
-          <button key={i} type="button" className="test-option" disabled={busy} onClick={() => void answer(i)}>{option}</button>
+          <button key={i} type="button" className="test-option" disabled={busy} onClick={() => void answer(i)}>{tr(option)}</button>
         )) : <>
           <p ref={quizFeedback} tabIndex={-1} role="status" className={`target-feedback ${quizResult === 'correct' ? 'is-correct' : 'is-wrong'}`}>
-            {quizResult === 'correct' ? 'To‘g‘ri! Marra tasdiqlandi.' : quizResult === 'wrong' ? 'Javob xato. Raund tugadi.' : 'Javobni tekshirib bo‘lmadi.'}
+            {quizResult === 'correct' ? tr('To‘g‘ri! Marra tasdiqlandi.') : quizResult === 'wrong' ? tr('Javob xato. Raund tugadi.') : tr('Javobni tekshirib bo‘lmadi.')}
           </p>
-          <Button onClick={afterQuiz}>{quizResult === 'correct' ? 'Davom etish' : 'Natijani ko‘rish'}</Button>
+          <Button onClick={afterQuiz}>{quizResult === 'correct' ? tr('Davom etish') : tr('Natijani ko‘rish')}</Button>
         </>}
       </div>}
     </dialog>

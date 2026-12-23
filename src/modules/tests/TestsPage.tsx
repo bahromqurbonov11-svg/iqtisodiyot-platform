@@ -16,6 +16,7 @@ interface Attempt {
 }
 
 export function TestsPage({ initialTopic }: { initialTopic?: number }) {
+  useI18n();
   const { user } = useAuth();
   const access = useTopicAccess();
   if (initialTopic && !access.allows(initialTopic)) {
@@ -27,6 +28,7 @@ export function TestsPage({ initialTopic }: { initialTopic?: number }) {
 type Draft = { attempt: Attempt; index: number; deadline: number; answers: number[]; topic?: string; count?: string };
 
 function TestSession({ initialTopic }: { initialTopic?: number }) {
+  useI18n();
   const { user } = useAuth();
   const access = useTopicAccess();
   const storageKey = user ? 'econ-test-draft:' + user.id : undefined;
@@ -73,6 +75,7 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     if (user) void supabase.rpc('econ_test_counts').then(({ data }) => { if (data) setCounts(data); });
   }, [user, access.maximum]);
   const [attempt, setAttempt] = useState<Attempt | undefined>(draft?.attempt);
+  useTexts((attempt?.questions ?? []).flatMap(item => [item.question, ...item.options]));
   const [answers, setAnswers] = useState<number[]>(draft?.answers ?? []);
   const [score, setScore] = useState<number>();
   const [busy, setBusy] = useState(false);
@@ -157,7 +160,7 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     function resume() {
       if (document.hidden) return;
       setRestart(false);
-      void startTest('Test sahifasi kamida 3 soniya yashirin qoldi. Yangi urinish boshlandi.');
+      void startTest(tr('Test sahifasi kamida 3 soniya yashirin qoldi. Yangi urinish boshlandi.'));
     }
     document.addEventListener('visibilitychange', resume);
     resume();
@@ -215,7 +218,7 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
       if (version !== generation.current) return;
       if (error || !Array.isArray(data?.answers)) {
         setPicked(null);
-        setMessage('Javobni saqlab bo‘lmadi. Qayta urining.');
+        setMessage(tr('Javobni saqlab bo‘lmadi. Qayta urining.'));
         resolving.current = false;
         return;
       }
@@ -248,11 +251,11 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     });
     setBusy(false);
     if (error) {
-      setMessage('Testni boshlashda xatolik yuz berdi.');
+      setMessage(tr('Testni boshlashda xatolik yuz berdi.'));
       return;
     }
     if (!data?.questions?.length) {
-      setMessage('Bu tanlov uchun savol mavjud emas.');
+      setMessage(tr('Bu tanlov uchun savol mavjud emas.'));
       return;
     }
     setAttempt(data);
@@ -277,7 +280,7 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     const { data, error } = await supabase.rpc('econ_submit_test', { attempt_id: attempt.id, answers });
     if (version !== generation.current) return;
     setBusy(false);
-    if (error) setMessage('Javoblarni yuborishda xatolik yuz berdi.');
+    if (error) setMessage(tr('Javoblarni yuborishda xatolik yuz berdi.'));
     else { saveDraft(); setScore(data); access.refresh(); }
   }
 
@@ -290,9 +293,9 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
       if (!Array.isArray(items) || !items.length) throw new Error();
       const { data, error } = await supabase.rpc('econ_import_test_bank', { items });
       if (error) throw error;
-      setMessage(`${data} ta savol bankka yozildi.`);
+      setMessage(tr('{0} ta savol bankka yozildi.', data));
     } catch {
-      setMessage('Savollar bankini yuklab bo‘lmadi. Fayl va admin ruxsatini tekshiring.');
+      setMessage(tr('Savollar bankini yuklab bo‘lmadi. Fayl va admin ruxsatini tekshiring.'));
     } finally {
       setBusy(false);
     }
@@ -301,44 +304,44 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
   return (
     <div className="container page">
       <PageHeader
-        crumbs={[{ label: 'Bosh sahifa', to: paths.home }, { label: 'Testlar' }]}
-        title="Iqtisodiyot nazariyasi testlari"
-        description="Umumiy testni boshlang yoki bir mavzu bo‘yicha mashq qiling."
+        crumbs={[{ label: tr('Bosh sahifa'), to: paths.home }, { label: tr('Testlar') }]}
+        title={tr('Iqtisodiyot nazariyasi testlari')}
+        description={tr('Umumiy testni boshlang yoki bir mavzu bo‘yicha mashq qiling.')}
       />
       <div className="stack">
         {message && <p role="status">{message}</p>}
         {!user && <GuestTest initialTopic={initialTopic} />}
         {user && !attempt && (
-          <Card title="Testni boshlash" subtitle="Savollar bankini tanlang va testni boshlang" className="test-start">
+          <Card title={tr('Testni boshlash')} subtitle={tr('Savollar bankini tanlang va testni boshlang')} className="test-start">
             <div className="stack">
-              <label htmlFor="test-topic">Savollar banki</label>
+              <label htmlFor="test-topic">{tr('Savollar banki')}</label>
               <select className="search-control" id="test-topic" value={topic} onChange={(event) => { setTopic(event.target.value); setCount('20'); }}>
-                <option value="">Umumiy test</option>
-                <option value="-1">1-semestr</option>
-                <option value="-2">2-semestr</option>
-                <optgroup label="Mavzular">
+                <option value="">{tr('Umumiy test')}</option>
+                <option value="-1">{tr('1-semestr')}</option>
+                <option value="-2">{tr('2-semestr')}</option>
+                <optgroup label={tr('Mavzular')}>
                 {topics.map((item) => <option key={item.id} value={item.globalOrder} disabled={!access.allows(item.globalOrder)}>
-                  {item.globalOrder}. {item.title}{access.allows(item.globalOrder) ? '' : ' · Yopiq'}
+                  {item.globalOrder}. {item.title}{access.allows(item.globalOrder) ? '' : ' · ' + tr('Yopiq')}
                 </option>)}
                 </optgroup>
               </select>
               {!topicLocked && (
                 <>
-                  <label htmlFor="question-count">Savollar soni</label>
+                  <label htmlFor="question-count">{tr('Savollar soni')}</label>
                   <select className="search-control" id="question-count" value={effectiveCount} onChange={event => setCount(event.target.value)}>
-                    {countOptions.map(size => <option key={size} value={size}>{size} ta</option>)}
-                    {(broad || available !== 45) && <option value="all">Barcha savollar{available !== undefined ? ` (${available} ta)` : ""}</option>}
+                    {countOptions.map(size => <option key={size} value={size}>{tr('{0} ta', size)}</option>)}
+                    {(broad || available !== 45) && <option value="all">{tr('Barcha savollar')}{available !== undefined ? ' ' + tr('({0} ta)', available) : ""}</option>}
                   </select>
-                  <p className="small muted">Jami vaqt: {Math.floor(totalSeconds / 60)} daqiqa {totalSeconds % 60 ? ` ${totalSeconds % 60} soniya` : ""}</p>
+                  <p className="small muted">{tr('Jami vaqt: {0} daqiqa', Math.floor(totalSeconds / 60))}{' '}{totalSeconds % 60 ? ' ' + tr('{0} soniya', totalSeconds % 60) : ""}</p>
                 </>
               )}
-              <ul className="test-pills" aria-label="Test shartlari">
-                <li><ListChecks size={16} aria-hidden /> {selectedCount !== undefined ? selectedCount + ' ta savol' : 'Barcha mavjud savollar'}</li>
-                <li><Clock size={16} aria-hidden /> Har bir savolga 90 soniya</li>
-                <li><TimerOff size={16} aria-hidden /> Vaqt tugasa — javob xato hisoblanadi</li>
-                <li>Sahifa 3 soniya yoki ko‘proq yashirin qolsa, test yakunlanmagan urinish sifatida bekor qilinadi.</li>
+              <ul className="test-pills" aria-label={tr('Test shartlari')}>
+                <li><ListChecks size={16} aria-hidden /> {selectedCount !== undefined ? tr('{0} ta savol', selectedCount) : tr('Barcha mavjud savollar')}</li>
+                <li><Clock size={16} aria-hidden />{' '}{tr('Har bir savolga 90 soniya')}</li>
+                <li><TimerOff size={16} aria-hidden />{' '}{tr('Vaqt tugasa — javob xato hisoblanadi')}</li>
+                <li>{tr('Sahifa 3 soniya yoki ko‘proq yashirin qolsa, test yakunlanmagan urinish sifatida bekor qilinadi.')}</li>
               </ul>
-              <Button disabled={busy || topicLocked} onClick={() => void startTest()}>Boshlash</Button>
+              <Button disabled={busy || topicLocked} onClick={() => void startTest()}>{tr('Boshlash')}</Button>
             </div>
           </Card>
         )}
@@ -346,10 +349,10 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
           <>
             {index < attempt.questions.length ? (
               <Card className="test-question" key={index}>
-                <div className="test-meta"><strong>{index + 1} / {attempt.questions.length}</strong><span aria-label="Qolgan vaqt" className={seconds <= 15 ? 'is-urgent' : ''}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span></div>
+                <div className="test-meta"><strong>{index + 1} / {attempt.questions.length}</strong><span aria-label={tr('Qolgan vaqt')} className={seconds <= 15 ? 'is-urgent' : ''}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span></div>
                 <div className="test-progress" aria-hidden><i style={{ width: (100 * index / attempt.questions.length) + '%' }} /></div>
                 <TestCopyGuard>
-                  <h2>{attempt.questions[index].question}</h2>
+                  <h2>{tr(attempt.questions[index].question)}</h2>
                   <div className="stack">
                   {attempt.questions[index].options.map((option, choice) => (
                     <button type="button" className={'test-option' + (feedback
@@ -357,35 +360,35 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
                       : picked === choice ? ' is-picked' : picked !== null ? ' is-dim' : '')}
                       key={index + '-' + choice} disabled={Boolean(feedback) || (picked !== null && picked !== choice)}
                       aria-pressed={(feedback?.choice ?? picked) === choice} onClick={() => choose(choice)}>
-                      <b aria-hidden>{String.fromCharCode(65 + choice)}</b><span>{option}</span>
+                      <b aria-hidden>{String.fromCharCode(65 + choice)}</b><span>{tr(option)}</span>
                     </button>
                   ))}
                   </div>
                   {feedback && <p role="status" className="test-answer-feedback">
-                    {feedback.choice === feedback.correct ? 'To‘g‘ri javob!' :
-                      `${feedback.choice === 4 ? 'Vaqt tugadi.' : 'Xato javob.'} To‘g‘ri javob: ${attempt.questions[index].options[feedback.correct]}`}
+                    {feedback.choice === feedback.correct ? tr('To‘g‘ri javob!') :
+                      tr('{0} To‘g‘ri javob: {1}', feedback.choice === 4 ? tr('Vaqt tugadi.') : tr('Xato javob.'), tr(attempt.questions[index].options[feedback.correct]))}
                   </p>}
                 </TestCopyGuard>
               </Card>
-            ) : <Button disabled={busy} onClick={() => void submitTest()}>Natijani hisoblash</Button>}
+            ) : <Button disabled={busy} onClick={() => void submitTest()}>{tr('Natijani hisoblash')}</Button>}
           </>
         )}
         {attempt && score !== undefined && (
-          <Card title="Natija" className="test-result">
-            <div className="test-score" role="img" aria-label={'Natija ' + Math.round(100 * score / attempt.questions.length) + ' foiz'}>
+          <Card title={tr('Natija')} className="test-result">
+            <div className="test-score" role="img" aria-label={tr('Natija {0} foiz', Math.round(100 * score / attempt.questions.length))}>
               <b>{Math.round(100 * score / attempt.questions.length)}%</b><span>{score} / {attempt.questions.length}</span>
             </div>
-            <p>{score} ta to‘g‘ri · {attempt.questions.length - score} ta xato</p>
-            <p>{answers.filter(choice => choice === 4).length} ta belgilanmagan (xato hisoblandi)</p>
-            <Button onClick={() => setAttempt(undefined)}>Yangi test</Button>
+            <p>{tr('{0} ta to‘g‘ri · {1} ta xato', score, attempt.questions.length - score)}</p>
+            <p>{tr('{0} ta belgilanmagan (xato hisoblandi)', answers.filter(choice => choice === 4).length)}</p>
+            <Button onClick={() => setAttempt(undefined)}>{tr('Yangi test')}</Button>
           </Card>
         )}
         {user?.role === 'admin' && !attempt && (
-          <Card title="Savollar bankini yuklash" className="test-bank">
+          <Card title={tr('Savollar bankini yuklash')} className="test-bank">
             <div className="stack">
-              <label htmlFor="test-bank-file">Tayyorlangan savollar banki (.json)</label>
+              <label htmlFor="test-bank-file">{tr('Tayyorlangan savollar banki (.json)')}</label>
               <input id="test-bank-file" type="file" accept=".json" onChange={(event) => setFile(event.target.files?.[0])} />
-              <Button disabled={busy || !file} onClick={() => void importBank()}>Bankka yuklash</Button>
+              <Button disabled={busy || !file} onClick={() => void importBank()}>{tr('Bankka yuklash')}</Button>
             </div>
           </Card>
         )}
@@ -395,3 +398,5 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
 }
 import { GuestTest } from './GuestTest';
 import { TopicAccessNotice, useTopicAccess } from '@/services/TopicAccess';
+import { tr, useI18n } from '@/i18n';
+import { useTexts } from '@/i18n/remote';

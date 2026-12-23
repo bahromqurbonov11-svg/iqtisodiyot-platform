@@ -6,8 +6,10 @@ import { paths } from '@/navigation/paths';
 import { useTopicAccess } from '@/services/TopicAccess';
 import { TestCopyGuard } from './TestCopyGuard';
 import { useAwayReset } from '@/services/useAwayReset';
+import { tr, useI18n } from '@/i18n';
 
 export function GuestTest({ initialTopic }: { initialTopic?: number }) {
+  useI18n();
   const access = useTopicAccess();
   const [topic, setTopic] = useState(initialTopic ?? 1);
   const [index, setIndex] = useState(-1);
@@ -24,13 +26,13 @@ export function GuestTest({ initialTopic }: { initialTopic?: number }) {
   const topics = catalogService.getTopics().data;
   const bank = topicGameBank[topic - 1];
   const question = bank[index];
-  return <Card title="3 savollik qisqa test">
+  return <Card title={tr('3 savollik qisqa test')}>
     <div className="stack">
       {index < 0 || !access.allows(topic) ? <>
-        <label>Mavzu<select className="search-control" value={topic} onChange={event => setTopic(Number(event.target.value))}>
+        <label>{tr('Mavzu')}<select className="search-control" value={topic} onChange={event => setTopic(Number(event.target.value))}>
           {topics.map(t => <option key={t.id} value={t.globalOrder} disabled={!access.allows(t.globalOrder)}>{t.globalOrder}. {t.title}</option>)}
         </select></label>
-        <Button disabled={!access.allows(topic)} onClick={() => { setScore(0); setIndex(0); }}>Sinab ko‘rish</Button>
+        <Button disabled={!access.allows(topic)} onClick={() => { setScore(0); setIndex(0); }}>{tr('Sinab ko‘rish')}</Button>
       </> : index < 3 ? <TestCopyGuard>
         <strong>{index + 1} / 3 · {question[1]}</strong>
         {[index, (index + 1) % bank.length, (index + 2) % bank.length].sort((a,b) => (a + topic) % 3 - (b + topic) % 3).map(id => (
@@ -46,12 +48,12 @@ export function GuestTest({ initialTopic }: { initialTopic?: number }) {
             }}>{bank[id][0]}</button>
         ))}
       </TestCopyGuard> : <>
-        <strong>Natija: {score} / 3</strong>
-        <p>Natijalarni saqlash va to‘liq test ishlash uchun ro‘yxatdan o‘ting.</p>
+        <strong>{tr('Natija: {0} / 3', score)}</strong>
+        <p>{tr('Natijalarni saqlash va to‘liq test ishlash uchun ro‘yxatdan o‘ting.')}</p>
         <div className="presentation-actions">
-          <Button to={paths.register}>Ro‘yxatdan o‘tish</Button>
-          <Button to={paths.login} variant="secondary">Kirish</Button>
-          <Button variant="secondary" onClick={() => setIndex(-1)}>Boshqa mavzu</Button>
+          <Button to={paths.register}>{tr('Ro‘yxatdan o‘tish')}</Button>
+          <Button to={paths.login} variant="secondary">{tr('Kirish')}</Button>
+          <Button variant="secondary" onClick={() => setIndex(-1)}>{tr('Boshqa mavzu')}</Button>
         </div>
       </>}
     </div>

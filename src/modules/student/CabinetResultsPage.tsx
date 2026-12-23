@@ -8,6 +8,8 @@ import { useAdminActivity } from '@/modules/admin/adminActivity';
 import { AdminGameCharts } from '@/modules/admin/AdminGameCharts';
 import { Activity, Gauge, ListChecks, ShieldAlert } from 'lucide-react';
 import { QuestionRanking, KpiTiles, TopicMap, TopicPanel, TopicRanking, TrendChart, type Stat } from '@/modules/analytics/AnalyticsViews';
+import { intlLocale, tr, useI18n } from '@/i18n';
+import { useTexts } from '@/i18n/remote';
 
 interface Result {
   attempt_id: string;
@@ -52,6 +54,7 @@ function selectAttempts(rows: Result[]): Result[] {
 const groupKey = (id: string | number | null) => id == null ? 'ungrouped' : String(id);
 
 export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
+  useI18n();
   const [results, setResults] = useState<Result[]>();
   const [failed, setFailed] = useState(false);
   const [params] = useSearchParams();
@@ -114,7 +117,7 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
     return selected.length ? [{ ...row, items: selected, total: selected.length, points: selected.filter(item => item.correct).length }] : [];
   });
   const filtered = student ? comparison.filter(row => row.student_id === student) : comparison;
-  const kindLabels: Record<string, string> = { topic: 'Mavzulashtirilgan testlar', general: 'Umumiy testlar', semester: 'Semestr testlari' };
+  const kindLabels: Record<string, string> = { topic: tr('Mavzulashtirilgan testlar'), general: tr('Umumiy testlar'), semester: tr('Semestr testlari') };
   const kindRows = Object.entries(kindLabels).filter(([key]) => !kind || key === kind).map(([key, label]) => {
     const rows = filtered.filter(result => kindOf(result.test_scope) === key);
     const total = rows.reduce((sum, row) => sum + row.total, 0);
@@ -142,15 +145,16 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
     groupItems.push(item);
     questionGroups.set(key, groupItems);
   });
+  useTexts([...questionGroups.values()].map(answers => answers[0].question));
   const difficult = [...questionGroups.values()].map(answers => ({
-    label: answers[0].question, total: answers.length,
+    label: tr(answers[0].question), total: answers.length,
     wrong: answers.filter(item => !item.correct).length,
     percent: Math.round(100 * answers.filter(item => item.correct).length / answers.length),
     topic: answers[0].topic,
   })).filter(item => item.wrong > 0).sort((a, b) => b.wrong - a.wrong || a.percent - b.percent);
-  const groups = new Map((results ?? []).map(row => [groupKey(row.group_id), row.group_name ?? 'Guruhsiz']));
+  const groups = new Map((results ?? []).map(row => [groupKey(row.group_id), row.group_name ?? tr('Guruhsiz')]));
   activity.data?.groups.forEach(entry => groups.set(String(entry.id), entry.name));
-  if (activity.data?.students.some(row => row.group_id == null)) groups.set('ungrouped', 'Guruhsiz');
+  if (activity.data?.students.some(row => row.group_id == null)) groups.set('ungrouped', tr('Guruhsiz'));
   const trend = filtered.filter(row => row.total > 0).slice(0, 12).reverse();
   const students = new Map((results ?? []).filter(row => !group || groupKey(row.group_id) === group).map(row => [row.student_id, row.student]));
   const gameStudents = (activity.data?.students ?? []).filter(row => (!group || groupKey(row.group_id) === group) && (!student || row.id === student));
@@ -162,7 +166,7 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
   }>();
   for (const attempt of filtered) {
     const key = String(attempt.group_id ?? '');
-    const category = testGroups.get(key) ?? { label: attempt.group_name ?? 'Guruh biriktirilmagan', total: 0, points: 0 };
+    const category = testGroups.get(key) ?? { label: attempt.group_name ?? tr('Guruh biriktirilmagan'), total: 0, points: 0 };
     category.total += attempt.total;
     category.points += attempt.points;
     testGroups.set(key, category);
@@ -170,8 +174,8 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
   for (const attempt of admin ? comparison : []) {
     if (attempt.total <= 0) continue;
     const learner = totalsByStudent.get(attempt.student_id) ?? {
-      id: attempt.student_id, name: attempt.student || 'Ism kiritilmagan',
-      group: attempt.group_name ?? 'Guruhsiz', attempts: 0, total: 0, points: 0,
+      id: attempt.student_id, name: attempt.student || tr('Ism kiritilmagan'),
+      group: attempt.group_name ?? tr('Guruhsiz'), attempts: 0, total: 0, points: 0,
     };
     learner.attempts++;
     learner.total += attempt.total;
@@ -203,7 +207,7 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
   const sumPoints = filtered.reduce((sum, row) => sum + row.points, 0);
   const overall = sumTotal > 0 ? Math.round(100 * sumPoints / sumTotal) : 0;
   const trendPoints = trend.map(result => ({
-    label: new Date(result.taken_at).toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short' }),
+    label: new Date(result.taken_at).toLocaleString(intlLocale(), { timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short' }),
     percent: Math.round(100 * result.points / result.total),
     detail: result.points + ' / ' + result.total,
   }));
@@ -216,11 +220,11 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
             onClick={() => setPractice(current => current === row.topicId ? undefined : row.topicId)}>{row.label}</button>
         ) : <strong>{row.label}</strong>}
         <progress aria-label={row.label} value={row.percent} max={100} />
-        <span>{row.percent}% to‘g‘ri · {row.total} ta javob{row.wrong !== undefined && ` · ${row.wrong} ta xato`}</span>
+        <span>{tr('{0}% to‘g‘ri · {1} ta javob', row.percent, row.total)}{row.wrong !== undefined && ' ' + tr('· {0} ta xato', row.wrong)}</span>
         {!admin && row.topicId && practice === row.topicId && <div className="presentation-actions">
-          <Link className="btn btn--secondary btn--sm" to={paths.topic(row.topicId) + '?tab=taqdimot'}>Slaydlar</Link>
-          <Link className="btn btn--secondary btn--sm" to={paths.materials + '?tur=keyslar&mavzu=' + row.topicNumber}>Keyslar</Link>
-          <Link className="btn btn--secondary btn--sm" to={paths.test('test-' + row.topicId)}>Mavzu testi</Link>
+          <Link className="btn btn--secondary btn--sm" to={paths.topic(row.topicId) + '?tab=taqdimot'}>{tr('Slaydlar')}</Link>
+          <Link className="btn btn--secondary btn--sm" to={paths.materials + '?tur=keyslar&mavzu=' + row.topicNumber}>{tr('Keyslar')}</Link>
+          <Link className="btn btn--secondary btn--sm" to={paths.test('test-' + row.topicId)}>{tr('Mavzu testi')}</Link>
         </div>}
       </div>
     ))}</div>;
@@ -228,137 +232,137 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
 
   return (
     <>
-      <PageHeader eyebrow={admin ? 'Analitika' : 'Shaxsiy natijalar'} title={admin ? 'Talabalar natijalari' : 'Mening natijalarim'}
-        description={showTests ? (from !== -Infinity || to !== Infinity ? 'Tanlangan davr ichida: har' : 'Har') + ' bir talaba va mavzu uchun eng yuqori foiz olinadi. Umumiy va semestr testlaridan eng so‘nggi ikkita natija olinadi.' : 'O‘yin natijalarini guruh, talaba, mavzu va sana bo‘yicha ko‘ring.'} />
-      {admin && <Tabs ariaLabel="Hisobot turi" value={report} onChange={setReport}
-        items={[{ value: 'tests', label: 'Test natijalari' }, { value: 'games', label: 'O‘yinlar statistikasi' }]} />}
-      <Card title="Natijalarni filtrlash" className="mt-5">
+      <PageHeader eyebrow={admin ? tr('Analitika') : tr('Shaxsiy natijalar')} title={admin ? tr('Talabalar natijalari') : tr('Mening natijalarim')}
+        description={showTests ? (from !== -Infinity || to !== Infinity ? tr('Tanlangan davr ichida har bir talaba va mavzu uchun eng yuqori foiz olinadi. Umumiy va semestr testlaridan eng so‘nggi ikkita natija olinadi.') : tr('Har bir talaba va mavzu uchun eng yuqori foiz olinadi. Umumiy va semestr testlaridan eng so‘nggi ikkita natija olinadi.')) : tr('O‘yin natijalarini guruh, talaba, mavzu va sana bo‘yicha ko‘ring.')} />
+      {admin && <Tabs ariaLabel={tr('Hisobot turi')} value={report} onChange={setReport}
+        items={[{ value: 'tests', label: tr('Test natijalari') }, { value: 'games', label: tr('O‘yinlar statistikasi') }]} />}
+      <Card title={tr('Natijalarni filtrlash')} className="mt-5">
         <div className={admin ? 'admin-report-filters' : 'stack'}>
           {admin && <>
-            <label>Guruh<select className="search-control" value={group} onChange={event => { setGroup(event.target.value); setStudent(''); setLimit(12); }}>
-              <option value="">Barcha guruhlar</option>
+            <label>{tr('Guruh')}<select className="search-control" value={group} onChange={event => { setGroup(event.target.value); setStudent(''); setLimit(12); }}>
+              <option value="">{tr('Barcha guruhlar')}</option>
               {[...groups].map(([id, name]) => <option key={id} value={id}>{name || id}</option>)}
             </select></label>
-            <label>Talaba<select className="search-control" value={student} onChange={event => { setStudent(event.target.value); setLimit(12); }}>
-              <option value="">Barcha talabalar</option>
+            <label>{tr('Talaba')}<select className="search-control" value={student} onChange={event => { setStudent(event.target.value); setLimit(12); }}>
+              <option value="">{tr('Barcha talabalar')}</option>
               {[...students].map(([id, name]) => <option key={id} value={id}>{name || id}</option>)}
             </select></label>
           </>}
-          {showTests && <label>Test turi<select className="search-control" value={kind} onChange={event => { setKind(event.target.value); setLimit(12); }}>
-            <option value="">Barcha testlar</option>
+          {showTests && <label>{tr('Test turi')}<select className="search-control" value={kind} onChange={event => { setKind(event.target.value); setLimit(12); }}>
+            <option value="">{tr('Barcha testlar')}</option>
             {Object.entries(kindLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select></label>}
-          <label>Mavzu<select className="search-control" value={topicFilter} onChange={event => { setTopicFilter(event.target.value); setLimit(12); }}>
-            <option value="">Barcha mavzular</option>
-            {topics.map(topic => <option key={topic.id} value={topic.globalOrder}>{topic.globalOrder}-mavzu · {topic.title}</option>)}
+          <label>{tr('Mavzu')}<select className="search-control" value={topicFilter} onChange={event => { setTopicFilter(event.target.value); setLimit(12); }}>
+            <option value="">{tr('Barcha mavzular')}</option>
+            {topics.map(topic => <option key={topic.id} value={topic.globalOrder}>{tr('{0}-mavzu · {1}', topic.globalOrder, topic.title)}</option>)}
           </select></label>
           {admin && <>
-            <label>Boshlanish sanasi<input type="date" className="search-control" value={fromDate}
+            <label>{tr('Boshlanish sanasi')}<input type="date" className="search-control" value={fromDate}
               max={toDate || undefined} onChange={event => { setFromDate(event.target.value); setLimit(12); }} /></label>
-            <label>Boshlanish soati<select className="search-control" value={fromTime} disabled={!fromDate}
+            <label>{tr('Boshlanish soati')}<select className="search-control" value={fromTime} disabled={!fromDate}
               onChange={event => { setFromTime(event.target.value); setLimit(12); }}>
               {startHours.map(time => <option key={time} value={time}>{time}</option>)}
             </select></label>
-            <label>Tugash sanasi<input type="date" className="search-control" value={toDate}
+            <label>{tr('Tugash sanasi')}<input type="date" className="search-control" value={toDate}
               min={fromDate || undefined} onChange={event => { setToDate(event.target.value); setLimit(12); }} /></label>
-            <label>Tugash soati<select className="search-control" value={toTime} disabled={!toDate}
+            <label>{tr('Tugash soati')}<select className="search-control" value={toTime} disabled={!toDate}
               onChange={event => { setToTime(event.target.value); setLimit(12); }}>
               {endHours.map(time => <option key={time} value={time}>{time}</option>)}
             </select></label>
           </>}
         </div>
-        {admin && <p className="small muted mt-3">Soatni tanlash uchun avval sanani belgilang. Vaqt Toshkent bo‘yicha.</p>}
-        {from >= to && <p role="alert">Tugash vaqti boshlanish vaqtidan keyin bo‘lishi kerak.</p>}
+        {admin && <p className="small muted mt-3">{tr('Soatni tanlash uchun avval sanani belgilang. Vaqt Toshkent bo‘yicha.')}</p>}
+        {from >= to && <p role="alert">{tr('Tugash vaqti boshlanish vaqtidan keyin bo‘lishi kerak.')}</p>}
         {(group || student || topicFilter || (showTests && kind) || fromDate || toDate) && <Button className="mt-3" variant="secondary" onClick={() => {
           setGroup(''); setStudent(''); setTopicFilter(''); setKind(''); setFromDate(''); setToDate(''); setFromTime('00:00'); setToTime('24:00'); setLimit(12);
-        }}>Filtrlarni tozalash</Button>}
+        }}>{tr('Filtrlarni tozalash')}</Button>}
       </Card>
       {showTests && results && <>
         <div className="mt-5"><KpiTiles tiles={[
-          { label: 'Test urinishlari', value: filtered.length, hint: admin ? new Set(filtered.map(row => row.student_id)).size + ' ta talaba qatnashgan' : 'topshirilgan testlar', tone: 'primary', icon: <ListChecks size={20} /> },
-          { label: 'O‘rtacha natija', value: sumTotal ? overall : null, suffix: sumTotal ? '%' : undefined, hint: sumTotal ? sumTotal + ' ta savol asosida' : 'Natija mavjud emas', tone: !sumTotal ? 'info' : overall >= 80 ? 'success' : overall >= 60 ? 'warning' : 'danger', icon: <Gauge size={20} /> },
-          { label: 'Natijasi bor mavzular', value: mapStats.size, suffix: ' / ' + topics.length, hint: 'qolganlarida ma’lumot hali yo‘q', tone: 'info', icon: <Activity size={20} /> },
-          { label: 'Bo‘shliq kuzatilgan mavzu', value: gapCount, hint: '60% dan past natija', tone: gapCount ? 'danger' : 'success', icon: <ShieldAlert size={20} /> },
+          { label: tr('Test urinishlari'), value: filtered.length, hint: admin ? tr('{0} ta talaba qatnashgan', new Set(filtered.map(row => row.student_id)).size) : tr('topshirilgan testlar'), tone: 'primary', icon: <ListChecks size={20} /> },
+          { label: tr('O‘rtacha natija'), value: sumTotal ? overall : null, suffix: sumTotal ? '%' : undefined, hint: sumTotal ? tr('{0} ta savol asosida', sumTotal) : tr('Natija mavjud emas'), tone: !sumTotal ? 'info' : overall >= 80 ? 'success' : overall >= 60 ? 'warning' : 'danger', icon: <Gauge size={20} /> },
+          { label: tr('Natijasi bor mavzular'), value: mapStats.size, suffix: ' / ' + topics.length, hint: tr('qolganlarida ma’lumot hali yo‘q'), tone: 'info', icon: <Activity size={20} /> },
+          { label: tr('Bo‘shliq kuzatilgan mavzu'), value: gapCount, hint: tr('60% dan past natija'), tone: gapCount ? 'danger' : 'success', icon: <ShieldAlert size={20} /> },
         ]} /></div>
-        <Card title={topics.length + ' mavzu xaritasi'} subtitle="Rang o‘zlashtirish darajasini bildiradi. Mavzuni bossangiz, tahlil pastda ochiladi." className="mt-5">
+        <Card title={tr('{0} mavzu xaritasi', topics.length)} subtitle={tr('Rang o‘zlashtirish darajasini bildiradi. Mavzuni bossangiz, tahlil pastda ochiladi.')} className="mt-5">
           <TopicMap parts={mapParts} stats={mapStats} selected={selectedTopic?.globalOrder} onSelect={toggleTopic} />
         </Card>
         {selectedTopic && <div className="mt-5"><TopicPanel topic={selectedTopic} stat={mapStats.get(selectedTopic.globalOrder)} hard={difficult}
           student={!admin} onClose={() => setTopicFilter('')} /></div>}
         <div className="grid grid--2 mt-5">
-          <Card title="Mavzular reytingi" subtitle="Mavzu raqami, natija va xatolar soni">
+          <Card title={tr('Mavzular reytingi')} subtitle={tr('Mavzu raqami, natija va xatolar soni')}>
             <TopicRanking topics={topics} stats={mapStats} selected={selectedTopic?.globalOrder} onSelect={toggleTopic} />
           </Card>
-          <Card title="Natijalar dinamikasi" subtitle="So‘nggi urinishlar, foizda">
+          <Card title={tr('Natijalar dinamikasi')} subtitle={tr('So‘nggi urinishlar, foizda')}>
             <TrendChart points={trendPoints} />
           </Card>
         </div>
-        {admin && <Card title="Talabalar reytingi" subtitle="Tanlangan testlardagi to‘g‘ri javoblar ulushi bo‘yicha. Ulush teng bo‘lsa, ko‘proq savol ishlagan talaba yuqorida turadi." className="mt-5">
+        {admin && <Card title={tr('Talabalar reytingi')} subtitle={tr('Tanlangan testlardagi to‘g‘ri javoblar ulushi bo‘yicha. Ulush teng bo‘lsa, ko‘proq savol ishlagan talaba yuqorida turadi.')} className="mt-5">
           {ranking.length ? <div className="table-wrap"><table className="table">
-            <thead><tr><th>O‘rin</th><th>Talaba</th><th>Guruh</th><th>Testlar</th><th>To‘g‘ri javoblar</th><th>Natija</th></tr></thead>
+            <thead><tr><th>{tr('O‘rin')}</th><th>{tr('Talaba')}</th><th>{tr('Guruh')}</th><th>{tr('Testlar')}</th><th>{tr('To‘g‘ri javoblar')}</th><th>{tr('Natija')}</th></tr></thead>
             <tbody>{ranking.map((row, index) => (!student || row.id === student) && <tr key={row.id}>
-              <td data-label="O‘rin">{index + 1}</td>
-              <td data-label="Talaba"><button type="button" className="analytics-topic-button"
+              <td data-label={tr('O‘rin')}>{index + 1}</td>
+              <td data-label={tr('Talaba')}><button type="button" className="analytics-topic-button"
                 aria-pressed={student === row.id} onClick={() => { setStudent(current => current === row.id ? '' : row.id); setLimit(12); }}>
                 {row.name}
               </button></td>
-              <td data-label="Guruh">{row.group}</td>
-              <td data-label="Testlar">{row.attempts}</td>
-              <td data-label="To‘g‘ri javoblar">{row.points} / {row.total}</td>
-              <td data-label="Natija"><strong>{(100 * row.points / row.total).toFixed(2).replace('.', ',')}%</strong></td>
+              <td data-label={tr('Guruh')}>{row.group}</td>
+              <td data-label={tr('Testlar')}>{row.attempts}</td>
+              <td data-label={tr('To‘g‘ri javoblar')}>{row.points} / {row.total}</td>
+              <td data-label={tr('Natija')}><strong>{(100 * row.points / row.total).toFixed(2).replace('.', ',')}%</strong></td>
             </tr>)}</tbody>
-          </table></div> : <p>Bu tanlov bo‘yicha reyting uchun test natijasi yo‘q.</p>}
+          </table></div> : <p>{tr('Bu tanlov bo‘yicha reyting uchun test natijasi yo‘q.')}</p>}
         </Card>}
-        {admin && <Card title="Testlar · guruhlar bo‘yicha" className="mt-5">
-          <div className="admin-summary"><strong>{filtered.length} ta test urinish</strong><strong>{new Set(filtered.map(row => row.student_id)).size} ta qatnashgan talaba</strong></div>
+        {admin && <Card title={tr('Testlar · guruhlar bo‘yicha')} className="mt-5">
+          <div className="admin-summary"><strong>{tr('{0} ta test urinish', filtered.length)}</strong><strong>{tr('{0} ta qatnashgan talaba', new Set(filtered.map(row => row.student_id)).size)}</strong></div>
           {testGroups.size ? bars([...testGroups.values()].filter(row => row.total > 0)
-            .map(row => ({ ...row, percent: Math.round(100 * row.points / row.total), wrong: row.total - row.points }))) : <p>Bu tanlov uchun test natijasi yo‘q.</p>}
+            .map(row => ({ ...row, percent: Math.round(100 * row.points / row.total), wrong: row.total - row.points }))) : <p>{tr('Bu tanlov uchun test natijasi yo‘q.')}</p>}
         </Card>}
-        {admin && <Card title="Test turlari bo‘yicha statistika" subtitle="Mavzulashtirilgan, umumiy va semestr testlari alohida hisoblanadi" className="mt-5">
+        {admin && <Card title={tr('Test turlari bo‘yicha statistika')} subtitle={tr('Mavzulashtirilgan, umumiy va semestr testlari alohida hisoblanadi')} className="mt-5">
           <div className="table-wrap"><table className="table">
-            <thead><tr><th>Test turi</th><th>Urinishlar</th><th>Talabalar</th><th>Javoblar</th><th>To‘g‘ri</th></tr></thead>
+            <thead><tr><th>{tr('Test turi')}</th><th>{tr('Urinishlar')}</th><th>{tr('Talabalar')}</th><th>{tr('Javoblar')}</th><th>{tr('To‘g‘ri')}</th></tr></thead>
             <tbody>{kindRows.map(row => <tr key={row.key}>
-              <td data-label="Test turi"><strong>{row.label}</strong></td><td data-label="Urinishlar">{row.attempts}</td>
-              <td data-label="Talabalar">{row.students}</td><td data-label="Javoblar">{row.total}</td>
-              <td data-label="To‘g‘ri">{row.total ? row.percent + '%' : '—'}</td></tr>)}</tbody>
+              <td data-label={tr('Test turi')}><strong>{row.label}</strong></td><td data-label={tr('Urinishlar')}>{row.attempts}</td>
+              <td data-label={tr('Talabalar')}>{row.students}</td><td data-label={tr('Javoblar')}>{row.total}</td>
+              <td data-label={tr('To‘g‘ri')}>{row.total ? row.percent + '%' : '—'}</td></tr>)}</tbody>
           </table></div>
         </Card>}
-        {admin && <Card title="Mavzular bo‘yicha: test turlari taqqosi" subtitle="Har bir mavzuda mavzulashtirilgan va umumiy/semestr testlaridagi to‘g‘ri javoblar ulushi" className="mt-5">
+        {admin && <Card title={tr('Mavzular bo‘yicha: test turlari taqqosi')} subtitle={tr('Har bir mavzuda mavzulashtirilgan va umumiy/semestr testlaridagi to‘g‘ri javoblar ulushi')} className="mt-5">
           <div className="table-wrap"><table className="table">
-            <thead><tr><th>Mavzu</th><th>Mavzulashtirilgan</th><th>Umumiy / semestr</th></tr></thead>
+            <thead><tr><th>{tr('Mavzu')}</th><th>{tr('Mavzulashtirilgan')}</th><th>{tr('Umumiy / semestr')}</th></tr></thead>
             <tbody>{perTopic.map(row => <tr key={row.topic.id}>
-              <td data-label="Mavzu"><strong>{row.topic.globalOrder}.</strong> {row.topic.title}</td>
-              <td data-label="Mavzulashtirilgan">{row.sTotal ? Math.round(100 * row.sCorrect / row.sTotal) + '% · ' + row.sTotal + ' ta javob' : 'ma’lumot yo‘q'}</td>
-              <td data-label="Umumiy / semestr">{row.gTotal ? Math.round(100 * row.gCorrect / row.gTotal) + '% · ' + row.gTotal + ' ta javob' : 'ma’lumot yo‘q'}</td></tr>)}</tbody>
+              <td data-label={tr('Mavzu')}><strong>{row.topic.globalOrder}.</strong> {row.topic.title}</td>
+              <td data-label={tr('Mavzulashtirilgan')}>{row.sTotal ? tr('{0}% · {1} ta javob', Math.round(100 * row.sCorrect / row.sTotal), row.sTotal) : tr('ma’lumot yo‘q')}</td>
+              <td data-label={tr('Umumiy / semestr')}>{row.gTotal ? tr('{0}% · {1} ta javob', Math.round(100 * row.gCorrect / row.gTotal), row.gTotal) : tr('ma’lumot yo‘q')}</td></tr>)}</tbody>
           </table></div>
         </Card>}
-        <Card title="Ko‘p xato qilingan savollar reytingi" subtitle={selectedTopic ? selectedTopic.globalOrder + '-mavzu bo‘yicha' : 'Barcha mavzular bo‘yicha'} className="mt-5">
+        <Card title={tr('Ko‘p xato qilingan savollar reytingi')} subtitle={selectedTopic ? tr('{0}-mavzu bo‘yicha', selectedTopic.globalOrder) : tr('Barcha mavzular bo‘yicha')} className="mt-5">
           <QuestionRanking rows={difficult} />
         </Card>
       </>}
-      {showTests && <Card title="Topshirilgan testlar" className="mt-5">
-        {failed && <p role="alert">Natijalarni yuklab bo‘lmadi.</p>}
-        {!results && !failed && <p role="status">Natijalar yuklanmoqda…</p>}
-        {results && filtered.length === 0 && <p>Bu tanlov bo‘yicha topshirilgan testlar yo‘q.</p>}
+      {showTests && <Card title={tr('Topshirilgan testlar')} className="mt-5">
+        {failed && <p role="alert">{tr('Natijalarni yuklab bo‘lmadi.')}</p>}
+        {!results && !failed && <p role="status">{tr('Natijalar yuklanmoqda…')}</p>}
+        {results && filtered.length === 0 && <p>{tr('Bu tanlov bo‘yicha topshirilgan testlar yo‘q.')}</p>}
         <div className="stack">
           {filtered.slice(0, admin ? limit : undefined).map(result => {
             const mode = result.test_scope === -1 ? '1-semestr' : result.test_scope === -2 ? '2-semestr' :
-              (result.test_scope && result.test_scope > 0 ? result.test_scope + '-mavzu · ' : '') + (topics.find(topic => topic.globalOrder === result.test_scope)?.title ?? 'Test');
+              (result.test_scope && result.test_scope > 0 ? tr('{0}-mavzu ·', result.test_scope) + ' ' : '') + (topics.find(topic => topic.globalOrder === result.test_scope)?.title ?? tr('Test'));
             return (
               <div key={result.attempt_id} className="card card--pad">
                 <strong>{admin ? result.student + ' · ' : ''}{mode}</strong>
-                <div>{selectedTopic && <span>{selectedTopic.globalOrder}-mavzu kesimi · </span>}
+                <div>{selectedTopic && <span>{tr('{0}-mavzu kesimi ·', selectedTopic.globalOrder)}{' '}</span>}
                   {result.total ? result.points + ' / ' + result.total + ' · ' + Math.round(100 * result.points / result.total) + '%' : '—'}</div>
-                <small>{new Date(result.taken_at).toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent' })}</small>
+                <small>{new Date(result.taken_at).toLocaleString(intlLocale(), { timeZone: 'Asia/Tashkent' })}</small>
                 <details className="mt-3">
-                  <summary>Savolma-savol tafsilot</summary>
+                  <summary>{tr('Savolma-savol tafsilot')}</summary>
                   {!!result.items.length && <ol className="stack mt-3">
                     {result.items.map((item, i) => <li key={item.bank + ':' + item.number + ':' + i}>
-                      <strong>{item.correct ? 'To‘g‘ri' : 'Xato'}</strong>{' · '}{item.question}
+                      <strong>{item.correct ? tr('To‘g‘ri') : tr('Xato')}</strong>{' · '}{tr(item.question)}
                     </li>)}
                   </ol>}
                   {result.items.length < result.total && <p className="small muted mt-3">
-                    {result.items.length ? 'Ayrim savollarning tafsiloti saqlanmagan.' : 'Bu urinishning savolma-savol tafsiloti saqlanmagan.'}
+                    {result.items.length ? tr('Ayrim savollarning tafsiloti saqlanmagan.') : tr('Bu urinishning savolma-savol tafsiloti saqlanmagan.')}
                   </p>}
                 </details>
               </div>
@@ -366,11 +370,11 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
           })}
         </div>
         {admin && filtered.length > limit && <Button className="mt-3" variant="secondary"
-          onClick={() => setLimit(value => value + 12)}>Yana 12 ta ko‘rish</Button>}
-        {!admin && <Button to={paths.tests} className="mt-3">Testlarga o‘tish</Button>}
+          onClick={() => setLimit(value => value + 12)}>{tr('Yana 12 ta ko‘rish')}</Button>}
+        {!admin && <Button to={paths.tests} className="mt-3">{tr('Testlarga o‘tish')}</Button>}
       </Card>}
-      {admin && activity.error && <p role="alert">O‘yin va guruh ma’lumotlarini yuklab bo‘lmadi.</p>}
-      {!showTests && !activity.data && !activity.error && <p role="status">O‘yin natijalari yuklanmoqda…</p>}
+      {admin && activity.error && <p role="alert">{tr('O‘yin va guruh ma’lumotlarini yuklab bo‘lmadi.')}</p>}
+      {!showTests && !activity.data && !activity.error && <p role="status">{tr('O‘yin natijalari yuklanmoqda…')}</p>}
       {!showTests && activity.data && <AdminGameCharts games={activity.data.games.filter(row => inPeriod(row.played_at))} students={gameStudents}
         groups={activity.data.groups} topic={topicFilter} />}
     </>
