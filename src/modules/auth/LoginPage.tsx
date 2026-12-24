@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
-import { Button, Notice } from '@/components/ui';
+import { Button, Notice, PasswordInput } from '@/components/ui';
 import { paths } from '@/navigation/paths';
 import { useAuth } from '@/services/auth/AuthContext';
 import { AuthShell } from './AuthShell';
@@ -91,17 +91,17 @@ export function LoginPage() {
           />
         </label>
 
-        <label className="field">
-          <span>{tr('Parol')}</span>
+        <div className="field">
+          <label htmlFor="login-password">{tr('Parol')}</label>
 
-          <input
+          <PasswordInput
+            id="login-password"
             name="password"
-            type="password"
             autoComplete="current-password"
             placeholder={tr('Parolingizni kiriting')}
             required
           />
-        </label>
+        </div>
 
         {error && (
           <Notice kind="stage" title={tr('Kirishda xatolik')}>

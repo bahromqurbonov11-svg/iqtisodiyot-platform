@@ -5,3 +5,4 @@ export { Notice, DemoNotice, StageNotice } from './Notice';
 export { PageHeader, type Crumb } from './PageHeader';
 export { StatCard, ProgressBar, toneFor } from './Stat';
 export { Tabs } from './Tabs';
+export { PasswordInput } from './PasswordInput';

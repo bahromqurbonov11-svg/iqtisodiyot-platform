@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
-import { Button, Notice } from '@/components/ui';
+import { Button, Notice, PasswordInput } from '@/components/ui';
 import { paths } from '@/navigation/paths';
 import { supabase } from '@/services/supabase';
 import { AuthShell } from './AuthShell';
@@ -213,18 +213,18 @@ export function RegisterPage() {
           />
         </label>
 
-        <label className="field">
-          <span>{tr('Parol')}</span>
+        <div className="field">
+          <label htmlFor="register-password">{tr('Parol')}</label>
 
-          <input
+          <PasswordInput
+            id="register-password"
             name="password"
-            type="password"
             autoComplete="new-password"
             minLength={10}
             maxLength={128}
             required
           />
-        </label>
+        </div>
         <p className="small muted">{tr('Parol kamida 10 ta belgidan iborat bo‘lsin.')}</p>
 
         {error && (
