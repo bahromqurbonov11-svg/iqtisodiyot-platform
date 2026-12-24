@@ -148,6 +148,11 @@
   height: 46px; padding: 0 14px; border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); font-weight: 450; font-size: 15px;
 }
 .field input:focus, .field select:focus, .select select:focus, .search:focus-within { outline: none; border-color: var(--c-primary); box-shadow: 0 0 0 3px rgba(39,110,89,.15); }
+.password-input { position: relative; }
+.password-input input { width: 100%; padding-right: 50px; }
+.password-input input::-ms-reveal { display: none; }
+.password-input__toggle { position: absolute; top: 0; right: 0; bottom: 0; width: 46px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-md); background: transparent; color: var(--c-muted); }
+.password-input__toggle:hover { color: var(--c-ink); }
 .select select { height: 42px; font-size: 14px; font-weight: 550; padding-right: 32px; }
 .search { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-muted); min-width: 260px; }
 .search input { border: 0; height: 100%; padding: 0; background: transparent; outline: none; flex: 1; font-size: 14px; color: var(--c-ink); }

@@ -254,6 +254,8 @@
 "Loginingizni kiriting": "Enter your login",
 "Parol": "Password",
 "Parolingizni kiriting": "Enter your password",
+"Parolni ko‘rsatish": "Show password",
+"Parolni yashirish": "Hide password",
 "Kirishda xatolik": "Sign-in error",
 "Tekshirilmoqda...": "Checking...",
 "Akkauntingiz yo‘qmi?": "Don’t have an account?",

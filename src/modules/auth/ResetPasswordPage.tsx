@@ -1,6 +1,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { PasswordInput } from '@/components/ui';
 import { supabase } from '@/services/supabase';
 import { tr, useI18n } from '@/i18n';
 
@@ -75,29 +76,27 @@ export function ResetPasswordPage() {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-4">
-        <label htmlFor="new-password">
-          {tr('Yangi parol')}
-        </label>
+        <div className="field">
+          <label htmlFor="new-password">
+            {tr('Yangi parol')}
+          </label>
 
-        <input
-          id="new-password"
-          className="input"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-        />
+          <PasswordInput
+            id="new-password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
+        </div>
 
-        <div className="mt-3">
+        <div className="field mt-3">
           <label htmlFor="confirm-password">
             {tr('Parolni takrorlang')}
           </label>
 
-          <input
+          <PasswordInput
             id="confirm-password"
-            className="input"
-            type="password"
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(event) =>
