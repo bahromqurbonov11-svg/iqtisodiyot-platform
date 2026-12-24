@@ -327,11 +327,23 @@ a.mastery-list__name:hover { color: var(--c-primary); }
 .presentation-viewer { width: min(1100px, 96vw); max-height: 95dvh; padding: 16px; border: 0; border-radius: 12px; color: var(--c-ink); }
 .presentation-viewer::backdrop { background: rgb(12 25 20 / 78%); }
 .presentation-viewer__header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.presentation-viewer__stage { display: grid; place-items: center; margin-block: 12px; background: #172520; color: white; min-height: 100px; }
-.presentation-viewer__stage img { display: block; width: 100%; height: min(64dvh, 620px); object-fit: contain; }
+.presentation-viewer__stage { position: relative; display: grid; place-items: center; width: min(100%, calc(70dvh * 16 / 9)); aspect-ratio: 16 / 9; margin: 12px auto; background: #172520; color: white; border-radius: 6px; overflow: hidden; cursor: pointer; touch-action: pan-y pinch-zoom; }
+.presentation-viewer__stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.presentation-viewer__links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.presentation-viewer__links rect { pointer-events: all; cursor: pointer; }
 .presentation-viewer__office { display: block; width: 100%; height: min(68dvh, 650px); border: 0; margin: 12px 0; }
-.presentation-viewer__frame:fullscreen { box-sizing: border-box; width: 100%; height: 100%; padding: 16px; overflow: auto; background: white; }
-.presentation-viewer__frame:fullscreen .presentation-viewer__stage img { height: 78dvh; }
+/* Namoyish: PowerPoint’dagidek faqat slayd qoladi va u butun ekranni egallaydi. */
+.presentation-viewer.is-expanded { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border-radius: 0; overflow: hidden; }
+.is-expanded .presentation-viewer__frame { position: relative; width: 100%; height: 100%; margin: 0; padding: 0; background: #000; }
+.is-expanded .presentation-viewer__stage { width: 100%; height: 100%; aspect-ratio: auto; margin: 0; border-radius: 0; background: none; }
+.presentation-viewer__frame.is-idle, .is-idle .presentation-viewer__stage { cursor: none; }
+.presentation-viewer__show { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; background: rgb(12 25 20 / 82%); color: #fff; transition: opacity .25s; }
+.presentation-viewer__show span { min-width: 64px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.presentation-viewer__show button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.presentation-viewer__show button:hover:not(:disabled) { background: rgb(255 255 255 / 18%); }
+.presentation-viewer__show button:disabled { opacity: .35; cursor: default; }
+.is-idle .presentation-viewer__show:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+.is-expanded .presentation-viewer__error { position: absolute; inset: 16px 16px auto; text-align: center; }
 
 .search-control { display:block; width:100%; min-width:0; min-height:48px; padding:.7rem 1rem; background:#fff; color:inherit; border:1px solid #9ab9ad; border-radius:12px; font:inherit; }
 .search-control:focus-visible,.test-option:focus-visible { outline:3px solid #5c9c87; outline-offset:2px; }

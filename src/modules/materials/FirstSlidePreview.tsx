@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Presentation } from "lucide-react";
 import { downloadBytes } from "@/services/download";
-import { repairSlideText } from "@/modules/catalog/slideText";
+import { openPresentation } from "@/modules/catalog/presentation";
 import { useSlideCover } from "./SlideCover";
 import { tr, useI18n } from '@/i18n';
-import { translatePresentation } from '@/i18n/pptx';
 
 export function FirstSlidePreview({ filePath, publicUrl, floating = false, fallbackTopic }: {
   filePath?: string; publicUrl?: string; floating?: boolean; fallbackTopic?: number;
@@ -28,15 +27,10 @@ export function FirstSlidePreview({ filePath, publicUrl, floating = false, fallb
               if (!response.ok) throw new Error('Presentation unavailable');
               return response.arrayBuffer();
             });
-        const [buffer, { parse }, { renderSlide }] = await Promise.all([
-          bytes, import('@pagus-kit/core'), import('@pagus-kit/renderer'),
-        ]);
+        const deck = await openPresentation(await bytes);
         if (!active) return;
-        const deck = await parse(await translatePresentation(buffer));
-        if (!active) return;
-        if (!deck.slides[0]) throw new Error('No first slide');
-        const { svg } = renderSlide(deck.slides[0], deck.slideSize);
-        previewUrl = URL.createObjectURL(new Blob([repairSlideText(svg)], { type: 'image/svg+xml' }));
+        const svg = deck.render(0);
+        previewUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
         setImageUrl(previewUrl);
       } catch {
         if (active) setFailed(true);

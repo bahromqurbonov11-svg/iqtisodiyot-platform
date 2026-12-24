@@ -10,7 +10,7 @@ import { paths } from '@/navigation/paths';
 import { materialsService } from '@/services/materials.service';
 import { supabase } from '@/services/supabase';
 import { useAuth } from '@/services/auth/AuthContext';
-import { PresentationViewer } from '@/modules/catalog/TopicDetailPage';
+import { PresentationViewer } from '@/modules/catalog/PresentationViewer';
 import { SlideCover } from './SlideCover';
 import { GlossaryPage } from './GlossaryPage';
 import { topicStyle } from '@/modules/catalog/topicStyle';
@@ -73,10 +73,11 @@ function MaterialsLibrary({ signedIn, showPresentations, external }: {
         const pageSize = 500;
         for (let offset = 0; ; offset += pageSize) {
           const { data, error } = await supabase.from('learning_resources')
-            .select('id,topic_name,material_kind,title,file_name,file_path,powerpoint_embed_url')
+            .select('id,topic_name,material_kind,title,file_name,file_path' + (signedIn ? ',powerpoint_embed_url' : ''))
             .or('material_kind.eq.slides,material_kind.is.null')
             .order('id')
-            .range(offset, offset + pageSize - 1);
+            .range(offset, offset + pageSize - 1)
+            .returns<(Omit<ListedPresentation, 'topicId'> & { topic_name: string | null; material_kind: string | null })[]>();
           if (error) throw error;
           if (!active) return;
           for (const row of data) {
