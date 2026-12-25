@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
-import { BookOpen, ClipboardCheck, Gamepad2, Home, Library } from 'lucide-react';
+import { BookOpen, ClipboardCheck, Gamepad2, Home, Library, Radio } from 'lucide-react';
 import { paths } from '@/navigation/paths';
+import { useAuth } from '@/services/auth/AuthContext';
 import { localized, tr, useI18n } from '@/i18n';
 
 /**
@@ -14,12 +15,16 @@ const tabs = localized([
   { to: paths.tests, label: 'Testlar', icon: ClipboardCheck },
   { to: paths.games, label: 'O‘yinlar', icon: Gamepad2 },
 ]);
+const lesson = localized({ label: 'Jonli dars' });
 
 export function MobileTabBar() {
   useI18n();
+  const { user } = useAuth();
+  const lessonPath = !user ? paths.login + '?dars=1' : user.role === 'admin' ? paths.adminLesson : paths.cabinetLesson;
+  const items = [...tabs, { to: lessonPath, label: lesson.label, icon: Radio, end: false }];
   return (
     <nav className="tabbar" aria-label={tr('Tezkor menyu')}>
-      {tabs.map(({ to, label, icon: Icon, end }) => (
+      {items.map(({ to, label, icon: Icon, end }) => (
         <NavLink key={to} to={to} end={end} className={({ isActive }) => 'tabbar__item' + (isActive ? ' is-active' : '')}>
           <span className="tabbar__icon"><Icon size={21} aria-hidden /></span>
           <span className="tabbar__label">{label}</span>
