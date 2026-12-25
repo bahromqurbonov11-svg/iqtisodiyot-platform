@@ -45,7 +45,8 @@ function errorText(message: string | undefined, operation: string) {
 export function DebatePage() {
   useI18n();
   const { user } = useAuth();
-  return <DebateRoom key={user?.id ?? 'guest'} />;
+  const [params] = useSearchParams();
+  return <DebateRoom key={(user?.id ?? 'guest') + ':' + (params.get('dars') ?? '')} />;
 }
 
 function DebateRoom() {
@@ -74,7 +75,7 @@ function DebateRoom() {
       else {
         setDebate(data as Debate);
         setLost(false);
-        if (operation === 'create' || operation === 'join') setParams({ xona: (data as Debate).code }, { replace: true });
+        if (operation === 'create' || operation === 'join') setParams(current => { const query = new URLSearchParams(current); query.set('xona', (data as Debate).code); return query; }, { replace: true });
       }
     }
     setBusy(false);

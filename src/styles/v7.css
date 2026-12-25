@@ -31,7 +31,7 @@
 
 /* 320 px: qolgan toshishlar */
 @media (max-width: 960px) {
-  .tabbar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .tabbar { grid-template-columns: repeat(6, auto); }
   .tabbar__item { min-width: 0; }
   .tabbar__icon { width: min(44px, 100%); }
   .tabbar__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

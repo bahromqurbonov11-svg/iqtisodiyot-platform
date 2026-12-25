@@ -27,7 +27,7 @@ void prepareLocale().then(() => createRoot(document.getElementById('root')!).ren
     <I18nProvider>
       <AuthProviderRoot>
         <TimeTracker />
-        <LessonPresence />
+        <LessonPresence router={router} />
         <SiteStatsProvider><TopicAccessProvider><RouterProvider router={router} /></TopicAccessProvider></SiteStatsProvider>
         <LessonStatusBar />
       </AuthProviderRoot>

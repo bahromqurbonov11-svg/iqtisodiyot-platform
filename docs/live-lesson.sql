@@ -32,6 +32,35 @@ create table if not exists public.econ_lesson_tabs (
 alter table public.econ_lesson_tabs enable row level security;
 revoke all on public.econ_lesson_tabs from public, anon, authenticated;
 
+-- O‘qituvchi shu dars davomida ochgan eng oxirgi o‘yin xonasi. Yakunlangan bo‘lsa — null.
+-- Boshlangan battlga yangi ishtirokchi qo‘shilolmaydi, shuning uchun u faqat ichidagilarga qaytariladi.
+-- Dars va o‘yin xonalarida ochilgan vaqt expires_at dan (standart muddat) hisoblanadi.
+create or replace function public.econ_lesson_game(target_lesson uuid, target_student uuid)
+returns jsonb language sql stable security definer set search_path=''
+as $$
+  select case when latest.available then jsonb_build_object('kind',latest.kind,'code',latest.code) end
+  from public.econ_lessons l
+  cross join lateral (
+    select room.* from (
+      select 'jonli' as kind, r.code, r.expires_at-interval '4 hours' as opened_at,
+        not r.finished and r.expires_at>clock_timestamp() as available
+      from public.econ_live_rooms r where r.host=l.teacher
+      union all
+      select 'battle', b.code, b.expires_at-interval '2 hours',
+        not b.finished and b.expires_at>clock_timestamp() and (b.round=0 or exists(
+          select from public.econ_battle_players p where p.code=b.code and p.player=target_student))
+      from public.econ_battle_rooms b where b.host=l.teacher
+      union all
+      select 'debat', d.code, d.created_at, d.phase<>'finished' and d.expires_at>clock_timestamp()
+      from public.econ_debate_rooms d where d.host=l.teacher
+    ) room
+    where room.opened_at>=l.expires_at-interval '4 hours'
+    order by room.opened_at desc limit 1
+  ) latest
+  where l.id=target_lesson and l.ended_at is null
+$$;
+revoke all on function public.econ_lesson_game(uuid,uuid) from public,anon,authenticated;
+
 create or replace function public.econ_live_lesson(action text, payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path=''
 as $$
@@ -95,14 +124,14 @@ begin
       on conflict on constraint econ_lesson_tabs_pkey do update
         set visible=excluded.visible,seen_at=excluded.seen_at,section=excluded.section;
       if not found then return '{}'::jsonb; end if;
-      return jsonb_build_object('id',payload->>'id');
+      return jsonb_build_object('id',payload->>'id','game',public.econ_lesson_game((payload->>'id')::uuid,uid));
     end if;
     update public.econ_lesson_presence p set visible=coalesce((payload->>'visible')::boolean,false),
       seen_at=now_at, section=left(payload->>'section',24)
     from public.econ_lessons l where p.lesson=l.id and p.student=uid
       and l.id=(payload->>'id')::uuid and l.ended_at is null and l.expires_at>now_at;
     if not found then return '{}'::jsonb; end if;
-    return jsonb_build_object('id',payload->>'id');
+    return jsonb_build_object('id',payload->>'id','game',public.econ_lesson_game((payload->>'id')::uuid,uid));
   end if;
   return jsonb_build_object('id',lesson.id);
 end;

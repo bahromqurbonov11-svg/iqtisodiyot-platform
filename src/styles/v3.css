@@ -35,7 +35,7 @@
   .tabbar__icon { width: 44px; height: 28px; border-radius: 14px; display: grid; place-items: center; transition: background .25s, color .25s, transform .25s; }
   .tabbar__item.is-active { color: var(--c-primary-dark); }
   .tabbar__item.is-active .tabbar__icon { background: var(--c-mint); color: var(--c-primary); transform: translateY(-2px) scale(1.08); }
-  .site { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .site, .dash--student { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   .to-top { bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
 }
 

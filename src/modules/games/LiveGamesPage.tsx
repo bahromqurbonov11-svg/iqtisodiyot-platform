@@ -36,13 +36,15 @@ const ROUND_SECONDS = 100;
 export function LiveGamesPage() {
   useI18n();
   const { user } = useAuth();
-  return <LiveGame key={user?.id ?? 'guest'} />;
+  const [params] = useSearchParams();
+  return <LiveGame key={(user?.id ?? 'guest') + ':' + (params.get('dars') ?? '')} />;
 }
 
 export function BattlePage() {
   useI18n();
   const { user } = useAuth();
-  return <LiveGame key={user?.id ?? 'guest'} battle />;
+  const [params] = useSearchParams();
+  return <LiveGame key={(user?.id ?? 'guest') + ':' + (params.get('dars') ?? '')} battle />;
 }
 
 function LiveGame({ battle = false }: { battle?: boolean }) {
@@ -66,6 +68,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
   const clockOffset = useRef(0);
   const roomId = room?.code;
   const savedCode = params.get('xona');
+  const fromLesson = params.has('dars');
   const seconds = room?.deadline
     ? Math.max(0, Math.min(roundSeconds, Math.ceil((Date.parse(room.deadline) - now - clockOffset.current) / 1000)))
     : roundSeconds;
@@ -79,11 +82,11 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
     const { data, error } = await supabase.rpc(rpc, { operation, room_code: overrideCode, payload });
     if (version === sequence.current) {
       if (error || !data) {
-        setMessage(operation === 'join' ? tr('Xona topilmadi yoki mashg‘ulot tugagan.')
+        setMessage(error?.message === 'Topic unavailable' ? tr('Bu mavzu hozir siz uchun yopiq.')
+          : operation === 'join' ? tr('Xona topilmadi yoki mashg‘ulot tugagan.')
           : error?.message === 'Round closed' ? tr('Raund vaqti tugadi. Keyingi raundni kuting.')
           : error?.message === 'Waiting for answers' ? tr('Ayrim talabalar hali javob bermadi.')
           : error?.message === 'Question bank exhausted' ? tr('Bu mavzudagi barcha savollar berildi.')
-          : error?.message === 'Topic unavailable' ? tr('Bu mavzu hozir siz uchun yopiq.')
           : tr('Amal bajarilmadi. Xona holatini tekshirib, qayta urining.'));
       } else {
         const next = data as Room;
@@ -92,7 +95,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
         setRoom(next);
         setConnectionLost(false);
         if (operation === 'create' || operation === 'join') {
-          setParams({ xona: next.code }, { replace: true });
+          setParams(current => { const query = new URLSearchParams(current); query.set('xona', next.code); return query; }, { replace: true });
         }
       }
     }
@@ -102,6 +105,8 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
 
   useEffect(() => {
     if (!user || !savedCode || roomId) return;
+    // Jonli darsdan kelgan talaba xonaga o‘zi qo‘shiladi.
+    if (fromLesson) { void action('join', {}, savedCode); return; }
     let active = true;
     const version = sequence.current;
     void supabase.rpc(rpc, { operation: 'state', room_code: savedCode }).then(({ data, error }) => {
@@ -111,7 +116,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
       setRoom(data);
     });
     return () => { active = false; };
-  }, [user, savedCode, roomId, rpc]);
+  }, [user, savedCode, roomId, rpc, fromLesson]);
 
   useEffect(() => {
     if (!roomId || room?.finished) return;

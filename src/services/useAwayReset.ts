@@ -2,11 +2,16 @@ import { useEffect, useRef } from 'react';
 
 export const AWAY_LIMIT_MS = 3000;
 
+let running = 0;
+/** Hozir uzib bo‘lmaydigan urinish (test, o‘yin) ketyaptimi. */
+export const attemptRunning = () => running > 0;
+
 export function useAwayReset(active: boolean, reset: () => void, onHidden?: (at: number | null) => void) {
   const callbacks = useRef({ reset, onHidden });
   callbacks.current = { reset, onHidden };
   useEffect(() => {
     if (!active) return;
+    running++;
     let hiddenAt: number | null = null;
     let timer: number | undefined;
     function check() {
@@ -34,6 +39,7 @@ export function useAwayReset(active: boolean, reset: () => void, onHidden?: (at:
     window.addEventListener('pageshow', visibility);
     visibility();
     return () => {
+      running--;
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('pagehide', markHidden);
       window.removeEventListener('pageshow', visibility);

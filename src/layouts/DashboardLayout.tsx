@@ -15,6 +15,7 @@ import { adminMenu, studentMenu } from '@/navigation/menus';
 import { paths } from '@/navigation/paths';
 import { useAuth } from '@/services/auth/AuthContext';
 import { AccessGate } from './AccessGate';
+import { MobileTabBar } from './MobileTabBar';
 import { SiteActivityBar } from './VisitReport';
 
 export function DashboardLayout({
@@ -182,6 +183,7 @@ export function DashboardLayout({
           <Outlet />
         </main>
       </div>
+      {role === 'student' && <MobileTabBar />}
     </div>
   );
 }

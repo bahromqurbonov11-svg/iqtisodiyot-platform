@@ -37,11 +37,12 @@ export function LoginPage() {
     }
 
     try {
-      await provider.signIn(login, password);
+      const signedIn = await provider.signIn(login, password);
       const code = params.get('xona')?.toUpperCase();
       const room = params.get('battle') === '1' ? 'battle' : params.get('debat') === '1' ? 'debat' : null;
       const destination = room && code && /^[A-F0-9]{6}$/.test(code)
-        ? paths.game(room) + '?xona=' + code : paths.home;
+        ? paths.game(room) + '?xona=' + code : params.get('dars') === '1'
+          ? (signedIn.role === 'admin' ? paths.adminLesson : paths.cabinetLesson) : paths.home;
       navigate(destination, { replace: true });
     } catch (err) {
       setError(

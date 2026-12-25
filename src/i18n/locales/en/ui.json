@@ -1385,5 +1385,9 @@
 "ikki qadam o‘ngga": "two steps to the right",
 "muvozanatdan past": "below equilibrium",
 "muvozanatda": "at equilibrium",
-"muvozanatdan yuqori": "above equilibrium"
+"muvozanatdan yuqori": "above equilibrium",
+"O‘qituvchi o‘yin ochdi": "The teacher has opened a game",
+"O‘yinga kirish": "Enter the game",
+"Dars ichida o‘yin boshlash": "Start a game in class",
+"Xona ochganingizdan so‘ng o‘yin darsdagi talabalar ekranida o‘zi ochiladi. Kod kiritish shart emas.": "Once you open a room, the game opens by itself on the screens of students in the class. No code is needed."
 }
