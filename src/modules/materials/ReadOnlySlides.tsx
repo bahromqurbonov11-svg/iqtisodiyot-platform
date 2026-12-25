@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Presentation } from 'lucide-react';
 import { openTopicContent } from './topicContent';
 import { topicStyle } from '@/modules/catalog/topicStyle';
@@ -19,6 +20,7 @@ export function ReadOnlySlides({ number }: { number: number }) {
   const [full, setFull] = useState(false);
   const touch = useRef<number | null>(null);
   const strip = useRef<HTMLDivElement>(null);
+  const deck = useRef<HTMLElement>(null);
   const style = topicStyle(number);
 
   useEffect(() => {
@@ -37,10 +39,24 @@ export function ReadOnlySlides({ number }: { number: number }) {
     if (!full) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false); };
+    const last = (slides?.length ?? 1) - 1;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFull(false);
+      if (e.key === 'ArrowLeft') setIndex(i => Math.max(0, i - 1));
+      if (e.key === 'ArrowRight') setIndex(i => Math.min(last, i + 1));
+    };
+    const onFullscreen = () => { if (!document.fullscreenElement) setFull(false); };
     window.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
-  }, [full]);
+    document.addEventListener('fullscreenchange', onFullscreen);
+    // Brauzer ruxsat bermasa, taqdimot baribir butun oynani egallaydi.
+    void deck.current?.requestFullscreen?.().catch(() => {});
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('fullscreenchange', onFullscreen);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    };
+  }, [full, slides]);
 
   if (!slides?.length) return <div className="slides-empty" role="status"><Presentation size={22} aria-hidden />
     <strong>{failed ? tr('Taqdimotni ochib bo‘lmadi.') : slides ? tr('Bu mavzu uchun slayd hali yo‘q') : tr('Taqdimot yuklanmoqda…')}</strong>
@@ -50,10 +66,10 @@ export function ReadOnlySlides({ number }: { number: number }) {
   const lines = slides[index].map(line => tr(line));
   const [title, ...rest] = lines;
 
-  return (
-    <section className={'slidedeck' + (full ? ' is-full' : '')} style={{ ['--gc' as string]: style.color }} aria-label={tr('{0}-mavzu taqdimoti', number)}
+  const content = (
+    <section ref={deck} className={'slidedeck' + (full ? ' is-full' : '')} style={{ ['--gc' as string]: style.color }} aria-label={tr('{0}-mavzu taqdimoti', number)}
       tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); } if (e.key === 'ArrowRight') { e.preventDefault(); move(1); } }}>
+      onKeyDown={(e) => { if (full) return; if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); } if (e.key === 'ArrowRight') { e.preventDefault(); move(1); } }}>
       <header className="slidedeck__bar">
         <strong><Presentation size={16} aria-hidden />{' '}{tr('{0}-mavzu taqdimoti', number)}</strong>
         <span className="slidedeck__count" aria-live="polite">{index + 1} / {slides.length}</span>
@@ -89,4 +105,6 @@ export function ReadOnlySlides({ number }: { number: number }) {
       </div>
     </section>
   );
+  // Sahifadagi animatsiyali bloklar “fixed” oynani o‘z ichida qamab qo‘yadi, shuning uchun u body’ga chiqariladi.
+  return full ? createPortal(content, document.body) : content;
 }
