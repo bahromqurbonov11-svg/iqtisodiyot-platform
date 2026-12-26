@@ -104,6 +104,45 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
     </div>}<div className="student-live-badge" role="status">{connected ? tr('🟢 Jonli darsdasiz') : tr('Dars bilan aloqa tiklanmoqda')}</div></> : null;
 }
 
+/** Dars ketyapti va foydalanuvchi hali unga qo‘shilmagan: pastki paneldagi belgi shunda qimirlaydi. */
+export function useLessonCalling() {
+  const { user } = useAuth();
+  const id = user?.role === 'student' ? user.id : undefined;
+  const [active, setActive] = useState(false);
+  const [joined, setJoined] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    let pending = false;
+    const phone = window.matchMedia('(max-width: 820px)');
+    async function check() {
+      if (pending || document.hidden || !phone.matches) return;
+      pending = true;
+      try {
+        const { data, error } = await supabase.rpc('econ_lesson_active').abortSignal(AbortSignal.timeout(4500));
+        if (mounted && !error) setActive(data === true);
+      } finally { pending = false; }
+    }
+    const presence = () => setJoined(Boolean(id && localStorage.getItem(keyFor(id))));
+    const ended = () => { presence(); void check(); };
+    presence();
+    void check();
+    const timer = window.setInterval(check, 8000);
+    document.addEventListener('visibilitychange', check);
+    phone.addEventListener('change', check);
+    window.addEventListener('lesson-presence-joined', presence);
+    window.addEventListener('lesson-presence-ended', ended);
+    return () => {
+      mounted = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+      phone.removeEventListener('change', check);
+      window.removeEventListener('lesson-presence-joined', presence);
+      window.removeEventListener('lesson-presence-ended', ended);
+    };
+  }, [id]);
+  return active && !joined;
+}
+
 function isAt(at: { pathname: string; search: string }, game: LessonGame) {
   return at.pathname === paths.game(game.kind) && new URLSearchParams(at.search).get('xona') === game.code;
 }
