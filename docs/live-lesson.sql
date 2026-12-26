@@ -138,4 +138,11 @@ end;
 $$;
 revoke all on function public.econ_live_lesson(text,jsonb) from public,anon;
 grant execute on function public.econ_live_lesson(text,jsonb) to authenticated;
+
+-- Pastki paneldagi "Jonli dars" belgisi uchun: hozir dars ketyaptimi (faqat ha/yo‘q, kod va ismlar berilmaydi).
+create or replace function public.econ_lesson_active()
+returns boolean language sql stable security definer set search_path=''
+as $$ select exists(select from public.econ_lessons where ended_at is null and expires_at>clock_timestamp()) $$;
+revoke all on function public.econ_lesson_active() from public;
+grant execute on function public.econ_lesson_active() to anon,authenticated;
 commit;
