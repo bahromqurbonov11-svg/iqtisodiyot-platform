@@ -32,6 +32,22 @@ create table if not exists public.econ_lesson_tabs (
 alter table public.econ_lesson_tabs enable row level security;
 revoke all on public.econ_lesson_tabs from public, anon, authenticated;
 
+-- Darsdagi umumiy test. Funksiyasi: docs/lesson-test.sql (shu fayldan keyin qo‘llanadi).
+-- questions: [{ref, topic, question, options[4], answer}] — variantlar tartibi test ochilganda aralashtiriladi.
+create table if not exists public.econ_lesson_tests (
+  id uuid primary key default gen_random_uuid(),
+  lesson uuid not null references public.econ_lessons(id) on delete cascade,
+  topic integer not null check (topic between 0 and 25),
+  questions jsonb not null,
+  opened_at timestamptz not null default clock_timestamp(),
+  starts_at timestamptz not null,
+  deadline timestamptz not null,
+  closed_at timestamptz
+);
+create index if not exists econ_lesson_tests_lesson on public.econ_lesson_tests(lesson, opened_at desc);
+alter table public.econ_lesson_tests enable row level security;
+revoke all on public.econ_lesson_tests from public, anon, authenticated;
+
 -- O‘qituvchi shu dars davomida ochgan eng oxirgi o‘yin xonasi. Yakunlangan bo‘lsa — null.
 -- Boshlangan battlga yangi ishtirokchi qo‘shilolmaydi, shuning uchun u faqat ichidagilarga qaytariladi.
 -- Dars va o‘yin xonalarida ochilgan vaqt expires_at dan (standart muddat) hisoblanadi.
@@ -55,11 +71,25 @@ as $$
       from public.econ_debate_rooms d where d.host=l.teacher
     ) room
     where room.opened_at>=l.expires_at-interval '4 hours'
+      -- Bir vaqtda bitta mashg‘ulot: testdan oldin ochilgan o‘yin talabani qayta chaqirmaydi.
+      and room.opened_at>coalesce((select max(t.opened_at) from public.econ_lesson_tests t where t.lesson=l.id),'-infinity')
     order by room.opened_at desc limit 1
   ) latest
   where l.id=target_lesson and l.ended_at is null
+    and not exists(select from public.econ_lesson_tests t
+      where t.lesson=l.id and t.closed_at is null and t.deadline>clock_timestamp())
 $$;
 revoke all on function public.econ_lesson_game(uuid,uuid) from public,anon,authenticated;
+
+-- Hozir ketayotgan umumiy test (bo‘lmasa null).
+create or replace function public.econ_lesson_open_test(target_lesson uuid)
+returns uuid language sql stable security definer set search_path=''
+as $$
+  select id from public.econ_lesson_tests
+  where lesson=target_lesson and closed_at is null and deadline>clock_timestamp()
+  order by opened_at desc limit 1
+$$;
+revoke all on function public.econ_lesson_open_test(uuid) from public,anon,authenticated;
 
 create or replace function public.econ_live_lesson(action text, payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path=''
@@ -124,14 +154,16 @@ begin
       on conflict on constraint econ_lesson_tabs_pkey do update
         set visible=excluded.visible,seen_at=excluded.seen_at,section=excluded.section;
       if not found then return '{}'::jsonb; end if;
-      return jsonb_build_object('id',payload->>'id','game',public.econ_lesson_game((payload->>'id')::uuid,uid));
+      return jsonb_build_object('id',payload->>'id','game',public.econ_lesson_game((payload->>'id')::uuid,uid),
+        'test',public.econ_lesson_open_test((payload->>'id')::uuid));
     end if;
     update public.econ_lesson_presence p set visible=coalesce((payload->>'visible')::boolean,false),
       seen_at=now_at, section=left(payload->>'section',24)
     from public.econ_lessons l where p.lesson=l.id and p.student=uid
       and l.id=(payload->>'id')::uuid and l.ended_at is null and l.expires_at>now_at;
     if not found then return '{}'::jsonb; end if;
-    return jsonb_build_object('id',payload->>'id','game',public.econ_lesson_game((payload->>'id')::uuid,uid));
+    return jsonb_build_object('id',payload->>'id','game',public.econ_lesson_game((payload->>'id')::uuid,uid),
+        'test',public.econ_lesson_open_test((payload->>'id')::uuid));
   end if;
   return jsonb_build_object('id',lesson.id);
 end;
