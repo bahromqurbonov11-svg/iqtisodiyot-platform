@@ -130,6 +130,7 @@ export function StudentLessonPage() {
   const [joined, setJoined] = useState(() => localStorage.getItem(key) ?? undefined);
   // Yakunlangan dars: natija chiqib turishi uchun eslab qolinadi.
   const [ended, setEnded] = useState<string>();
+  const [reminder, setReminder] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -147,6 +148,7 @@ export function StudentLessonPage() {
     localStorage.setItem(key, data.id);
     window.dispatchEvent(new Event('lesson-presence-joined'));
     setJoined(data.id);
+    setReminder(true);
     setEnded(undefined);
     setCode('');
     setMessage('');
@@ -157,6 +159,13 @@ export function StudentLessonPage() {
     <Button type="submit" disabled={busy || code.length !== 6}>{tr('Darsga qo‘shilish')}</Button>
     {message && <p role="status">{message}</p>}
   </form>;
+  if (joined && reminder) return <div className="stack"><PageHeader title={tr('Jonli dars')} />
+    <Card title={tr('Telefoningizni “Bezovta qilmang” rejimiga qo‘ying')}>
+      <div className="stack">
+        <p>{tr('Dars paytida xabar yoki qo‘ng‘iroq chalg‘itmasin. Test vaqtida boshqa ilovaga o‘tsangiz, bu saytdan chiqish deb hisoblanadi.')}</p>
+        <Button autoFocus onClick={() => setReminder(false)}>{tr('Davom etish')}</Button>
+      </div>
+    </Card></div>;
   return <div className="stack"><PageHeader title={tr('Jonli dars')} />
     {user && <StudentLessonStage key={joined ?? ended ?? 'last'} lesson={joined ?? ended} student={user.id} />}
     {joined ? <details className="lesson-other"><summary>{tr('Boshqa darsga qo‘shilish')}</summary>{form}</details>

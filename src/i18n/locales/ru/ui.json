@@ -1438,5 +1438,21 @@
 "{0} (hisoblangan)": "{0} (рассчитано)",
 "Baho yo‘q": "Нет оценки",
 "Darsda test ketmoqda": "На уроке идёт тест",
-"Testga kirish": "Открыть тест"
+"Testga kirish": "Открыть тест",
+"Qavs ichida: test paytida saytdan ikki marta chiqqan talabaning haqiqiy natijasi. U rasmiy hisoblanmaydi.": "В скобках — фактический результат студента, который дважды покинул сайт во время теста. Он не считается официальным.",
+"Test paytida saytdan ikki marta chiqdingiz, shuning uchun natijangiz rasmiy hisoblanmadi. Qavs ichida haqiqiy natijangiz turibdi.": "Вы дважды покинули сайт во время теста, поэтому результат не засчитан официально. В скобках ваш фактический результат.",
+"Siz saytdan ikkinchi marta chiqib ketdingiz": "Вы покинули сайт во второй раз",
+"Natijangiz rasmiy hisoblanmaydi: reytingda 0 turadi, haqiqiy natijangiz qavs ichida ko‘rsatiladi. Testni davom ettirishingiz mumkin.": "Результат не будет официальным: в рейтинге будет 0, а фактический результат — в скобках. Тест можно продолжить.",
+"Test paytida saytdan ikki marta chiqqaningiz uchun {0} ta to‘g‘ri javobingiz hisoblanmadi.": "Вы дважды покинули сайт во время теста, поэтому не засчитано верных ответов: {0}.",
+"saytdan chiqqani uchun {0} ta to‘g‘ri javob hisoblanmadi": "из-за выхода с сайта не засчитано верных ответов: {0}",
+"{0} / {1} savolga javob berdi": "Ответов: {0} из {1}",
+"Jonli reyting": "Рейтинг в реальном времени",
+"Bu savolga javobingiz qabul qilingan.": "Ваш ответ на этот вопрос принят.",
+"Boshqa savolga o‘tsangiz, javobingiz qabul qilinadi va uni o‘zgartirib bo‘lmaydi.": "Когда перейдёте к другому вопросу, ответ будет принят и изменить его нельзя.",
+"Siz test paytida saytdan chiqib, yana qaytib kirdingiz. Shu holat yana takrorlansa, test natijangiz bekor qilinadi.": "Вы вышли с сайта во время теста и вернулись. Если это повторится, результат теста будет аннулирован.",
+"Ogohlantirish": "Предупреждение",
+"Tanishdim va davom etish": "Ознакомлен, продолжить",
+"Telefoningizni “Bezovta qilmang” rejimiga qo‘ying": "Включите на телефоне режим «Не беспокоить»",
+"Dars paytida xabar yoki qo‘ng‘iroq chalg‘itmasin. Test vaqtida boshqa ilovaga o‘tsangiz, bu saytdan chiqish deb hisoblanadi.": "Пусть сообщения и звонки не отвлекают на уроке. Переход в другое приложение во время теста считается выходом с сайта.",
+"Nima uchun shunday": "Почему так"
 }

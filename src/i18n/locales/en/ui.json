@@ -1438,5 +1438,21 @@
 "{0} (hisoblangan)": "{0} (calculated)",
 "Baho yo‘q": "No grade",
 "Darsda test ketmoqda": "A test is running in the lesson",
-"Testga kirish": "Open the test"
+"Testga kirish": "Open the test",
+"Qavs ichida: test paytida saytdan ikki marta chiqqan talabaning haqiqiy natijasi. U rasmiy hisoblanmaydi.": "In brackets: the real score of a student who left the site twice during the test. It is not official.",
+"Test paytida saytdan ikki marta chiqdingiz, shuning uchun natijangiz rasmiy hisoblanmadi. Qavs ichida haqiqiy natijangiz turibdi.": "You left the site twice during the test, so your result is not official. Your real score is in brackets.",
+"Siz saytdan ikkinchi marta chiqib ketdingiz": "You left the site a second time",
+"Natijangiz rasmiy hisoblanmaydi: reytingda 0 turadi, haqiqiy natijangiz qavs ichida ko‘rsatiladi. Testni davom ettirishingiz mumkin.": "Your result will not be official: the ranking shows 0, with your real score in brackets. You can continue the test.",
+"Test paytida saytdan ikki marta chiqqaningiz uchun {0} ta to‘g‘ri javobingiz hisoblanmadi.": "You left the site twice during the test, so {0} of your correct answers were not counted.",
+"saytdan chiqqani uchun {0} ta to‘g‘ri javob hisoblanmadi": "{0} correct answers not counted for leaving the site",
+"{0} / {1} savolga javob berdi": "{0} of {1} answered",
+"Jonli reyting": "Live ranking",
+"Bu savolga javobingiz qabul qilingan.": "Your answer to this question is locked in.",
+"Boshqa savolga o‘tsangiz, javobingiz qabul qilinadi va uni o‘zgartirib bo‘lmaydi.": "When you go to another question, your answer is locked in and cannot be changed.",
+"Siz test paytida saytdan chiqib, yana qaytib kirdingiz. Shu holat yana takrorlansa, test natijangiz bekor qilinadi.": "You left the site during the test and came back. If it happens again, your test result will be cancelled.",
+"Ogohlantirish": "Warning",
+"Tanishdim va davom etish": "I understand, continue",
+"Telefoningizni “Bezovta qilmang” rejimiga qo‘ying": "Turn on “Do Not Disturb” on your phone",
+"Dars paytida xabar yoki qo‘ng‘iroq chalg‘itmasin. Test vaqtida boshqa ilovaga o‘tsangiz, bu saytdan chiqish deb hisoblanadi.": "Keep messages and calls from distracting you in class. Switching to another app during a test counts as leaving the site.",
+"Nima uchun shunday": "Why it is so"
 }

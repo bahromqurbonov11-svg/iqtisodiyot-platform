@@ -9,6 +9,7 @@ import {
 } from '@/services/lessonTest.service';
 import { intlLocale, tr, useI18n } from '@/i18n';
 import { useTexts } from '@/i18n/remote';
+import { useAwayRule } from './useAwayRule';
 import './lesson-test.css';
 
 const letter = (i: number) => String.fromCharCode(65 + i);
@@ -29,14 +30,31 @@ function useCountdown(test: LessonTest | undefined, offset: number) {
   return { before: until(test?.startsAt), left: until(test?.deadline) };
 }
 
-function Ranking({ rows, count }: { rows: RankRow[]; count: number }) {
-  return rows.length ? <ol className="lesson-rank">{rows.map((row, i) =>
+/** Rasmiy natija; saytdan ikki marta chiqqan bo‘lsa, 0 va qavsda haqiqiysi. */
+const score = (row: RankRow, count: number) => row.correct + (row.void ? ' (' + row.actual + ')' : '') + ' / ' + count;
+
+function Ranking({ rows, count, live = false }: { rows: RankRow[]; count: number; live?: boolean }) {
+  return rows.length ? <><ol className="lesson-rank">{rows.map((row, i) =>
     <li key={i} className={row.mine ? 'is-mine' : ''} aria-current={row.mine || undefined}>
       <b>{row.place}</b>
       <span>{row.name}{row.mine && ' · ' + tr('siz')}
-        {row.answered < count && <small>{tr('{0} ta savol javobsiz', count - row.answered)}</small>}</span>
-      <strong>{row.correct} / {count}</strong>
-    </li>)}</ol> : <p>{tr('Bu testda hech kim qatnashmadi.')}</p>;
+        {live ? <small>{tr('{0} / {1} savolga javob berdi', row.answered, count)}</small> : row.answered < count && <small>{tr('{0} ta savol javobsiz', count - row.answered)}</small>}</span>
+      <strong>{live ? row.void ? '0 (' + row.actual + ')' : row.correct : score(row, count)}</strong>
+    </li>)}</ol>
+    {rows.some(row => row.void) && <p className="small muted">{tr('Qavs ichida: test paytida saytdan ikki marta chiqqan talabaning haqiqiy natijasi. U rasmiy hisoblanmaydi.')}</p>}</> : <p>{tr('Bu testda hech kim qatnashmadi.')}</p>;
+}
+
+/** Test ketayotganda doskada turadigan reyting: faqat qabul qilingan javoblar sanaladi. */
+function LiveRanking({ rows, test, left }: { rows: RankRow[]; test: LessonTest; left: number }) {
+  const root = useRef<HTMLElement>(null);
+  return <section className="card card--pad lesson-board lesson-live stack" ref={root}>
+    <div className="lesson-board__bar"><h3 className="card__title">{tr('Jonli reyting')}</h3>
+      <strong className="lesson-live__clock" aria-label={tr('Qolgan vaqt')}>{clock(left)}</strong>
+      <Button size="sm" variant="secondary" onClick={() => {
+        if (document.fullscreenElement) void document.exitFullscreen(); else void root.current?.requestFullscreen?.();
+      }}>{tr('To‘liq ekran')}</Button></div>
+    <Ranking rows={rows} count={test.count} live />
+  </section>;
 }
 
 /* ------------------------------- TALABA ------------------------------- */
@@ -60,13 +78,14 @@ export function StudentLessonStage({ lesson, student }: { lesson?: string; stude
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [questions, setQuestions] = useState<{ id: string; items: { question: string; options: string[] }[] }>();
   const [index, setIndex] = useState(0);
+  const [locked, setLocked] = useState<number[]>([]);
   const [unsaved, setUnsaved] = useState(0);
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const offset = useRef(0);
   const have = useRef<string | undefined>(undefined);
-  const queue = useRef(new Map<number, number>());
+  const queue = useRef(new Map<number, { choice: number; lock: boolean }>());
   const sending = useRef(false);
   const polling = useRef(false);
 
@@ -84,6 +103,7 @@ export function StudentLessonStage({ lesson, student }: { lesson?: string; stude
       setUnsaved(0);
       setQuestions({ id: data.test.id, items: data.questions });
       setAnswers(data.answers ?? {});
+      setLocked(data.locked ?? []);
       const first = data.questions.findIndex((_, i) => data.answers?.[i] === undefined);
       setIndex(first < 0 ? data.questions.length - 1 : first);
       setConfirming(false);
@@ -108,12 +128,12 @@ export function StudentLessonStage({ lesson, student }: { lesson?: string; stude
   const flush = useCallback(async () => {
     if (sending.current) return;
     sending.current = true;
-    for (const [question, choice] of [...queue.current]) {
+    for (const [question, item] of [...queue.current]) {
       const id = have.current;
-      const { error } = await lessonTest('answer', { id, question, choice });
+      const { error } = await lessonTest('answer', { id, question, ...item });
       if (id !== have.current) break;
       if (error && error !== 'Test closed') break;
-      if (queue.current.get(question) === choice) queue.current.delete(question);
+      if (queue.current.get(question) === item) queue.current.delete(question);
     }
     setUnsaved(queue.current.size);
     sending.current = false;
@@ -130,13 +150,26 @@ export function StudentLessonStage({ lesson, student }: { lesson?: string; stude
   const items = questions && questions.id === test?.id ? questions.items : undefined;
   const running = Boolean(test && !test.closed && !state?.done);
   useWakeLock(running);
+  const away = useAwayRule(test?.id, student, running && Boolean(items) && before <= 0, state?.away);
   useTexts((items ?? []).flatMap(item => [item.question, ...item.options]));
 
   function choose(choice: number) {
     setAnswers(current => ({ ...current, [index]: choice }));
-    queue.current.set(index, choice);
+    queue.current.set(index, { choice, lock: false });
     setUnsaved(queue.current.size);
     void flush();
+  }
+  /** Boshqa savolga o‘tilsa, shu savoldagi javob qabul qilinadi va endi o‘zgarmaydi. */
+  function go(next: number) {
+    const choice = answers[index];
+    if (next !== index && choice !== undefined && !locked.includes(index)) {
+      setLocked([...locked, index]);
+      queue.current.set(index, { choice, lock: true });
+      setUnsaved(queue.current.size);
+      void flush();
+    }
+    setIndex(next);
+    setConfirming(false);
   }
   async function finish() {
     if (!test) return;
@@ -150,6 +183,7 @@ export function StudentLessonStage({ lesson, student }: { lesson?: string; stude
     const grade = state?.ended ? state.grade : undefined;
     if (!grade || !state?.startedAt) return null;
     return <Card title={tr('Dars natijangiz')} subtitle={dateOf(state.startedAt)}>
+      {grade.void > 0 && <p>{tr('Test paytida saytdan ikki marta chiqqaningiz uchun {0} ta to‘g‘ri javobingiz hisoblanmadi.', grade.void)}</p>}
       {grade.total ? <div className="lesson-grade"><b>{grade.grade}</b>
         <p>{tr('{0} ta topshiriqdan {1} tasi to‘g‘ri ({2}%)', grade.total, grade.correct, grade.percent ?? 0)}</p></div>
         : grade.grade ? <div className="lesson-grade"><b>{grade.grade}</b><p>{tr('Bahoni o‘qituvchi qo‘ydi.')}</p></div>
@@ -163,8 +197,9 @@ export function StudentLessonStage({ lesson, student }: { lesson?: string; stude
   if (test.closed) {
     const mine = state.ranking?.find(row => row.mine);
     return <>
-      {mine && <Card title={tr('Test natijangiz')}><div className="lesson-grade"><b>{mine.correct} / {test.count}</b>
-        <p>{tr('{0}-o‘rin', mine.place)}</p></div></Card>}
+      {mine && <Card title={tr('Test natijangiz')}><div className="lesson-grade"><b>{score(mine, test.count)}</b>
+        <p>{tr('{0}-o‘rin', mine.place)}</p></div>
+        {mine.void && <p>{tr('Test paytida saytdan ikki marta chiqdingiz, shuning uchun natijangiz rasmiy hisoblanmadi. Qavs ichida haqiqiy natijangiz turibdi.')}</p>}</Card>}
       <Card title={tr('Reyting')} subtitle={tr('{0} ta savoldan to‘g‘ri javoblar', test.count)}>
         <Ranking rows={state.ranking ?? []} count={test.count} /></Card>
     </>;
@@ -175,6 +210,16 @@ export function StudentLessonStage({ lesson, student }: { lesson?: string; stude
     <p className="lesson-count" role="timer">{before || '…'}</p>
     <p>{tr('{0} ta savol. Hamma bir vaqtda boshlaydi.', test.count)}</p></Card>;
 
+  if (away.warning) return <Card className="lesson-away">
+    <div className="stack" role="alertdialog" aria-labelledby="lesson-away-title" aria-describedby="lesson-away-text">
+      <h2 id="lesson-away-title">{away.warning > 1 ? tr('Siz saytdan ikkinchi marta chiqib ketdingiz') : tr('Ogohlantirish')}</h2>
+      <p id="lesson-away-text">{away.warning > 1
+        ? tr('Natijangiz rasmiy hisoblanmaydi: reytingda 0 turadi, haqiqiy natijangiz qavs ichida ko‘rsatiladi. Testni davom ettirishingiz mumkin.')
+        : tr('Siz test paytida saytdan chiqib, yana qaytib kirdingiz. Shu holat yana takrorlansa, test natijangiz bekor qilinadi.')}</p>
+      <p>{tr('Qolgan vaqt')}: <strong>{clock(left)}</strong></p>
+      <Button autoFocus onClick={away.accept}>{away.warning > 1 ? tr('Davom etish') : tr('Tanishdim va davom etish')}</Button>
+    </div></Card>;
+
   const item = items[index];
   const missing = items.filter((_, i) => answers[i] === undefined).length;
   return <Card className="test-question">
@@ -183,22 +228,24 @@ export function StudentLessonStage({ lesson, student }: { lesson?: string; stude
     <TestCopyGuard>
       <h2>{tr(item.question)}</h2>
       <div className="stack">{optionOrder(test.id + student + index).map((choice, place) =>
-        <button key={index + '-' + choice} type="button" aria-pressed={answers[index] === choice} disabled={left <= 0}
+        <button key={index + '-' + choice} type="button" aria-pressed={answers[index] === choice} disabled={left <= 0 || locked.includes(index)}
           className={'test-option' + (answers[index] === choice ? ' is-picked' : '')} onClick={() => choose(choice)}>
           <b aria-hidden>{letter(place)}</b><span>{tr(item.options[choice])}</span>
         </button>)}</div>
     </TestCopyGuard>
+    <p className="small muted">{locked.includes(index) ? tr('Bu savolga javobingiz qabul qilingan.')
+      : tr('Boshqa savolga o‘tsangiz, javobingiz qabul qilinadi va uni o‘zgartirib bo‘lmaydi.')}</p>
     <div className="lesson-steps">
-      <Button variant="secondary" disabled={!index} onClick={() => { setIndex(index - 1); setConfirming(false); }}>{tr('Oldingi')}</Button>
+      <Button variant="secondary" disabled={!index} onClick={() => go(index - 1)}>{tr('Oldingi')}</Button>
       {index < items.length - 1
-        ? <Button onClick={() => setIndex(index + 1)}>{tr('Keyingi')}</Button>
-        : <Button disabled={busy || unsaved > 0} onClick={() => missing && !confirming ? setConfirming(true) : void finish()}>
+        ? <Button onClick={() => go(index + 1)}>{tr('Keyingi')}</Button>
+        : <Button disabled={busy || unsaved > 0 || away.pending} onClick={() => missing && !confirming ? setConfirming(true) : void finish()}>
           {confirming ? tr('Baribir yakunlash') : tr('Testni yakunlash')}</Button>}
     </div>
     {confirming && missing > 0 && <p role="alert">{tr('{0} ta savolga javob bermadingiz.', missing)}</p>}
     <nav className="lesson-dots" aria-label={tr('Savollar')}>{items.map((_, i) =>
       <button key={i} type="button" aria-label={tr('{0}-savol', i + 1)} aria-current={i === index || undefined}
-        className={answers[i] === undefined ? '' : 'is-done'} onClick={() => { setIndex(i); setConfirming(false); }}>{i + 1}</button>)}</nav>
+        className={answers[i] === undefined ? '' : 'is-done'} onClick={() => go(i)}>{i + 1}</button>)}</nav>
     {(failed || unsaved > 0) && <p role="status">{tr('Javob saqlanmoqda. Internet uzilgan bo‘lsa, sahifani yopmang.')}</p>}
   </Card>;
 }
@@ -267,7 +314,7 @@ export function TeacherLessonTest({ students, onRunning }: { students: number; o
   const count = sizes.includes(setup.count) ? setup.count : sizes.at(-1) ?? 5;
   const feedback = message && <p role="status">{message}</p>;
 
-  if (test && running) return <Card title={tr('Test ketmoqda')} subtitle={tr('{0} ta savol', test.count)}>
+  if (test && running) return <><Card title={tr('Test ketmoqda')} subtitle={tr('{0} ta savol', test.count)}>
     <p className="lesson-count" role="timer">{before > 0 ? before : clock(left)}</p>
     <p>{before > 0 ? tr('Test hamma telefonda birga boshlanadi.')
       : tr('{0} talaba testda, {1} tasi yakunladi. Darsga {2} talaba qo‘shilgan.', test.takers, test.finished, students)}</p>
@@ -275,7 +322,8 @@ export function TeacherLessonTest({ students, onRunning }: { students: number; o
       <Button variant="secondary" disabled={busy} onClick={() => void run('extend', { id: test.id })}>{tr('2 daqiqa qo‘shish')}</Button>
       <Button disabled={busy} onClick={() => void run('close', { id: test.id })}>{tr('Testni yakunlash')}</Button>
     </div>{feedback}
-  </Card>;
+  </Card>
+  {before <= 0 && Boolean(state.ranking?.length) && <LiveRanking rows={state.ranking!} test={test} left={left} />}</>;
 
   if (test && !creating) return <>
     {analysing && state.analysis ? <Analysis rows={state.analysis} close={() => setAnalysing(false)} />
@@ -310,7 +358,7 @@ function Analysis({ rows, close }: { rows: AnalysisRow[]; close: () => void }) {
   const root = useRef<HTMLElement>(null);
   const [position, setPosition] = useState<number>();
   const [revealed, setRevealed] = useState<number[]>([]);
-  useTexts(rows.flatMap(row => [row.question, ...row.options]));
+  useTexts(rows.flatMap(row => [row.question, ...row.options, ...(row.why ? [row.why] : [])]));
   const row = position === undefined ? undefined : rows[position];
   const open = Boolean(row && revealed.includes(row.number));
   const summary = (item: AnalysisRow) => {
@@ -342,6 +390,7 @@ function Analysis({ rows, close }: { rows: AnalysisRow[]; close: () => void }) {
       <ul className="lesson-options">{row.options.map((option, i) => <li key={i} className={open && i === row.answer ? 'is-right' : ''}>
         <b aria-hidden>{letter(i)}</b><span>{tr(option)}{open && i === row.answer && <small>{tr('To‘g‘ri javob')}</small>}</span>
         {open && <em>{tr('{0} talaba', row.picks[i])}</em>}</li>)}</ul>
+      {open && row.why && <div className="lesson-why"><strong>{tr('Nima uchun shunday')}</strong><p>{tr(row.why)}</p></div>}
       <div className="presentation-actions">
         {!open && <Button onClick={() => setRevealed([...revealed, row.number])}>{tr('Javobni bilish')}</Button>}
         <Button variant="secondary" disabled={!position} onClick={() => setPosition(position! - 1)}>{tr('Oldingi')}</Button>
@@ -374,7 +423,8 @@ export function LessonGradesCard() {
   return <Card title={tr('Dars baholari')} subtitle={grades.startedAt && dateOf(grades.startedAt)}>
     <p className="small muted">{tr('Test, aralash o‘yin va Battle natijalari jamlangan: 90% dan 5, 70% dan 4, 60% dan 3. Bahoni o‘zgartirishingiz mumkin, talaba faqat o‘z bahosini ko‘radi.')}</p>
     <ul className="lesson-grades">{rows.map(row => <li key={row.id}>
-      <span>{row.name}<small>{row.total ? row.correct + ' / ' + row.total + ' · ' + row.percent + '%' : tr('Javob yo‘q')}</small></span>
+      <span>{row.name}<small>{row.total ? row.correct + ' / ' + row.total + ' · ' + row.percent + '%' : tr('Javob yo‘q')}
+        {row.void > 0 && ' · ' + tr('saytdan chiqqani uchun {0} ta to‘g‘ri javob hisoblanmadi', row.void)}</small></span>
       <select className="search-control" aria-label={tr('{0} bahosi', row.name)} disabled={busy}
         value={row.grade ?? ''} onChange={event => void change(row, event.target.value)}>
         <option value="">{row.suggested ? tr('{0} (hisoblangan)', row.suggested) : tr('Baho yo‘q')}</option>
