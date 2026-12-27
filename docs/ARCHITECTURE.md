@@ -69,6 +69,22 @@ Hozir `demoAuthProvider` — haqiqiy kirish yo‘q, faqat “demo ko‘rish reji
   so‘zlari bazada (`chizma <nom>` kaliti). Chizma almashsa, ikkalasi ham yangilanadi; ungacha asl rasm ko‘rinadi.
 - Fayllar `src/services/download.ts` orqali olinadi: ulanish qotib qolsa, yopilib to‘xtagan joyidan davom etadi.
 
+## Jonli darsdagi umumiy test
+
+- Baza: `docs/live-lesson.sql`, so‘ng `docs/lesson-test.sql`. Hamma amal `econ_lesson_test` funksiyasi orqali, jadvallar yopiq.
+- Test ochilsa, `econ_live_lesson` ning `ping` javobidagi `test` talabani jonli dars sahifasiga olib keladi; savollar
+  serverdagi `starts_at` vaqtida hammaga birga ochiladi. Bir vaqtda bitta mashg‘ulot: testdan oldingi o‘yin qayta chaqirilmaydi.
+- Savol raqami hammada bir xil, variantlar tartibi har talabada boshqacha. Kalit faqat test yopilgach, faqat o‘qituvchiga beriladi.
+- Tahlildagi izoh `econ_test_explanations` jadvalidan olinadi. Izohi yozilmagan savolda faqat to‘g‘ri javob chiqadi.
+- Baho saqlanmaydi, `econ_lesson_scores` uni javoblardan hisoblaydi (sillabus: 90, 70, 60%). `econ_lesson_grades` da faqat
+  o‘qituvchi o‘zgartirgan baholar turadi. Talaba javob bermagan mashg‘ulot hisobga kirmaydi.
+- Test ketayotganda reyting faqat o‘qituvchiga beriladi (doska). Unda faqat qabul qilingan (`locked`) javoblar sanaladi: talaba
+  boshqa savolga o‘tsa, javob qotadi. Aks holda javobni almashtirib, ballga qarab to‘g‘risini topish mumkin bo‘lardi.
+- Saytdan chiqish (`useAwayRule.ts`): 3 soniyadan uzoq chiqib qaytish sanaladi (`econ_lesson_takers.away_count`, faqat oshadi).
+  Birinchisida ogohlantirish, ikkinchisidan keyin test davom etadi, lekin reyting va bahoda natija 0, haqiqiysi qavsda.
+  Brauzer ekran qulflanishi yoki qo‘ng‘iroqni saytdan chiqishdan ajrata olmaydi; o‘qituvchi bahoni o‘zgartira oladi.
+- Har javob savol (`ref`) va mavzu bilan saqlanadi: keyingi analitika shu jadvallardan oladi. Mavzu ochilishiga ta’sir qilmaydi.
+
 ## O‘quv materiallari (v0.3.0 dan)
 
 - Fayllar: `public/materials/<topic_id>/<turkum>/` (hozir faqat `taqdimotlar`).

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { useNavigate, type createHashRouter } from 'react-router-dom';
+import type { createHashRouter } from 'react-router-dom';
 import { paths } from '@/navigation/paths';
 import { Button, Card, PageHeader } from '@/components/ui';
 import { useAuth } from '@/services/auth/AuthContext';
 import { supabase } from '@/services/supabase';
 import { attemptRunning } from '@/services/useAwayReset';
 import { intlLocale, tr, useI18n } from '@/i18n';
+import { LessonGradesCard, StudentLessonStage, TeacherLessonTest } from './LessonTest';
 
 const keyFor = (id: string) => 'econ-live-lesson:' + id;
 const lessonCall = (action: string, payload: object = {}) =>
@@ -17,11 +18,12 @@ type Student = { id: string; name: string; online: boolean; changedAt: string; s
 type LessonGame = { kind: 'jonli' | 'battle' | 'debat'; code: string };
 const gamePath = (game: LessonGame) => paths.game(game.kind) + '?xona=' + game.code + '&dars=' + game.code;
 const openedKey = (id: string) => 'econ-lesson-game:' + id;
+const openedTestKey = (id: string) => 'econ-lesson-test:' + id;
 type Lesson = { id: string; code: string; students: Student[] };
 
 /**
- * Talabaning darsdagi holati. O‘qituvchi dars ichida o‘yin ochsa, u talabaning ekranida bir marta o‘zi ochiladi.
- * Test ketayotgan bo‘lsa yoki talaba o‘yindan chiqqan bo‘lsa, o‘rniga pastda kirish tugmasi turadi.
+ * Talabaning darsdagi holati. O‘qituvchi dars ichida umumiy test yoki o‘yin ochsa, u talabaning ekranida bir marta o‘zi ochiladi.
+ * Mustaqil test ketayotgan bo‘lsa yoki talaba mashg‘ulotdan chiqqan bo‘lsa, o‘rniga pastda kirish tugmasi turadi.
  */
 export function LessonPresence({ router }: { router: ReturnType<typeof createHashRouter> }) {
   useI18n();
@@ -31,6 +33,7 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
   const [confirmed, setConfirmed] = useState<{ student: string; lesson: string }>();
   const [connected, setConnected] = useState(false);
   const [game, setGame] = useState<LessonGame>();
+  const [test, setTest] = useState<string>();
   const place = useSyncExternalStore(router.subscribe, () => router.state.location);
   useEffect(() => {
     if (!id) return;
@@ -45,7 +48,8 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
       if (pending) { repeat = true; return; }
       pending = true;
       const path = location.hash.slice(1);
-      const section = path.startsWith('/oyinlar/battle') ? tr('Battle')
+      const section = path.startsWith(paths.cabinetLesson) ? tr('Jonli dars')
+        : path.startsWith('/oyinlar/battle') ? tr('Battle')
         : path.startsWith('/oyinlar') ? tr('O‘yinlar')
         : path.startsWith('/test') ? tr('Testlar')
         : path.startsWith('/materiallar') ? tr('Materiallar')
@@ -67,9 +71,17 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
             const inTest = at.pathname.startsWith(paths.tests) && attemptRunning();
             if (!inTest && !isAt(at, next)) void router.navigate(gamePath(next));
           }
+          const openTest = (data.test ?? undefined) as string | undefined;
+          setTest(openTest);
+          if (openTest && visible && sessionStorage.getItem(openedTestKey(id)) !== openTest) {
+            sessionStorage.setItem(openedTestKey(id), openTest);
+            const at = router.state.location.pathname;
+            if (at !== paths.cabinetLesson && !(at.startsWith(paths.tests) && attemptRunning())) void router.navigate(paths.cabinetLesson);
+          }
         } else {
           setConfirmed(undefined);
           setGame(undefined);
+          setTest(undefined);
           localStorage.removeItem(key);
           window.dispatchEvent(new Event('lesson-presence-ended'));
         }
@@ -101,6 +113,9 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
     ? <>{game && !isAt(place, game) && <div className="lesson-game" role="status">
       <span>{tr('O‘qituvchi o‘yin ochdi')}</span>
       <Button size="sm" onClick={() => void router.navigate(gamePath(game))}>{tr('O‘yinga kirish')}</Button>
+    </div>}{test && place.pathname !== paths.cabinetLesson && <div className="lesson-game" role="status">
+      <span>{tr('Darsda test ketmoqda')}</span>
+      <Button size="sm" onClick={() => void router.navigate(paths.cabinetLesson)}>{tr('Testga kirish')}</Button>
     </div>}<div className="student-live-badge" role="status">{connected ? tr('🟢 Jonli darsdasiz') : tr('Dars bilan aloqa tiklanmoqda')}</div></> : null;
 }
 
@@ -111,22 +126,18 @@ function isAt(at: { pathname: string; search: string }, game: LessonGame) {
 export function StudentLessonPage() {
   useI18n();
   const { user } = useAuth();
-  const navigate = useNavigate();
   const key = keyFor(user?.id ?? '');
-  const [joined, setJoined] = useState(() => Boolean(localStorage.getItem(key)));
+  const [joined, setJoined] = useState(() => localStorage.getItem(key) ?? undefined);
+  // Yakunlangan dars: natija chiqib turishi uchun eslab qolinadi.
+  const [ended, setEnded] = useState<string>();
+  const [reminder, setReminder] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [redirecting, setRedirecting] = useState(false);
   useEffect(() => {
-    if (!redirecting) return;
-    const timer = window.setTimeout(() => navigate(paths.home, { replace: true }), 3000);
-    return () => window.clearTimeout(timer);
-  }, [navigate, redirecting]);
-  useEffect(() => {
-    const ended = () => setJoined(false);
-    window.addEventListener('lesson-presence-ended', ended);
-    return () => window.removeEventListener('lesson-presence-ended', ended);
+    const finish = () => setJoined(current => { if (current) setEnded(current); return undefined; });
+    window.addEventListener('lesson-presence-ended', finish);
+    return () => window.removeEventListener('lesson-presence-ended', finish);
   }, []);
   async function join(event: FormEvent) {
     event.preventDefault();
@@ -136,20 +147,29 @@ export function StudentLessonPage() {
     if (error || !data?.id) { setMessage(tr('Darsga qo‘shilmadi. Kodni tekshirib, qayta urining.')); return; }
     localStorage.setItem(key, data.id);
     window.dispatchEvent(new Event('lesson-presence-joined'));
-    setJoined(true);
+    setJoined(data.id);
+    setReminder(true);
+    setEnded(undefined);
+    setCode('');
     setMessage('');
-    setRedirecting(true);
   }
+  const form = <form className="stack" onSubmit={event => void join(event)}>
+    <label>{tr('Dars kodi')}{' '}<input className="search-control" inputMode="numeric" maxLength={6} value={code}
+      onChange={event => setCode(event.target.value.replace(/\D/g, ''))} /></label>
+    <Button type="submit" disabled={busy || code.length !== 6}>{tr('Darsga qo‘shilish')}</Button>
+    {message && <p role="status">{message}</p>}
+  </form>;
+  if (joined && reminder) return <div className="stack"><PageHeader title={tr('Jonli dars')} />
+    <Card title={tr('Telefoningizni “Bezovta qilmang” rejimiga qo‘ying')}>
+      <div className="stack">
+        <p>{tr('Dars paytida xabar yoki qo‘ng‘iroq chalg‘itmasin. Test vaqtida boshqa ilovaga o‘tsangiz, bu saytdan chiqish deb hisoblanadi.')}</p>
+        <Button autoFocus onClick={() => setReminder(false)}>{tr('Davom etish')}</Button>
+      </div>
+    </Card></div>;
   return <div className="stack"><PageHeader title={tr('Jonli dars')} />
-    <Card title={joined ? tr('Darsga qo‘shildingiz') : tr('Darsga qo‘shilish')}>
-      {joined && <p role="status">{redirecting ? tr('Darsga muvaffaqiyatli qo‘shildingiz. 3 soniyadan keyin bosh sahifa ochiladi.') : tr('Saytdagi mashg‘ulotingizni odatdagidek davom ettiring.')}</p>}
-      {!redirecting && <form className="stack" onSubmit={event => void join(event)}>
-        <label>{tr('Dars kodi')}{' '}<input className="search-control" inputMode="numeric" maxLength={6} value={code}
-          onChange={event => setCode(event.target.value.replace(/\D/g, ''))} /></label>
-        <Button type="submit" disabled={busy || code.length !== 6}>{joined ? tr('Boshqa darsga qo‘shilish') : tr('Darsga qo‘shilish')}</Button>
-      </form>}
-      {message && <p role="status">{message}</p>}
-    </Card>
+    {user && <StudentLessonStage key={joined ?? ended ?? 'last'} lesson={joined ?? ended} student={user.id} />}
+    {joined ? <details className="lesson-other"><summary>{tr('Boshqa darsga qo‘shilish')}</summary>{form}</details>
+      : <Card title={tr('Darsga qo‘shilish')}>{form}</Card>}
   </div>;
 }
 
@@ -211,6 +231,7 @@ export function AdminLessonPage() {
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState<Student[]>([]);
   const [reportFailed, setReportFailed] = useState(false);
+  const [testRunning, setTestRunning] = useState(false);
   const previous = useRef<Lesson | undefined>(undefined);
   const pending = useRef(false);
   useEffect(() => {
@@ -260,25 +281,26 @@ export function AdminLessonPage() {
   const online = lesson?.students.filter(student => student.online) ?? [];
   const offline = lesson?.students.filter(student => !student.online) ?? [];
   return <div className="stack"><PageHeader title={tr('Jonli dars')} />
-    {!lesson ? <Card title={tr('Darsni boshlash')}>
+    {!lesson ? <><Card title={tr('Darsni boshlash')}>
       <form className="stack" onSubmit={event => { event.preventDefault(); void change('open'); }}>
         <label>{tr('6 raqamli dars kodi')}{' '}<input className="search-control" inputMode="numeric" maxLength={6} value={code}
           onChange={event => setCode(event.target.value.replace(/\D/g, ''))} /></label>
         <Button type="submit" disabled={code.length !== 6}>{tr('Darsni boshlash')}</Button>
       </form>
-    </Card> : <>
+    </Card><LessonGradesCard /></> : <>
       <Card title={tr('Dars kodi {0}', lesson.code)}>
         <p>{reportFailed ? tr('Aloqa tiklanishi kutilmoqda.') : tr('{0} ta saytda · {1} ta saytda ko‘rinmayapti', online.length, offline.length)}</p>
         <Button variant="secondary" onClick={() => void change('end')}>{tr('Darsni yakunlash')}</Button>
       </Card>
-      <Card title={tr('Dars ichida o‘yin boshlash')}>
+      <TeacherLessonTest key={lesson.id} students={lesson.students.length} onRunning={setTestRunning} />
+      {!testRunning && <Card title={tr('Dars ichida o‘yin boshlash')}>
         <p>{tr('Xona ochganingizdan so‘ng o‘yin darsdagi talabalar ekranida o‘zi ochiladi. Kod kiritish shart emas.')}</p>
         <div className="presentation-actions">
           <Button to={paths.game('jonli')} variant="secondary">{tr('Jonli aralash o‘yin')}</Button>
           <Button to={paths.game('battle')} variant="secondary">{tr('Battle')}</Button>
           <Button to={paths.game('debat')} variant="secondary">{tr('Debat')}</Button>
         </div>
-      </Card>
+      </Card>}
       {!reportFailed && <>
       <p role="alert">{notice.length > 0 && tr('{0} — saytda ko‘rinmayapti.', notice.map(student => student.name).join(', '))}</p>
       <Card title={tr('🟢 Saytda')}>
