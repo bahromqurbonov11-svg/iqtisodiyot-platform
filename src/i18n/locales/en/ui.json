@@ -1454,5 +1454,15 @@
 "Tanishdim va davom etish": "I understand, continue",
 "Telefoningizni “Bezovta qilmang” rejimiga qo‘ying": "Turn on “Do Not Disturb” on your phone",
 "Dars paytida xabar yoki qo‘ng‘iroq chalg‘itmasin. Test vaqtida boshqa ilovaga o‘tsangiz, bu saytdan chiqish deb hisoblanadi.": "Keep messages and calls from distracting you in class. Switching to another app during a test counts as leaving the site.",
-"Nima uchun shunday": "Why it is so"
+"Nima uchun shunday": "Why it is so",
+"O‘yinga ulanmoqda…": "Joining the game…",
+"Kod kiritish shart emas, o‘yin o‘zi ochiladi.": "No code needed, the game opens by itself.",
+"Siz jonli darsdasiz": "You are in the live lesson",
+"O‘qituvchi o‘yin boshlasa, u ekraningizda o‘zi ochiladi. Kod kiritish shart emas.": "When the teacher starts a game, it opens on your screen by itself. No code needed.",
+"Boshqa xonaga kod bilan qo‘shilish": "Join another room with a code",
+"O‘yin darsdagi talabalar ekranida o‘zi ochiladi.": "The game opens by itself on the screens of students in the lesson.",
+"Kechikkan talaba dars kodi bilan qo‘shiladi: {0}": "Late students join with the lesson code: {0}",
+"Darsda ochilgan o‘yin": "Game opened in the lesson",
+"O‘yinga qaytish": "Return to the game",
+"O‘yinni talabalar ekranida ochish": "Open the game on students’ screens"
 }

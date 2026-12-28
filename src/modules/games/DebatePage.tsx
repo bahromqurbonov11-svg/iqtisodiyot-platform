@@ -7,6 +7,7 @@ import { supabase } from '@/services/supabase';
 import { paths } from '@/navigation/paths';
 import { debatePresets } from '@/data/debates';
 import { catalogService } from '@/services/catalog.service';
+import { LessonRoomNote, LessonWaiting, lessonRoomCode, rememberLessonRoom, useActiveLesson } from '@/modules/lessons/lessonRoom';
 import './debate.css';
 import { localized, sourceText, tr, useI18n } from '@/i18n';
 
@@ -62,17 +63,27 @@ function DebateRoom() {
   const locked = useRef(false);
   const sequence = useRef(0);
   const roomId = debate?.code;
+  const lesson = useActiveLesson();
+  const fromLesson = params.has('dars');
+  const [rejected, setRejected] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const openedInLesson = lessonRoomCode(user?.id, 'debat', lesson);
 
   async function action(operation: string, payload: object = {}, target = roomId ?? code) {
-    if (locked.current) return;
+    if (locked.current) return true;
     locked.current = true;
+    let retry = false;
     const version = ++sequence.current;
     setBusy(true);
     setMessage('');
     const { data, error } = await supabase.rpc('econ_debate', { operation, room_code: target, payload });
     if (version === sequence.current) {
-      if (error || !data) setMessage(errorText(error?.message, operation));
-      else {
+      if (error || !data) {
+        // P0001 — server rad etdi; qolgan xatolar aloqa bilan bog‘liq.
+        retry = error?.code !== 'P0001';
+        setMessage(operation === 'join' && fromLesson && retry ? tr('Aloqa uzildi. Qayta ulanishga urinilmoqda.') : errorText(error?.message, operation));
+      } else {
+        if (operation === 'create' && user?.role === 'admin' && lesson) rememberLessonRoom(user.id, 'debat', lesson.id, (data as Debate).code);
         setDebate(data as Debate);
         setLost(false);
         if (operation === 'create' || operation === 'join') setParams(current => { const query = new URLSearchParams(current); query.set('xona', (data as Debate).code); return query; }, { replace: true });
@@ -80,12 +91,22 @@ function DebateRoom() {
     }
     setBusy(false);
     locked.current = false;
+    return retry;
   }
 
   // Havola yoki QR orqali kelgan talaba avtomatik qo‘shiladi; sahifa yangilansa xona tiklanadi.
   useEffect(() => {
-    if (user && savedCode.length === 6 && !roomId) void action('join', {}, savedCode);
-  }, [user, savedCode, roomId]);
+    if (!user || savedCode.length !== 6 || roomId) return;
+    let active = true;
+    let timer = 0;
+    void action('join', {}, savedCode).then(retry => {
+      if (!active) return;
+      // Darsdan kelgan talabada aloqa uzilsa, qayta uriniladi.
+      if (retry && fromLesson) timer = window.setTimeout(() => setAttempt(count => count + 1), 2000);
+      else setRejected(true);
+    });
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [user, savedCode, roomId, fromLesson, attempt]);
 
   useEffect(() => {
     if (!roomId || debate?.phase === 'finished') return;
@@ -106,24 +127,33 @@ function DebateRoom() {
     return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
   }, [roomId, debate?.phase]);
 
+  const createForm = user?.role === 'admin' && <CreateForm busy={busy} create={(question, options) => void action('create', { question, options }, '')} />;
+  const joinCard = <Card title={tr('Debatga qo‘shilish')}>
+    <form className="stack" onSubmit={event => { event.preventDefault(); void action('join'); }}>
+      <label htmlFor="debate-code">{tr('Xona kodi')}</label>
+      <input id="debate-code" className="search-control" value={code} maxLength={6} autoCapitalize="characters"
+        onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-F0-9]/g, ''))} />
+      <Button type="submit" disabled={busy || code.length !== 6}>{tr('Qo‘shilish')}</Button>
+    </form>
+  </Card>;
+
   return <div className="container page stack">
     <PageHeader title={tr('Debat')} description={tr('Fikringizni tanlang, asoslang va boshqalarning dalilini baholang.')}
       crumbs={[{ label: tr('O‘yinlar'), to: paths.games }, { label: tr('Debat') }]} />
     {!user ? <Card title={tr('Tizimga kirish')}><p>{tr('Debatga qatnashish uchun hisobingizga kiring.')}</p>
       <Button to={paths.login + (code ? '?debat=1&xona=' + encodeURIComponent(code) : '')}>{tr('Tizimga kirish')}</Button></Card>
       : !debate ? <>
-        {user.role === 'admin' && <CreateForm busy={busy} create={(question, options) => void action('create', { question, options }, '')} />}
-        <Card title={tr('Debatga qo‘shilish')}>
-          <form className="stack" onSubmit={event => { event.preventDefault(); void action('join'); }}>
-            <label htmlFor="debate-code">{tr('Xona kodi')}</label>
-            <input id="debate-code" className="search-control" value={code} maxLength={6} autoCapitalize="characters"
-              onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-F0-9]/g, ''))} />
-            <Button type="submit" disabled={busy || code.length !== 6}>{tr('Qo‘shilish')}</Button>
-          </form>
-        </Card>
+        {lesson === undefined ? <p role="status">{tr('Yuklanmoqda…')}</p>
+          : !lesson ? <>{createForm}{joinCard}</>
+          : user.role === 'admin' ? <>
+            {openedInLesson && <Card title={tr('Darsda ochilgan o‘yin')}>
+              <Button variant="secondary" disabled={busy} onClick={() => void action('state', {}, openedInLesson)}>{tr('O‘yinga qaytish')}</Button>
+            </Card>}
+            {createForm}
+          </> : <LessonWaiting joining={fromLesson && Boolean(savedCode) && !rejected} open={Boolean(savedCode) && !fromLesson}>{joinCard}</LessonWaiting>}
       </> : debate.host
-        ? <Board debate={debate} busy={busy} act={(op, payload) => void action(op, payload)} />
-        : <Phone debate={debate} busy={busy} act={(op, payload) => void action(op, payload)} />}
+        ? <Board debate={debate} lesson={openedInLesson === debate.code ? lesson : null} busy={busy} act={(op, payload) => void action(op, payload)} />
+        : <Phone debate={debate} fromLesson={fromLesson} busy={busy} act={(op, payload) => void action(op, payload)} />}
     {lost && <p role="status">{tr('Aloqa uzildi. Qayta ulanishga urinilmoqda.')}</p>}
     {message && <p role="status">{message}</p>}
   </div>;
@@ -172,7 +202,7 @@ function CreateForm({ busy, create }: { busy: boolean; create: (question: string
 }
 
 /** Proyektorga chiqariladigan o‘qituvchi oynasi. */
-function Board({ debate, busy, act }: { debate: Debate; busy: boolean; act: Act }) {
+function Board({ debate, lesson, busy, act }: { debate: Debate; lesson?: { code?: string } | null; busy: boolean; act: Act }) {
   useI18n();
   const root = useRef<HTMLDivElement>(null);
   const { phase, speech } = debate;
@@ -188,7 +218,7 @@ function Board({ debate, busy, act }: { debate: Debate; busy: boolean; act: Act 
 
   return <div className="debate-board stack" ref={root}>
     <div className="debate-bar">
-      <span>{tr('Xona kodi')}{' '}<strong className="debate-code">{debate.code}</strong></span>
+      {!lesson && <span>{tr('Xona kodi')}{' '}<strong className="debate-code">{debate.code}</strong></span>}
       <span>{tr('{0} ishtirokchi', debate.players)}</span>
       <Button variant="secondary" size="sm" onClick={() => {
         if (document.fullscreenElement) void document.exitFullscreen();
@@ -199,7 +229,8 @@ function Board({ debate, busy, act }: { debate: Debate; busy: boolean; act: Act 
     <p key={phase} className="debate-stage debate-in">{stages[phase]}</p>
     <h2 className="debate-question">{tr(debate.question)}</h2>
 
-    {phase === 'lobby' && <div className="debate-join">
+    {phase === 'lobby' && lesson && <LessonRoomNote code={lesson.code} />}
+    {phase === 'lobby' && !lesson && <div className="debate-join">
       <img src={qr} alt={tr('Debatga qo‘shilish uchun QR-kod')} />
       <p>{tr('Telefon kamerasi bilan QR-kodni skanerlang yoki saytda')}{' '}<strong>{tr('O‘yinlar → Debat')}</strong>{' '}{tr('bo‘limiga kirib, kodni yozing.')}</p>
     </div>}
@@ -259,7 +290,7 @@ function Board({ debate, busy, act }: { debate: Debate; busy: boolean; act: Act 
 }
 
 /** Talabaning telefon oynasi. */
-function Phone({ debate, busy, act }: { debate: Debate; busy: boolean; act: Act }) {
+function Phone({ debate, fromLesson, busy, act }: { debate: Debate; fromLesson: boolean; busy: boolean; act: Act }) {
   useI18n();
   const { phase, speech, side } = debate;
   const options = debate.options.map(option => tr(option));
@@ -268,7 +299,7 @@ function Phone({ debate, busy, act }: { debate: Debate; busy: boolean; act: Act 
   const mySide = side != null && debate.own === side;
   return <div className="stack">
     <Steps phase={phase} />
-    <Card key={phase} className="debate-in" title={stages[phase]} subtitle={tr('Xona {0}', debate.code)}>
+    <Card key={phase} className="debate-in" title={stages[phase]} subtitle={fromLesson ? undefined : tr('Xona {0}', debate.code)}>
       <div className="stack">
         <p className="debate-phone-question"><strong>{tr(debate.question)}</strong></p>
         {phase === 'lobby' && <><Waiting /><p role="status">{tr('Qo‘shildingiz. O‘qituvchi ovoz berishni boshlashini kuting.')}</p></>}

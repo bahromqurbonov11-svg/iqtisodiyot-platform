@@ -5,6 +5,7 @@ import { useAuth } from '@/services/auth/AuthContext';
 import { catalogService } from '@/services/catalog.service';
 import { supabase } from '@/services/supabase';
 import { paths } from '@/navigation/paths';
+import { LessonRoomNote, LessonWaiting, lessonRoomCode, rememberLessonRoom, useActiveLesson } from '@/modules/lessons/lessonRoom';
 import { Chart, GraphControls } from './GraphGame';
 import { graphQuestions } from './graph/questions';
 import { topicGameBank } from '@/data/topicGames';
@@ -50,6 +51,8 @@ export function BattlePage() {
 function LiveGame({ battle = false }: { battle?: boolean }) {
   useI18n();
   const { user } = useAuth();
+  const gameKind = battle ? 'battle' : 'jonli';
+  const lesson = useActiveLesson();
   const rpc = battle ? 'econ_battle' : 'econ_live_mixed';
   const roundSeconds = battle ? 30 : ROUND_SECONDS;
   const [params, setParams] = useSearchParams();
@@ -69,20 +72,28 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
   const roomId = room?.code;
   const savedCode = params.get('xona');
   const fromLesson = params.has('dars');
+  const [rejected, setRejected] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const openedInLesson = lessonRoomCode(user?.id, gameKind, lesson);
+  const lessonRoom = Boolean(room && (room.host ? openedInLesson === room.code : fromLesson));
   const seconds = room?.deadline
     ? Math.max(0, Math.min(roundSeconds, Math.ceil((Date.parse(room.deadline) - now - clockOffset.current) / 1000)))
     : roundSeconds;
 
   async function action(operation: string, payload: object = {}, overrideCode = roomId ?? code) {
-    if (locked.current) return;
+    if (locked.current) return true;
     locked.current = true;
+    let retry = false;
     const version = ++sequence.current;
     setBusy(true);
     setMessage('');
     const { data, error } = await supabase.rpc(rpc, { operation, room_code: overrideCode, payload });
     if (version === sequence.current) {
       if (error || !data) {
-        setMessage(error?.message === 'Topic unavailable' ? tr('Bu mavzu hozir siz uchun yopiq.')
+        // P0001 — server rad etdi; qolgan xatolar aloqa bilan bog‘liq.
+        retry = error?.code !== 'P0001';
+        setMessage(operation === 'join' && fromLesson && retry ? tr('Xona bilan aloqa uzildi. Sayt xonaga qayta ulanishga urinmoqda.')
+          : error?.message === 'Topic unavailable' ? tr('Bu mavzu hozir siz uchun yopiq.')
           : operation === 'join' ? tr('Xona topilmadi yoki mashg‘ulot tugagan.')
           : error?.message === 'Round closed' ? tr('Raund vaqti tugadi. Keyingi raundni kuting.')
           : error?.message === 'Waiting for answers' ? tr('Ayrim talabalar hali javob bermadi.')
@@ -94,6 +105,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
         setNow(Date.now());
         setRoom(next);
         setConnectionLost(false);
+        if (operation === 'create' && user?.role === 'admin' && lesson) rememberLessonRoom(user.id, gameKind, lesson.id, next.code);
         if (operation === 'create' || operation === 'join') {
           setParams(current => { const query = new URLSearchParams(current); query.set('xona', next.code); return query; }, { replace: true });
         }
@@ -101,13 +113,22 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
     }
     setBusy(false);
     locked.current = false;
+    return retry;
   }
 
   useEffect(() => {
     if (!user || !savedCode || roomId) return;
-    // Jonli darsdan kelgan talaba xonaga o‘zi qo‘shiladi.
-    if (fromLesson) { void action('join', {}, savedCode); return; }
     let active = true;
+    // Jonli darsdan kelgan talaba xonaga o‘zi qo‘shiladi; aloqa uzilsa, qayta uriniladi.
+    if (fromLesson) {
+      let timer = 0;
+      void action('join', {}, savedCode).then(retry => {
+        if (!active) return;
+        if (retry) timer = window.setTimeout(() => setAttempt(count => count + 1), 2000);
+        else setRejected(true);
+      });
+      return () => { active = false; window.clearTimeout(timer); };
+    }
     const version = sequence.current;
     void supabase.rpc(rpc, { operation: 'state', room_code: savedCode }).then(({ data, error }) => {
       if (!active || version !== sequence.current || error || !data) return;
@@ -116,7 +137,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
       setRoom(data);
     });
     return () => { active = false; };
-  }, [user, savedCode, roomId, rpc, fromLesson]);
+  }, [user, savedCode, roomId, rpc, fromLesson, attempt]);
 
   useEffect(() => {
     if (!roomId || room?.finished) return;
@@ -187,44 +208,54 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
       topic: 6, id: '6-' + next.id });
   }
 
+  const joinCard = <Card title={tr('Xonaga qo‘shilish')}>
+    <form className="stack" onSubmit={event => { event.preventDefault(); void action('join'); }}>
+      <label htmlFor="live-code">{tr('Xona kodi')}</label>
+      <input id="live-code" className="search-control" value={code} maxLength={6} autoCapitalize="characters"
+        onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-F0-9]/g, ''))} />
+      <Button type="submit" disabled={busy || code.length !== 6}>{tr('Qo‘shilish')}</Button>
+    </form>
+  </Card>;
+  const createCard = user && (battle ? user.role === 'student' || user.role === 'admin' : user.role === 'admin') && <Card title={battle ? tr('O‘yinni boshlash') : tr('Mashg‘ulot ochish')}><div className="stack">
+    <label>{battle ? tr('Savollar doirasi') : tr('Mavzu')}<select className="search-control" value={topic} onChange={event => setTopic(Number(event.target.value))}>
+      {battle && <><option value={0}>{tr('Umumiy savollar')}</option><option value={-1}>{tr('1-semestr')}</option></>}
+      {catalogService.getTopics().data.map(t => <option key={t.id} value={t.globalOrder}>{t.globalOrder}. {t.title}</option>)}
+    </select></label>
+    {battle && <>
+      <label>{tr('O‘yin turi')}<select className="search-control" value={battleMode} onChange={event => setBattleMode(event.target.value)}>
+        <option value="quiz">{tr('Viktorina')}</option><option value="mixed">{tr('Aralash · viktorina, grafik va moslashtirish')}</option>
+      </select></label>
+      <label>{tr('Savollar soni')}<select className="search-control" value={roundCount} onChange={event => setRoundCount(Number(event.target.value))}>
+        {[5, 10, 15, 20].map(value => <option key={value}>{value}</option>)}
+      </select></label>
+    </>}
+    <Button disabled={busy} onClick={() => void action('create', battle ? { topic, mode: battleMode, count: roundCount } : { topic })}>{lesson && user.role === 'admin' ? tr('O‘yinni talabalar ekranida ochish') : battle ? tr('Xona ochish') : tr('Xona yaratish')}</Button>
+  </div></Card>;
+
   return <div className="container page stack">
     <PageHeader title={battle ? tr('Battle') : tr('Jonli aralash o‘yin')} description={battle ? tr('Savollar doirasi, o‘yin turi va savollar sonini tanlang. Har savolga 30 soniya.') : tr('5 ta test, 3 ta moslashtirish va 2 ta grafik. Har bir raund uchun 100 soniya.')}
       crumbs={[{ label: tr('O‘yinlar'), to: paths.games }, { label: tr('Jonli mashg‘ulot') }]} />
     {!user ? <Card title={tr('Tizimga kirish')}><p>{tr('Xona ochish yoki qo‘shilish uchun hisobingizga kiring.')}</p>
       <Button to={paths.login + (code ? '?xona=' + encodeURIComponent(code) + (battle ? '&battle=1' : '') : '')}>{tr('Tizimga kirish')}</Button></Card> : !room ? <>
-      <Card title={tr('Xonaga qo‘shilish')}>
-        <form className="stack" onSubmit={event => { event.preventDefault(); void action('join'); }}>
-          <label htmlFor="live-code">{tr('Xona kodi')}</label>
-          <input id="live-code" className="search-control" value={code} maxLength={6} autoCapitalize="characters"
-            onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-F0-9]/g, ''))} />
-          <Button type="submit" disabled={busy || code.length !== 6}>{tr('Qo‘shilish')}</Button>
-        </form>
-      </Card>
-      {(battle ? user.role === 'student' || user.role === 'admin' : user.role === 'admin') && <Card title={battle ? tr('O‘yinni boshlash') : tr('Mashg‘ulot ochish')}><div className="stack">
-        <label>{battle ? tr('Savollar doirasi') : tr('Mavzu')}<select className="search-control" value={topic} onChange={event => setTopic(Number(event.target.value))}>
-          {battle && <><option value={0}>{tr('Umumiy savollar')}</option><option value={-1}>{tr('1-semestr')}</option></>}
-          {catalogService.getTopics().data.map(t => <option key={t.id} value={t.globalOrder}>{t.globalOrder}. {t.title}</option>)}
-        </select></label>
-        {battle && <>
-          <label>{tr('O‘yin turi')}<select className="search-control" value={battleMode} onChange={event => setBattleMode(event.target.value)}>
-            <option value="quiz">{tr('Viktorina')}</option><option value="mixed">{tr('Aralash · viktorina, grafik va moslashtirish')}</option>
-          </select></label>
-          <label>{tr('Savollar soni')}<select className="search-control" value={roundCount} onChange={event => setRoundCount(Number(event.target.value))}>
-            {[5, 10, 15, 20].map(value => <option key={value}>{value}</option>)}
-          </select></label>
-        </>}
-        <Button disabled={busy} onClick={() => void action('create', battle ? { topic, mode: battleMode, count: roundCount } : { topic })}>{battle ? tr('Xona ochish') : tr('Xona yaratish')}</Button>
-      </div></Card>}
+      {lesson === undefined ? <p role="status">{tr('Yuklanmoqda…')}</p>
+        : !lesson ? <>{joinCard}{createCard}</>
+        : user.role === 'admin' ? <>
+          {openedInLesson && <Card title={tr('Darsda ochilgan o‘yin')}>
+            <Button variant="secondary" disabled={busy} onClick={() => void action('state', {}, openedInLesson)}>{tr('O‘yinga qaytish')}</Button>
+          </Card>}
+          {createCard}
+        </> : <LessonWaiting joining={fromLesson && Boolean(savedCode) && !rejected} open={Boolean(savedCode) && !fromLesson}>{joinCard}{createCard}</LessonWaiting>}
     </> : <>
-      <Card title={tr('Xona kodi {0}', room.code)}>
+      <Card title={lessonRoom ? tr('Darsda ochilgan o‘yin') : tr('Xona kodi {0}', room.code)}>
+        {lessonRoom && room.host && !room.finished && <LessonRoomNote code={lesson?.code} />}
         <p>{tr('{0} ta ishtirokchi', room.players)}{room.round > 0 && ' ' + tr('· {0} ta javob', room.answered)}
           {room.host && room.round > 0 && <> · <strong>{tr('{0} ta javob bermagan', Math.max(0, room.players - room.answered))}</strong></>}
         </p>
         {room.host && <div className="presentation-actions">
-          <Button variant="secondary" onClick={async () => {
+          {!lessonRoom && <Button variant="secondary" onClick={async () => {
             try { await navigator.clipboard.writeText(window.location.href); setMessage(tr('Xona havolasi nusxalandi.')); }
             catch { setMessage(tr('Xona kodini talabalarga yuboring.')); }
-          }}>{tr('Havolani nusxalash')}</Button>
+          }}>{tr('Havolani nusxalash')}</Button>}
           {battle && !room.finished && !room.round && <Button disabled={busy || room.players < 2} onClick={() => void action('start')}>{tr('O‘yinni boshlash')}</Button>}
           {!battle && !room.finished && <>
             {(!room.fixedRounds || room.round < 10) && <Button disabled={busy || (room.round > 0 && !room.closed)} onClick={start}>{room.round ? tr('Keyingi raund') : tr('Birinchi raund')}</Button>}
