@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/services/auth/AuthContext';
+import { useLessonNow } from '@/services/lessonNow';
 import { supabase } from '@/services/supabase';
 import { tr, useI18n } from '@/i18n';
 
@@ -42,7 +43,9 @@ export function TopicAccessProvider({ children }: { children: ReactNode }) {
 export function useTopicAccess() {
   const { user } = useAuth();
   const access = useContext(TopicAccess);
-  return { ...access, allows: (order: number) => user?.role === 'admin' || (access.maximum !== null && order <= access.maximum) };
+  // Jonli dars mavzusi dars davomida qatnashchilarga ochiq.
+  const lesson = useLessonNow();
+  return { ...access, allows: (order: number) => user?.role === 'admin' || order === lesson.topic || (access.maximum !== null && order <= access.maximum) };
 }
 
 export function TopicAccessNotice({ pending, failed }: { pending?: boolean; failed?: boolean }) {

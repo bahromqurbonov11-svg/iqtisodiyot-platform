@@ -11,12 +11,15 @@ import { useTexts } from '@/i18n/remote';
  * Slayd mazmuni matn ko‘rinishida ko‘rsatiladi; rasm va chizmalar asl faylda bo‘ladi.
  * Boshqarish: tugmalar, klaviatura strelkalari yoki telefonda barmoq bilan surish.
  */
-export function ReadOnlySlides({ number }: { number: number }) {
+export function ReadOnlySlides({ number, follow }: { number: number; follow?: number }) {
   useI18n();
   const [slides, setSlides] = useState<string[][]>();
   const [failed, setFailed] = useState(false);
   useTexts((slides ?? []).flat());
   const [index, setIndex] = useState(0);
+  // Jonli darsda o‘qituvchi turgan slayd.
+  const last = (slides?.length ?? 0) - 1;
+  useEffect(() => { if (follow !== undefined && last >= 0) setIndex(Math.min(follow, last)); }, [follow, last]);
   const [full, setFull] = useState(false);
   const touch = useRef<number | null>(null);
   const strip = useRef<HTMLDivElement>(null);

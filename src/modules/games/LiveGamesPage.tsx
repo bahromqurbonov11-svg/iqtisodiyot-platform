@@ -60,7 +60,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
   const roundSeconds = battle ? 30 : ROUND_SECONDS;
   const [params, setParams] = useSearchParams();
   const [code, setCode] = useState(params.get('xona') ?? '');
-  const [topic, setTopic] = useState(11);
+  const [topic, setTopic] = useState(() => Number(params.get('mavzu')) || 11);
   const [battleMode, setBattleMode] = useState('quiz');
   const [roundCount, setRoundCount] = useState(10);
   const [room, setRoom] = useState<Room>();
@@ -365,7 +365,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
         </table></div>
           : <p>{tr('Ishtirokchilar yo‘q.')}</p>}
       </Card>}
-      {room.finished && <Button to={paths.games} variant="secondary">{tr('O‘yinlarga qaytish')}</Button>}
+      {room.finished && <Button to={lessonRoom && room.host ? paths.adminLesson + '?bolim=oyinlar' : paths.games} variant="secondary">{tr('O‘yinlarga qaytish')}</Button>}
     </>}
     {message && <p role="status">{message}</p>}
   </div>;

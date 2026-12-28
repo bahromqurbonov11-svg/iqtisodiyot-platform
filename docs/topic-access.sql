@@ -27,6 +27,7 @@ revoke all on function public.econ_set_public_topic_limit(integer) from public, 
 grant execute on function public.econ_public_topic_limit() to anon, authenticated;
 grant execute on function public.econ_set_public_topic_limit(integer) to authenticated;
 
+-- Yangi ta’rifi (jonli dars mavzusi bilan): docs/live-lesson.sql
 create or replace function public.econ_topic_folder_open(folder text)
 returns boolean language sql stable set search_path = ''
 as $$

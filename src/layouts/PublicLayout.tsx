@@ -1,7 +1,7 @@
 import { LanguageSelect } from '@/components/LanguageSelect';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
-import { Menu, X, LogIn, LayoutDashboard } from 'lucide-react';
+import { Menu, X, LogIn, LayoutDashboard, Radio } from 'lucide-react';
 import { Brand } from '@/components/Brand';
 import { Button } from '@/components/ui';
 import { publicMenu } from '@/navigation/menus';
@@ -47,6 +47,9 @@ export function PublicLayout() {
               </NavLink>
             ))}
             <div className="site-nav__mobile-actions">
+              {user?.role === 'admin' && <Button to={paths.adminLesson} variant="accent" icon={<Radio size={16} aria-hidden />} block>
+                {tr('Jonli mashg‘ulot')}
+              </Button>}
               {user ? (
                 <Button to={panelLink} icon={<LayoutDashboard size={16} />} block>
                   {user.role === 'admin' ? t.nav.admin : t.nav.cabinet}
@@ -60,6 +63,9 @@ export function PublicLayout() {
             </div>
           </nav>
           <div className="site-header__actions">
+            {user?.role === 'admin' && <Button to={paths.adminLesson} className="lesson-cta" size="sm" variant="accent" icon={<Radio size={16} aria-hidden />}>
+              {tr('Jonli mashg‘ulot')}
+            </Button>}
             {user ? (
               <Button to={panelLink} size="sm" icon={<LayoutDashboard size={16} />}>
                 {user.role === 'admin' ? t.nav.admin : t.nav.cabinet}

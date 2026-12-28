@@ -336,6 +336,11 @@ a.mastery-list__name:hover { color: var(--c-primary); }
 .presentation-viewer.is-expanded { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border-radius: 0; overflow: hidden; }
 .is-expanded .presentation-viewer__frame { position: relative; width: 100%; height: 100%; margin: 0; padding: 0; background: #000; }
 .is-expanded .presentation-viewer__stage { width: 100%; height: 100%; aspect-ratio: auto; margin: 0; border-radius: 0; background: none; }
+/* Jonli darsda taqdimot alohida oynada emas, sahifaning o‘zida turadi. */
+.presentation-viewer.is-inline { width: 100%; max-height: none; padding: 0; background: none; }
+.presentation-viewer.is-inline.is-expanded { position: fixed; inset: 0; z-index: 200; }
+.presentation-viewer.is-inline .presentation-viewer__stage { margin-top: 0; }
+.is-inline.is-expanded .presentation-viewer__stage { margin: 0; }
 .presentation-viewer__frame.is-idle, .is-idle .presentation-viewer__stage { cursor: none; }
 .presentation-viewer__show { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; background: rgb(12 25 20 / 82%); color: #fff; transition: opacity .25s; }
 .presentation-viewer__show span { min-width: 64px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }

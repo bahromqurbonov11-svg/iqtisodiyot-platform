@@ -1,0 +1,66 @@
+/* ===== Jonli darsni boshqarish oynasi ===== */
+.lesson-console { min-height: 100dvh; display: grid; grid-template: auto 1fr / 232px minmax(0, 1fr); background: var(--c-paper); color: var(--c-ink); }
+.lesson-console__loading { grid-column: 1 / -1; padding: 2rem; }
+.lesson-console__bar { grid-column: 1 / -1; position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; min-height: 64px; padding: .6rem 1.25rem; background: var(--c-primary-dark); color: #fff; }
+.lesson-console__bar h1 { flex: 1 1 14rem; min-width: 0; margin: 0; font-size: 1.15rem; line-height: 1.3; color: inherit; overflow-wrap: anywhere; }
+.lesson-console__bar p { margin: 0; white-space: nowrap; }
+.lesson-console__back { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; color: #cfe5da; font-weight: 600; }
+.lesson-console__back:hover { color: #fff; }
+.lesson-console__clock { color: #cfe5da; font-variant-numeric: tabular-nums; }
+.lesson-console__code strong { font-size: 1.4rem; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.lesson-console__end { display: flex; gap: .5rem; }
+.lesson-console__nav { position: sticky; top: 64px; align-self: start; display: grid; gap: .4rem; padding: 1.25rem .75rem 1.25rem 1.25rem; }
+.lesson-console__nav button { display: flex; align-items: center; gap: .8rem; min-height: 60px; padding: .5rem .9rem; border: 1px solid transparent; border-radius: var(--r-md); background: none; color: var(--c-ink-soft); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.lesson-console__nav button:hover:not(:disabled) { background: var(--c-mint-soft); }
+.lesson-console__nav [aria-current] { background: var(--c-surface); border-color: var(--c-line-strong); color: var(--c-primary-dark); box-shadow: var(--shadow-sm); }
+.lesson-console__nav [aria-current] svg { color: var(--c-primary); }
+.lesson-console__nav button:disabled { opacity: .5; cursor: default; }
+.lesson-console__nav svg { flex: none; }
+.lesson-console__nav small { display: block; font-size: 12px; font-weight: 500; color: var(--c-muted); }
+.lesson-console__main { min-width: 0; padding: 1.25rem 1.5rem 3rem .75rem; }
+.lesson-console__status { margin: 0 0 1rem; color: var(--c-muted); }
+.lesson-console__status strong { color: var(--c-primary-dark); }
+.lesson-console__message { padding: .7rem 1rem; border-radius: var(--r-sm); background: var(--c-danger-soft); color: #861c25; }
+.lesson-console__away { margin: -.6rem 0 1rem; color: var(--c-danger); font-size: var(--fs-sm); }
+.lesson-console [hidden] { display: none; }
+.lesson-topic { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--sp-4); align-items: start; }
+.lesson-change { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.lesson-change label { flex: 1 1 16rem; min-width: 0; }
+.lesson-games { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: .6rem; }
+.lesson-games li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem .9rem; border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.lesson-games li.is-on { border-color: var(--c-primary); background: var(--c-mint-soft); }
+.lesson-games li > div { min-width: 0; }
+.lesson-games small { display: block; color: var(--c-muted); }
+.lesson-games .btn { flex: none; }
+/* O‘yin sahifasining o‘z sarlavhasi bu oynada ortiqcha */
+.lesson-console__game .container { max-width: none; padding: 1rem 0 0; }
+.lesson-console__game .page-header { display: none; }
+
+.lesson-start { grid-column: 1 / -1; width: min(1080px, 100%); margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+.lesson-start h2 { margin: 0; }
+.lesson-topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: .5rem; margin: 0; padding: 0; border: 0; }
+.lesson-topics legend { padding: 0 0 .5rem; font-weight: 700; color: var(--c-muted); }
+.lesson-topics label { position: relative; display: flex; align-items: center; gap: .75rem; min-height: 56px; padding: .5rem .85rem; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); cursor: pointer; }
+.lesson-topics label:hover { border-color: var(--c-primary); }
+.lesson-topics input { position: absolute; opacity: 0; }
+.lesson-topics label:has(:focus-visible) { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+.lesson-topics b { min-width: 1.6rem; color: var(--c-primary); font-variant-numeric: tabular-nums; }
+.lesson-topics .is-on { border-color: var(--c-primary); background: var(--c-primary); color: #fff; }
+.lesson-topics .is-on b { color: inherit; }
+.lesson-start__go { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .9rem 1.1rem; border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); box-shadow: var(--shadow-md); }
+.lesson-start__go p { flex: 1 1 18rem; margin: 0; }
+.lesson-start__go input { width: 8.5rem; }
+
+/* Bu oynada talabalar holati o‘z bo‘limida ko‘rinadi */
+body:has(.lesson-console) { padding-bottom: 0; }
+body:has(.lesson-console) .lesson-dock { display: none; }
+
+@media (max-width: 820px) {
+  .lesson-console { grid-template: auto 1fr auto / minmax(0, 1fr); }
+  .lesson-console__bar { padding: .5rem 1rem; gap: .25rem 1rem; }
+  .lesson-console__bar h1 { order: -1; flex-basis: 100%; font-size: 1rem; }
+  .lesson-console__nav { order: 3; top: auto; bottom: 0; z-index: 30; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: .3rem .3rem calc(.3rem + env(safe-area-inset-bottom)); background: var(--c-surface); border-top: 1px solid var(--c-line); }
+  .lesson-console__nav button { flex-direction: column; justify-content: center; gap: .15rem; min-height: 56px; padding: .25rem; font-size: 12px; text-align: center; }
+  .lesson-console__nav small { display: none; }
+  .lesson-console__main { padding: 1rem; }
+}

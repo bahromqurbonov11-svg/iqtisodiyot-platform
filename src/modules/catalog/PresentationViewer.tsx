@@ -36,14 +36,23 @@ export function PresentationViewer({ file, onClose }: { file: PresentationFile; 
 /** Sichqoncha shuncha vaqt qimirlamasa, to‘liq ekrandagi boshqaruv tugmalari yashirinadi. */
 const CONTROLS_IDLE = 2500;
 
-function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; onClose: () => void }) {
+type SlidePlace = { slide: number; step: number };
+
+/**
+ * `onClose` berilmasa, taqdimot alohida oynada emas, sahifaning o‘zida turadi (jonli dars).
+ * `follow` — o‘qituvchi turgan slayd: u o‘zgarsa, taqdimot ham o‘sha joyga o‘tadi.
+ */
+export function LocalPresentationViewer({ file, onClose, start, follow, onMove }: {
+  file: PresentationFile; onClose?: () => void; start?: SlidePlace; follow?: SlidePlace; onMove?: (place: SlidePlace) => void;
+}) {
+  const inline = !onClose;
   const { locale } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const touch = useRef<number | null>(null);
   const [deck, setDeck] = useState<Deck | null>(null);
-  const [slide, setSlide] = useState(0);
-  const [step, setStep] = useState(0);
+  const [slide, setSlide] = useState(start?.slide ?? 0);
+  const [step, setStep] = useState(start?.step ?? 0);
   const [image, setImage] = useState<{ url: string; background?: string }>();
   const [expanded, setExpanded] = useState(false);
   const [controls, setControls] = useState(0);
@@ -97,15 +106,25 @@ function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; on
     setError('');
     setSlide(next);
     setStep(nextStep);
+    onMove?.({ slide: next, step: nextStep });
   }
+
+  useEffect(() => {
+    if (!count || follow === undefined) return;
+    setError('');
+    setSlide(Math.min(follow.slide, count - 1));
+    setStep(follow.step);
+    // Obyekt har so‘rovda yangilanadi, shuning uchun faqat qiymatlari kuzatiladi.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count, follow?.slide, follow?.step]);
 
   function move(offset: number) {
     if (offset > 0 && step < stepCount) {
-      setStep(step + 1);
+      goTo(slide, step + 1);
       return;
     }
     if (offset < 0 && step > 0) {
-      setStep(step - 1);
+      goTo(slide, step - 1);
       return;
     }
     const next = slide + offset;
@@ -132,11 +151,13 @@ function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; on
   // Tugma yashiringanda fokus yo‘qoladi, shuning uchun klavishlar butun oynadan tinglanadi.
   const onKey = useRef<(event: KeyboardEvent) => void>(() => {});
   onKey.current = event => {
+    if (inline && event.target instanceof Element && event.target.closest('input, select, textarea, a, summary')) return;
     const onControl = event.target instanceof Element && event.target.closest('button, [role="button"]');
     if ((event.key === ' ' || event.key === 'Enter') && onControl) return;
     if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(event.key)) move(1);
     else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(event.key)) move(-1);
     else if (event.key === 'Home' && count) goTo(0);
+    else if (inline && expanded && event.key === 'Escape') void toggleFullscreen();
     else if (event.key === 'End' && count) goTo(count - 1);
     else return;
     event.preventDefault();
@@ -149,22 +170,11 @@ function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; on
 
   const showControls = () => { if (expanded) setControls(Date.now()); };
 
-  return (
-    <dialog
-      ref={dialog}
-      className={'presentation-viewer' + (expanded ? ' is-expanded' : '')}
-      aria-label={fileTitle(file.title)}
-      onClose={onClose}
-      onCancel={(event) => {
-        if (!expanded) return;
-        event.preventDefault();
-        void toggleFullscreen();
-      }}
-    >
+  const body = (
       <div ref={frame} className={'presentation-viewer__frame' + (expanded && !controls ? ' is-idle' : '')}
         style={expanded ? { background: image?.background } : undefined}
         onPointerMove={showControls} onPointerDown={showControls}>
-        {!expanded && <div className="presentation-viewer__header">
+        {!expanded && !inline && <div className="presentation-viewer__header">
           <strong>{fileTitle(file.title)}</strong>
           <Button variant="ghost" onClick={() => dialog.current?.close()}>{tr('Yopish')}</Button>
         </div>}
@@ -218,6 +228,22 @@ function LocalPresentationViewer({ file, onClose }: { file: PresentationFile; on
           <Button variant="secondary" onClick={() => void toggleFullscreen()}>{tr('To‘liq ekran')}</Button>
         </div>}
       </div>
+  );
+  if (inline) return <section className={'presentation-viewer is-inline' + (expanded ? ' is-expanded' : '')} aria-label={fileTitle(file.title)}>{body}</section>;
+
+  return (
+    <dialog
+      ref={dialog}
+      className={'presentation-viewer' + (expanded ? ' is-expanded' : '')}
+      aria-label={fileTitle(file.title)}
+      onClose={onClose}
+      onCancel={(event) => {
+        if (!expanded) return;
+        event.preventDefault();
+        void toggleFullscreen();
+      }}
+    >
+      {body}
     </dialog>
   );
 }

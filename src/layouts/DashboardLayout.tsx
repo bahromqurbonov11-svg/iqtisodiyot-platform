@@ -9,8 +9,9 @@ import {
   useNavigate,
   Link,
 } from 'react-router-dom';
-import { Menu, X, ArrowLeft, LogOut } from 'lucide-react';
+import { Menu, X, ArrowLeft, LogOut, Radio } from 'lucide-react';
 import { Brand } from '@/components/Brand';
+import { Button } from '@/components/ui';
 import { adminMenu, studentMenu } from '@/navigation/menus';
 import { paths } from '@/navigation/paths';
 import { useAuth } from '@/services/auth/AuthContext';
@@ -151,6 +152,10 @@ export function DashboardLayout({
           >
             <Menu size={22} />
           </button>
+
+          {role === 'admin' && <Button to={paths.adminLesson} size="sm" variant="accent" icon={<Radio size={16} aria-hidden />}>
+            {tr('Jonli mashg‘ulot')}
+          </Button>}
 
           <div className="dash__user">
             <LanguageSelect />
