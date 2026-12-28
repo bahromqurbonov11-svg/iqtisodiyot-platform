@@ -3,26 +3,34 @@ import type { createHashRouter } from 'react-router-dom';
 import { paths } from '@/navigation/paths';
 import { Button, Card, PageHeader } from '@/components/ui';
 import { useAuth } from '@/services/auth/AuthContext';
-import { supabase } from '@/services/supabase';
 import { attemptRunning } from '@/services/useAwayReset';
-import { intlLocale, tr, useI18n } from '@/i18n';
-import { LessonGradesCard, StudentLessonStage, TeacherLessonTest } from './LessonTest';
+import { holdLesson, lessonCall, lessonHeld, setLessonNow, useLessonNow, type LessonGame, type LessonScreen } from '@/services/lessonNow';
+import { tr, useI18n } from '@/i18n';
+import { catalogService } from '@/services/catalog.service';
+import { StudentLessonStage } from './LessonTest';
+import { StudentLessonSlides } from './LessonSlides';
 import { lessonKey } from './lessonRoom';
 
-const lessonCall = (action: string, payload: object = {}) =>
-  supabase.rpc('econ_live_lesson', { action, payload });
-function reportLesson() {
-  return lessonCall('report').abortSignal(AbortSignal.timeout(4500));
-}
-type Student = { id: string; name: string; online: boolean; changedAt: string; section?: string };
-type LessonGame = { kind: 'jonli' | 'battle' | 'debat'; code: string };
+export type Student = { id: string; name: string; online: boolean; changedAt: string; section?: string };
 const gamePath = (game: LessonGame) => paths.game(game.kind) + '?xona=' + game.code + '&dars=' + game.code;
 const openedKey = (id: string) => 'econ-lesson-game:' + id;
 const openedTestKey = (id: string) => 'econ-lesson-test:' + id;
-type Lesson = { id: string; code: string; students: Student[] };
+const openedScreenKey = (id: string) => 'econ-lesson-screen:' + id;
+export type Lesson = {
+  id: string; code: string; students: Student[]; topic?: number; startedAt?: string; serverNow?: string;
+  screen?: LessonScreen | null; game?: LessonGame | null; room?: LessonGame | null;
+};
+
+function screenPath(screen: LessonScreen) {
+  const topic = catalogService.getTopics().data.find(item => item.globalOrder === screen.topic);
+  if (screen.kind === 'room') return gamePath({ kind: screen.slug, code: screen.code } as LessonGame);
+  if (screen.kind === 'slides' || !topic) return paths.cabinetLesson;
+  return screen.kind === 'topic' ? paths.topic(topic.id) : paths.game(screen.slug ?? '') + '?mavzu=' + topic.id;
+}
 
 /**
  * Talabaning darsdagi holati. O‘qituvchi dars ichida umumiy test yoki o‘yin ochsa, u talabaning ekranida bir marta o‘zi ochiladi.
+ * O‘qituvchi ochgan mavzu, slayd va yakka o‘yinlar ham shu yo‘l bilan ochiladi.
  * Mustaqil test ketayotgan bo‘lsa yoki talaba mashg‘ulotdan chiqqan bo‘lsa, o‘rniga pastda kirish tugmasi turadi.
  */
 export function LessonPresence({ router }: { router: ReturnType<typeof createHashRouter> }) {
@@ -34,6 +42,7 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
   const [connected, setConnected] = useState(false);
   const [game, setGame] = useState<LessonGame>();
   const [test, setTest] = useState<string>();
+  const { screen } = useLessonNow();
   const place = useSyncExternalStore(router.subscribe, () => router.state.location);
   useEffect(() => {
     if (!id) return;
@@ -71,6 +80,13 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
             const inTest = at.pathname.startsWith(paths.tests) && attemptRunning();
             if (!inTest && !isAt(at, next)) void router.navigate(gamePath(next));
           }
+          const shown = (data.screen ?? undefined) as LessonScreen | undefined;
+          setLessonNow({ topic: data.topic ?? undefined, screen: shown });
+          if (shown && visible && !lessonHeld() && sessionStorage.getItem(openedScreenKey(id)) !== shown.id) {
+            sessionStorage.setItem(openedScreenKey(id), shown.id);
+            const at = router.state.location;
+            if (!(at.pathname.startsWith(paths.tests) && attemptRunning()) && !isAtScreen(at, shown)) void router.navigate(screenPath(shown));
+          }
           const openTest = (data.test ?? undefined) as string | undefined;
           setTest(openTest);
           if (openTest && visible && sessionStorage.getItem(openedTestKey(id)) !== openTest) {
@@ -82,6 +98,7 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
           setConfirmed(undefined);
           setGame(undefined);
           setTest(undefined);
+          setLessonNow({});
           localStorage.removeItem(key);
           window.dispatchEvent(new Event('lesson-presence-ended'));
         }
@@ -101,6 +118,7 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
     tick();
     return () => {
       active = false;
+      setLessonNow({});
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', update);
       window.removeEventListener('lesson-presence-joined', update);
@@ -116,11 +134,19 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
     </div>}{test && place.pathname !== paths.cabinetLesson && <div className="lesson-game" role="status">
       <span>{tr('Darsda test ketmoqda')}</span>
       <Button size="sm" onClick={() => void router.navigate(paths.cabinetLesson)}>{tr('Testga kirish')}</Button>
+    </div>}{screen && !isAtScreen(place, screen) && <div className="lesson-game" role="status">
+      <span>{tr('Dars davom etmoqda')}</span>
+      <Button size="sm" onClick={() => void router.navigate(screenPath(screen))}>{tr('Darsga qaytish')}</Button>
     </div>}<div className="student-live-badge" role="status">{connected ? tr('🟢 Jonli darsdasiz') : tr('Dars bilan aloqa tiklanmoqda')}</div></> : null;
 }
 
 function isAt(at: { pathname: string; search: string }, game: LessonGame) {
   return at.pathname === paths.game(game.kind) && new URLSearchParams(at.search).get('xona') === game.code;
+}
+
+function isAtScreen(at: { pathname: string; search: string }, screen: LessonScreen) {
+  return screen.kind === 'room' ? isAt(at, { kind: screen.slug, code: screen.code } as LessonGame)
+    : at.pathname === screenPath(screen).split('?')[0];
 }
 
 export function StudentLessonPage() {
@@ -131,6 +157,8 @@ export function StudentLessonPage() {
   // Yakunlangan dars: natija chiqib turishi uchun eslab qolinadi.
   const [ended, setEnded] = useState<string>();
   const [reminder, setReminder] = useState(false);
+  const { screen } = useLessonNow();
+  useEffect(() => () => holdLesson(false), []);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -146,6 +174,7 @@ export function StudentLessonPage() {
     setBusy(false);
     if (error || !data?.id) { setMessage(tr('Darsga qo‘shilmadi. Kodni tekshirib, qayta urining.')); return; }
     localStorage.setItem(key, data.id);
+    holdLesson(true);
     window.dispatchEvent(new Event('lesson-presence-joined'));
     setJoined(data.id);
     setReminder(true);
@@ -163,11 +192,15 @@ export function StudentLessonPage() {
     <Card title={tr('Telefoningizni “Bezovta qilmang” rejimiga qo‘ying')}>
       <div className="stack">
         <p>{tr('Dars paytida xabar yoki qo‘ng‘iroq chalg‘itmasin. Test vaqtida boshqa ilovaga o‘tsangiz, bu saytdan chiqish deb hisoblanadi.')}</p>
-        <Button autoFocus onClick={() => setReminder(false)}>{tr('Davom etish')}</Button>
+        <Button autoFocus onClick={() => {
+          setReminder(false);
+          holdLesson(false);
+          window.dispatchEvent(new Event('lesson-presence-joined'));
+        }}>{tr('Davom etish')}</Button>
       </div>
     </Card></div>;
   return <div className="stack"><PageHeader title={tr('Jonli dars')} />
-    {user && <StudentLessonStage key={joined ?? ended ?? 'last'} lesson={joined ?? ended} student={user.id} />}
+    {joined && screen?.kind === 'slides' ? <StudentLessonSlides screen={screen} external={user?.external} /> : user && <StudentLessonStage key={joined ?? ended ?? 'last'} lesson={joined ?? ended} student={user.id} />}
     {joined ? <details className="lesson-other"><summary>{tr('Boshqa darsga qo‘shilish')}</summary>{form}</details>
       : <Card title={tr('Darsga qo‘shilish')}>{form}</Card>}
   </div>;
@@ -191,7 +224,7 @@ function AdminLessonStatusBar() {
       if (pending || document.hidden) return;
       pending = true;
       try {
-        const { data, error } = await reportLesson();
+        const { data, error } = await lessonCall('report');
         if (!active) return;
         setFailed(Boolean(error));
         if (!error) setLesson(data?.id ? data : undefined);
@@ -222,98 +255,4 @@ function AdminLessonStatusBar() {
       })}</ul>
     </div>}
   </aside>;
-}
-
-export function AdminLessonPage() {
-  useI18n();
-  const [lesson, setLesson] = useState<Lesson>();
-  const [code, setCode] = useState('');
-  const [message, setMessage] = useState('');
-  const [notice, setNotice] = useState<Student[]>([]);
-  const [reportFailed, setReportFailed] = useState(false);
-  const [testRunning, setTestRunning] = useState(false);
-  const previous = useRef<Lesson | undefined>(undefined);
-  const pending = useRef(false);
-  useEffect(() => {
-    let mounted = true;
-    async function load() {
-      if (pending.current) return;
-      pending.current = true;
-      try {
-        const { data, error } = await reportLesson();
-        if (!mounted) return;
-        setReportFailed(Boolean(error));
-        if (error) { setMessage(tr('Dars holatini yangilab bo‘lmadi.')); return; }
-        setMessage('');
-        const next = data?.id ? data as Lesson : undefined;
-        const before = previous.current;
-        if (next && before?.id === next.id) {
-          const active = new Set(before.students.filter(student => student.online).map(student => student.id));
-          const left = next.students.filter(student => !student.online && active.has(student.id));
-          setNotice(current => {
-            const alerted = new Set([...current, ...left].map(student => student.id));
-            return next.students.filter(student => !student.online && alerted.has(student.id));
-          });
-        } else {
-          setNotice([]);
-        }
-        previous.current = next;
-        setLesson(next);
-      } finally { pending.current = false; }
-    }
-    void load();
-    const timer = window.setInterval(load, 2000);
-    return () => { mounted = false; window.clearInterval(timer); };
-  }, []);
-  async function change(action: 'open' | 'end') {
-    if (pending.current) return;
-    pending.current = true;
-    try {
-      const { data, error } = await lessonCall(action, { code });
-      if (error) { setMessage(tr('Amal bajarilmadi. Kod band bo‘lsa, boshqa kod tanlang.')); return; }
-      previous.current = data?.id ? data : undefined;
-      setLesson(previous.current);
-      setNotice([]);
-      setReportFailed(false);
-      setMessage('');
-    } finally { pending.current = false; }
-  }
-  const online = lesson?.students.filter(student => student.online) ?? [];
-  const offline = lesson?.students.filter(student => !student.online) ?? [];
-  return <div className="stack"><PageHeader title={tr('Jonli dars')} />
-    {!lesson ? <><Card title={tr('Darsni boshlash')}>
-      <form className="stack" onSubmit={event => { event.preventDefault(); void change('open'); }}>
-        <label>{tr('6 raqamli dars kodi')}{' '}<input className="search-control" inputMode="numeric" maxLength={6} value={code}
-          onChange={event => setCode(event.target.value.replace(/\D/g, ''))} /></label>
-        <Button type="submit" disabled={code.length !== 6}>{tr('Darsni boshlash')}</Button>
-      </form>
-    </Card><LessonGradesCard /></> : <>
-      <Card title={tr('Dars kodi {0}', lesson.code)}>
-        <p>{reportFailed ? tr('Aloqa tiklanishi kutilmoqda.') : tr('{0} ta saytda · {1} ta saytda ko‘rinmayapti', online.length, offline.length)}</p>
-        <Button variant="secondary" onClick={() => void change('end')}>{tr('Darsni yakunlash')}</Button>
-      </Card>
-      <TeacherLessonTest key={lesson.id} students={lesson.students.length} onRunning={setTestRunning} />
-      {!testRunning && <Card title={tr('Dars ichida o‘yin boshlash')}>
-        <p>{tr('Xona ochganingizdan so‘ng o‘yin darsdagi talabalar ekranida o‘zi ochiladi. Kod kiritish shart emas.')}</p>
-        <div className="presentation-actions">
-          <Button to={paths.game('jonli')} variant="secondary">{tr('Jonli aralash o‘yin')}</Button>
-          <Button to={paths.game('battle')} variant="secondary">{tr('Battle')}</Button>
-          <Button to={paths.game('debat')} variant="secondary">{tr('Debat')}</Button>
-        </div>
-      </Card>}
-      {!reportFailed && <>
-      <p role="alert">{notice.length > 0 && tr('{0} — saytda ko‘rinmayapti.', notice.map(student => student.name).join(', '))}</p>
-      <Card title={tr('🟢 Saytda')}>
-        {online.length ? <ul>{online.map(student => <li key={student.id}>{student.name}{student.section && ' · ' + student.section}</li>)}</ul>
-          : <p>{tr('Hozircha faol ishtirokchi yo‘q.')}</p>}
-      </Card>
-      <Card title={tr('🔴 Saytda ko‘rinmayapti')}>
-        {offline.length ? <ul>{offline.map(student => <li key={student.id}>
-          <strong>{student.name}</strong> · {new Date(student.changedAt).toLocaleTimeString(intlLocale(), { timeZone: 'Asia/Tashkent' })}
-        </li>)}</ul> : <p>{tr('Qizil holatdagi talabalar yo‘q.')}</p>}
-      </Card>
-      </>}
-    </>}
-    {message && <p role="status">{message}</p>}
-  </div>;
 }

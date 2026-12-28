@@ -165,7 +165,8 @@ function CreateForm({ busy, create }: { busy: boolean; create: (question: string
   const [options, setOptions] = useState([tr('Ha, qo‘shilaman'), tr('Yo‘q, qo‘shilmayman')]);
   const filled = options.filter(option => option.trim()).length;
   const topics = catalogService.getTopics().data.filter(item => debatePresets.some(preset => preset.topic === item.globalOrder));
-  const [topic, setTopic] = useState(() => topics[0].globalOrder);
+  const [params] = useSearchParams();
+  const [topic, setTopic] = useState(() => (topics.find(item => item.globalOrder === Number(params.get('mavzu'))) ?? topics[0]).globalOrder);
   function submit(event: FormEvent) {
     event.preventDefault();
     create(sourceText(question), options.map(sourceText));

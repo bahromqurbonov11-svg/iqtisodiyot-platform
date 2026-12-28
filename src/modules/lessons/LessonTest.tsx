@@ -252,12 +252,13 @@ export function StudentLessonStage({ lesson, student }: { lesson?: string; stude
 
 /* ------------------------------ O‘QITUVCHI ------------------------------ */
 
-export function TeacherLessonTest({ students, onRunning }: { students: number; onRunning: (running: boolean) => void }) {
+export function TeacherLessonTest({ students, topic = 1, onRunning }: { students: number; topic?: number; onRunning: (running: boolean) => void }) {
   useI18n();
   const topics = catalogService.getTopics().data;
   const [state, setState] = useState<LessonTestState>();
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [setup, setSetup] = useState({ topic: 1, count: 10, minutes: 10 });
+  const [setup, setSetup] = useState({ topic, count: 10, minutes: 10 });
+  useEffect(() => setSetup(current => ({ ...current, topic })), [topic]);
   const [creating, setCreating] = useState(false);
   const [analysing, setAnalysing] = useState(false);
   const [message, setMessage] = useState('');

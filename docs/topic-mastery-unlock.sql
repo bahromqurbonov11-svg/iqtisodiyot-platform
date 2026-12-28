@@ -24,6 +24,7 @@ $$;
 revoke all on function public.econ_topic_mastery_limit() from public;
 grant execute on function public.econ_topic_mastery_limit() to anon, authenticated;
 
+-- Yangi ta’rifi (jonli dars mavzusi bilan): docs/live-lesson.sql
 create or replace function public.econ_topic_folder_open(folder text)
 returns boolean language sql stable set search_path = ''
 as $$
