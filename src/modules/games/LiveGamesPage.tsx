@@ -4,6 +4,7 @@ import { Button, Card, PageHeader } from '@/components/ui';
 import { useAuth } from '@/services/auth/AuthContext';
 import { catalogService } from '@/services/catalog.service';
 import { supabase } from '@/services/supabase';
+import { useWakeLock } from '@/services/useWakeLock';
 import { paths } from '@/navigation/paths';
 import { LessonRoomNote, LessonWaiting, lessonRoomCode, rememberLessonRoom, useActiveLesson } from '@/modules/lessons/lessonRoom';
 import { Chart, GraphControls } from './GraphGame';
@@ -33,6 +34,8 @@ const shuffle = <T,>(values: readonly T[]) => {
   return result;
 };
 const ROUND_SECONDS = 100;
+/** Raund yopilgach, to‘g‘ri javob shuncha vaqt ko‘rinib turadi, keyin keyingi savol o‘zi ochiladi. */
+const REVEAL_SECONDS = 8;
 
 export function LiveGamesPage() {
   useI18n();
@@ -69,6 +72,9 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
   const sequence = useRef(0);
   const [now, setNow] = useState(Date.now);
   const clockOffset = useRef(0);
+  const [paused, setPaused] = useState(false);
+  const [autoLeft, setAutoLeft] = useState(REVEAL_SECONDS);
+  const [autoAttempt, setAutoAttempt] = useState(0);
   const roomId = room?.code;
   const savedCode = params.get('xona');
   const fromLesson = params.has('dars');
@@ -139,12 +145,17 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
     return () => { active = false; };
   }, [user, savedCode, roomId, rpc, fromLesson, attempt]);
 
+  // Aralash o‘yinni o‘qituvchi oynasi yuritadi: u boshqa varaqqa o‘tsa ham, savollar almashaveradi.
+  const hosting = Boolean(!battle && room?.host && !room.finished);
+  const running = Boolean(hosting && room?.round);
+  useWakeLock(running);
+
   useEffect(() => {
     if (!roomId || room?.finished) return;
     let active = true;
     let polling = false;
     async function refresh() {
-      if (locked.current || polling || document.hidden) return;
+      if (locked.current || polling || (document.hidden && !hosting)) return;
       polling = true;
       const version = sequence.current;
       const { data, error } = await supabase.rpc(rpc, { operation: 'state', room_code: roomId });
@@ -168,7 +179,7 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
       window.removeEventListener('online', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [roomId, room?.finished, rpc]);
+  }, [roomId, room?.finished, rpc, hosting]);
 
   useEffect(() => {
     if (!room?.deadline || room.closed) return;
@@ -178,33 +189,73 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
     return () => window.clearInterval(timer);
   }, [room?.deadline, room?.closed]);
 
+  const everyoneAnswered = Boolean(running && !room?.closed && room?.players && room.answered >= room.players);
+  useEffect(() => {
+    if (!everyoneAnswered) return;
+    let active = true;
+    let timer = 0;
+    // Aloqa uzilsa, savol ochiq qolib ketmasin.
+    void action('close').then(retry => {
+      if (active && retry) timer = window.setTimeout(() => setAutoAttempt(count => count + 1), 2000);
+    });
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [everyoneAnswered, room?.round, autoAttempt]);
+
+  const lastRound = Boolean(room?.fixedRounds && room.round >= (room.totalRounds ?? 10));
+  const advancing = Boolean(running && room?.closed && room.players && !paused);
+  const advance = useRef<() => Promise<boolean> | undefined>(undefined);
+  advance.current = () => lastRound ? action('finish') : start();
+  useEffect(() => {
+    if (!advancing) return;
+    let active = true;
+    let timer = 0;
+    const until = Date.now() + REVEAL_SECONDS * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      setAutoLeft(left);
+      if (left) { timer = window.setTimeout(tick, 250); return; }
+      void advance.current?.()?.then(retry => {
+        if (active && retry) timer = window.setTimeout(tick, 2000);
+      });
+    };
+    tick();
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [advancing, room?.round]);
+
   function start() {
     if (!room) return;
     const kind = room.fixedRounds ? room.nextKind : (['quiz', 'match', 'graph'] as const)[room.round % 3];
     if (!kind) return;
-    if (kind === 'quiz') { void action('start'); return; }
+    if (kind === 'quiz') return action('start');
     if (kind === 'match') {
       const candidates = Array.from({ length: room.topic }, (_, i) => room.topic - i);
-      for (const number of candidates) {
+      const play = (number: number, chosen: number[]) => {
         const pool = topicGameBank[number - 1];
+        const options = shuffle(chosen);
+        return action('start', { topic: number, id: number + '-' + chosen.join(','),
+          prompt: chosen.map((i, position) => (position + 1) + '. ' + sourceText(pool[i][1])).join('\n'),
+          options: options.map(i => sourceText(pool[i][0])), answer: chosen.map(i => options.indexOf(i)) });
+      };
+      for (const number of candidates) {
         const prefix = 'match:' + number + '-';
         const used = (room.used ?? []).filter(id => id.startsWith(prefix))
           .flatMap(id => id.slice(prefix.length).split(',').map(Number));
-        const indices = shuffle(pool.map((_, i) => i).filter(i => !used.includes(i)));
-        if (indices.length < 3) continue;
-        const chosen = indices.slice(0, 3);
-        const options = shuffle(chosen);
-        void action('start', { topic: number, id: number + '-' + chosen.join(','),
-          prompt: chosen.map((i, position) => (position + 1) + '. ' + sourceText(pool[i][1])).join('\n'),
-          options: options.map(i => sourceText(pool[i][0])), answer: chosen.map(i => options.indexOf(i)) });
-        return;
+        const indices = shuffle(topicGameBank[number - 1].map((_, i) => i).filter(i => !used.includes(i)));
+        if (indices.length >= 3) return play(number, indices.slice(0, 3));
+      }
+      // Dastlabki mavzularda atamalar kam: o‘yin to‘xtab qolmasligi uchun ular yangi tartibda takrorlanadi.
+      for (const number of candidates) {
+        for (let i = 0; i < 20; i++) {
+          const chosen = shuffle(topicGameBank[number - 1].map((_, index) => index)).slice(0, 3);
+          if (chosen.length === 3 && !room.used?.includes('match:' + number + '-' + chosen.join(','))) return play(number, chosen);
+        }
       }
       setMessage(tr('Moslashtirish uchun yangi atamalar qolmadi.'));
       return;
     }
     const unused = graphQuestions.filter(item => !room.used?.includes('graph:6-' + item.id));
     const next = shuffle(unused)[0];
-    if (next) void action('start', { ...next, prompt: sourceText(next.prompt),
+    if (next) return action('start', { ...next, prompt: sourceText(next.prompt),
       topic: 6, id: '6-' + next.id });
   }
 
@@ -258,12 +309,15 @@ function LiveGame({ battle = false }: { battle?: boolean }) {
           }}>{tr('Havolani nusxalash')}</Button>}
           {battle && !room.finished && !room.round && <Button disabled={busy || room.players < 2} onClick={() => void action('start')}>{tr('O‘yinni boshlash')}</Button>}
           {!battle && !room.finished && <>
-            {(!room.fixedRounds || room.round < 10) && <Button disabled={busy || (room.round > 0 && !room.closed)} onClick={start}>{room.round ? tr('Keyingi raund') : tr('Birinchi raund')}</Button>}
-            {room.round > 0 && !room.closed && room.players > 0 && room.answered === room.players &&
-              <Button disabled={busy} onClick={() => void action('close')}>{tr('Raundni yakunlash')}</Button>}
+            {(!room.fixedRounds || room.round < 10) && <Button disabled={busy || (room.round > 0 && !room.closed)} onClick={() => void start()}>{room.round ? tr('Keyingi raund') : tr('Birinchi raund')}</Button>}
+            {room.round > 0 && <Button variant="secondary" onClick={() => setPaused(!paused)}>
+              {paused ? tr('Avtomatik o‘tishni yoqish') : tr('Avtomatik o‘tishni to‘xtatish')}</Button>}
             <Button disabled={busy} variant="secondary" onClick={() => void action('finish')}>{tr('Mashg‘ulotni yakunlash')}</Button>
           </>}
         </div>}
+        {running && <p className="small muted" role="status">{paused ? tr('Avtomatik o‘tish to‘xtatilgan. Keyingi savolni o‘zingiz ochasiz.')
+          : !advancing ? tr('Hamma javob bersa yoki vaqt tugasa, savol o‘zi yopiladi va keyingisi ochiladi.')
+          : lastRound ? tr('Yakuniy reyting {0} soniyadan keyin ochiladi.', autoLeft) : tr('Keyingi savol {0} soniyadan keyin ochiladi.', autoLeft)}</p>}
       </Card>
       {connectionLost && <p role="status">{tr('Xona bilan aloqa uzildi. Sayt xonaga qayta ulanishga urinmoqda.')}</p>}
       {room.personal && <Card title={tr('Mening natijam')}>
