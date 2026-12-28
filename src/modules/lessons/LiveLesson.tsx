@@ -7,8 +7,8 @@ import { supabase } from '@/services/supabase';
 import { attemptRunning } from '@/services/useAwayReset';
 import { intlLocale, tr, useI18n } from '@/i18n';
 import { LessonGradesCard, StudentLessonStage, TeacherLessonTest } from './LessonTest';
+import { lessonKey } from './lessonRoom';
 
-const keyFor = (id: string) => 'econ-live-lesson:' + id;
 const lessonCall = (action: string, payload: object = {}) =>
   supabase.rpc('econ_live_lesson', { action, payload });
 function reportLesson() {
@@ -38,7 +38,7 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
   useEffect(() => {
     if (!id) return;
     tabId.current ??= crypto.randomUUID();
-    const key = keyFor(id);
+    const key = lessonKey(id);
     let pending = false;
     let repeat = false;
     let active = true;
@@ -109,7 +109,7 @@ export function LessonPresence({ router }: { router: ReturnType<typeof createHas
       window.removeEventListener('focus', tick);
     };
   }, [id, router]);
-  return id && confirmed?.student === id && localStorage.getItem(keyFor(id)) === confirmed.lesson
+  return id && confirmed?.student === id && localStorage.getItem(lessonKey(id)) === confirmed.lesson
     ? <>{game && !isAt(place, game) && <div className="lesson-game" role="status">
       <span>{tr('O‘qituvchi o‘yin ochdi')}</span>
       <Button size="sm" onClick={() => void router.navigate(gamePath(game))}>{tr('O‘yinga kirish')}</Button>
@@ -126,7 +126,7 @@ function isAt(at: { pathname: string; search: string }, game: LessonGame) {
 export function StudentLessonPage() {
   useI18n();
   const { user } = useAuth();
-  const key = keyFor(user?.id ?? '');
+  const key = lessonKey(user?.id ?? '');
   const [joined, setJoined] = useState(() => localStorage.getItem(key) ?? undefined);
   // Yakunlangan dars: natija chiqib turishi uchun eslab qolinadi.
   const [ended, setEnded] = useState<string>();

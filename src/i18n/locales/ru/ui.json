@@ -1454,5 +1454,15 @@
 "Tanishdim va davom etish": "Ознакомлен, продолжить",
 "Telefoningizni “Bezovta qilmang” rejimiga qo‘ying": "Включите на телефоне режим «Не беспокоить»",
 "Dars paytida xabar yoki qo‘ng‘iroq chalg‘itmasin. Test vaqtida boshqa ilovaga o‘tsangiz, bu saytdan chiqish deb hisoblanadi.": "Пусть сообщения и звонки не отвлекают на уроке. Переход в другое приложение во время теста считается выходом с сайта.",
-"Nima uchun shunday": "Почему так"
+"Nima uchun shunday": "Почему так",
+"O‘yinga ulanmoqda…": "Подключение к игре…",
+"Kod kiritish shart emas, o‘yin o‘zi ochiladi.": "Код вводить не нужно, игра откроется сама.",
+"Siz jonli darsdasiz": "Вы на живом уроке",
+"O‘qituvchi o‘yin boshlasa, u ekraningizda o‘zi ochiladi. Kod kiritish shart emas.": "Когда преподаватель начнёт игру, она сама откроется на вашем экране. Код вводить не нужно.",
+"Boshqa xonaga kod bilan qo‘shilish": "Войти в другую комнату по коду",
+"O‘yin darsdagi talabalar ekranida o‘zi ochiladi.": "Игра сама откроется на экранах студентов урока.",
+"Kechikkan talaba dars kodi bilan qo‘shiladi: {0}": "Опоздавший студент входит по коду урока: {0}",
+"Darsda ochilgan o‘yin": "Игра, открытая на уроке",
+"O‘yinga qaytish": "Вернуться к игре",
+"O‘yinni talabalar ekranida ochish": "Открыть игру на экранах студентов"
 }
