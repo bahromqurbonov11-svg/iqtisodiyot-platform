@@ -118,6 +118,9 @@
 .test-score { width: 140px; height: 140px; margin: 4px auto 14px; border-radius: 50%; display: grid; place-content: center; text-align: center; color: #fff; background: conic-gradient(var(--c-accent), var(--c-primary), var(--c-accent)); box-shadow: 0 14px 30px rgba(39,110,89,.3); animation: v4-pop .6s ease; }
 .test-score b { font-family: var(--font-serif); font-size: 38px; line-height: 1; }
 .test-score span { font-size: 13px; opacity: .9; }
+.test-score.is-void { background: var(--c-muted); box-shadow: none; }
+.test-away .stack { align-items: center; text-align: center; }
+.test-away svg { color: #b45309; }
 .test-result { text-align: center; }
 .test-bank input[type='file'] { padding: 10px; border: 2px dashed var(--c-line-strong); border-radius: 14px; background: var(--c-surface-2); width: 100%; }
 .test-bank input[type='file']::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 0; border-radius: 10px; cursor: pointer; font-weight: 700; color: #fff; background: var(--c-primary); }

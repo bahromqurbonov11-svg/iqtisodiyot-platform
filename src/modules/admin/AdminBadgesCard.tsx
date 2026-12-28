@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/ui';
 import { supabase } from '@/services/supabase';
 import { computeBadges, type AttemptLike } from '@/modules/student/badges';
+import { isVoid } from '@/services/testAttempts';
 import { useLoyalty, spent } from '@/modules/student/loyalty';
 import { tr, useI18n } from '@/i18n';
 
-type Row = AttemptLike & { student_id: string; student: string; group_name: string | null };
+type Row = AttemptLike & { away?: number; student_id: string; student: string; group_name: string | null };
 
 /** Administrator uchun: kim qaysi test nishonlarini olgan (serverdagi test natijalaridan hisoblanadi). */
 export function AdminBadgesCard() {
@@ -17,7 +18,7 @@ export function AdminBadgesCard() {
     let active = true;
     void supabase.rpc('econ_analytics').then(({ data, error: e }) => {
       if (!active) return;
-      if (e) setError(true); else setRows((data ?? []) as Row[]);
+      if (e) setError(true); else setRows(((data ?? []) as Row[]).filter(row => !isVoid(row)));
     });
     return () => { active = false; };
   }, []);

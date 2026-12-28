@@ -10,12 +10,16 @@ import { Activity, Gauge, ListChecks, ShieldAlert } from 'lucide-react';
 import { QuestionRanking, KpiTiles, TopicMap, TopicPanel, TopicRanking, TrendChart, type Stat } from '@/modules/analytics/AnalyticsViews';
 import { intlLocale, tr, useI18n } from '@/i18n';
 import { useTexts } from '@/i18n/remote';
+import { isVoid } from '@/services/testAttempts';
 
 interface Result {
   attempt_id: string;
   student: string;
   taken_at: string;
   points: number;
+  /** Haqiqiy to‘g‘ri javoblar: rasmiy hisoblanmagan urinishda `points` 0 bo‘ladi. */
+  actual?: number;
+  away?: number;
   total: number;
   test_scope: number | null;
   student_id: string;
@@ -40,7 +44,8 @@ function selectAttempts(rows: Result[]): Result[] {
     if ((result.test_scope ?? 0) <= 0 || result.total <= 0) continue;
     const key = result.student_id + ':' + result.test_scope;
     const best = bestByTopic.get(key);
-    if (!best || result.points * best.total > best.points * result.total) bestByTopic.set(key, result);
+    const lead = best ? result.points * best.total - best.points * result.total : 1;
+    if (lead > 0 || (lead === 0 && best && isVoid(best) && !isVoid(result))) bestByTopic.set(key, result);
   }
   return chronological.filter(result => {
     if ((result.test_scope ?? 0) > 0) return bestByTopic.get(result.student_id + ':' + result.test_scope) === result;
@@ -114,12 +119,15 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
     if (row.test_scope === selectedTopicNumber) return [{ ...row, items }];
     if (!detailed || (row.test_scope ?? 0) > 0) return [];
     const selected = items.filter(item => item.topic === selectedTopicNumber);
-    return selected.length ? [{ ...row, items: selected, total: selected.length, points: selected.filter(item => item.correct).length }] : [];
+    const actual = selected.filter(item => item.correct).length;
+    return selected.length ? [{ ...row, items: selected, total: selected.length, points: isVoid(row) ? 0 : actual, actual }] : [];
   });
   const filtered = student ? comparison.filter(row => row.student_id === student) : comparison;
+  // Rasmiy hisoblanmagan urinish ro‘yxat va reytingda 0 bo‘lib turadi, lekin bilim statistikasiga (mavzu, savol, o‘rtacha) kirmaydi.
+  const official = filtered.filter(row => !isVoid(row));
   const kindLabels: Record<string, string> = { topic: tr('Mavzulashtirilgan testlar'), general: tr('Umumiy testlar'), semester: tr('Semestr testlari') };
   const kindRows = Object.entries(kindLabels).filter(([key]) => !kind || key === kind).map(([key, label]) => {
-    const rows = filtered.filter(result => kindOf(result.test_scope) === key);
+    const rows = official.filter(result => kindOf(result.test_scope) === key);
     const total = rows.reduce((sum, row) => sum + row.total, 0);
     const points = rows.reduce((sum, row) => sum + row.points, 0);
     return { key, label, attempts: rows.length, students: new Set(rows.map(row => row.student_id)).size, total, percent: total ? Math.round(100 * points / total) : 0 };
@@ -127,7 +135,7 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
   /** Har bir mavzu bo‘yicha: mavzulashtirilgan va umumiy/semestr testlaridagi javoblar. */
   const perTopic = topics.filter(topic => !topicFilter || topic.globalOrder === Number(topicFilter)).map(topic => {
     let sTotal = 0, sCorrect = 0, gTotal = 0, gCorrect = 0;
-    for (const row of filtered) {
+    for (const row of official) {
       if (row.test_scope === topic.globalOrder) {
         sTotal += row.total;
         sCorrect += row.points;
@@ -137,7 +145,7 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
     }
     return { topic, sTotal, sCorrect, gTotal, gCorrect };
   });
-  const visibleItems = filtered.flatMap(result => result.items);
+  const visibleItems = official.flatMap(result => result.items);
   const questionGroups = new Map<string, typeof visibleItems>();
   visibleItems.forEach(item => {
     const key = item.bank + ':' + item.number + ':' + item.question;
@@ -155,16 +163,16 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
   const groups = new Map((results ?? []).map(row => [groupKey(row.group_id), row.group_name ?? tr('Guruhsiz')]));
   activity.data?.groups.forEach(entry => groups.set(String(entry.id), entry.name));
   if (activity.data?.students.some(row => row.group_id == null)) groups.set('ungrouped', tr('Guruhsiz'));
-  const trend = filtered.filter(row => row.total > 0).slice(0, 12).reverse();
+  const trend = official.filter(row => row.total > 0).slice(0, 12).reverse();
   const students = new Map((results ?? []).filter(row => !group || groupKey(row.group_id) === group).map(row => [row.student_id, row.student]));
   const gameStudents = (activity.data?.students ?? []).filter(row => (!group || groupKey(row.group_id) === group) && (!student || row.id === student));
   activity.data?.students.filter(row => !group || groupKey(row.group_id) === group)
     .forEach(row => students.set(row.id, row.name));
   const testGroups = new Map<string, { label: string; total: number; points: number }>();
   const totalsByStudent = new Map<string, {
-    id: string; name: string; group: string; attempts: number; total: number; points: number;
+    id: string; name: string; group: string; attempts: number; total: number; points: number; actual: number;
   }>();
-  for (const attempt of filtered) {
+  for (const attempt of official) {
     const key = String(attempt.group_id ?? '');
     const category = testGroups.get(key) ?? { label: attempt.group_name ?? tr('Guruh biriktirilmagan'), total: 0, points: 0 };
     category.total += attempt.total;
@@ -175,11 +183,12 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
     if (attempt.total <= 0) continue;
     const learner = totalsByStudent.get(attempt.student_id) ?? {
       id: attempt.student_id, name: attempt.student || tr('Ism kiritilmagan'),
-      group: attempt.group_name ?? tr('Guruhsiz'), attempts: 0, total: 0, points: 0,
+      group: attempt.group_name ?? tr('Guruhsiz'), attempts: 0, total: 0, points: 0, actual: 0,
     };
     learner.attempts++;
     learner.total += attempt.total;
     learner.points += attempt.points;
+    learner.actual += attempt.actual ?? attempt.points;
     totalsByStudent.set(learner.id, learner);
   }
   const ranking = [...totalsByStudent.values()].sort((a, b) =>
@@ -190,7 +199,7 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
     const old = mapStats.get(topic) ?? { total: 0, correct: 0 };
     mapStats.set(topic, { total: old.total + total, correct: old.correct + correct });
   };
-  for (const row of filtered) {
+  for (const row of official) {
     if (row.test_scope && row.test_scope > 0) {
       addStat(row.test_scope, row.total, row.points);
     } else {
@@ -203,8 +212,8 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
     id: part.id, title: part.title, topics: topics.filter(topic => topic.partId === part.id),
   }));
   const gapCount = [...mapStats.values()].filter(stat => stat.total > 0 && 100 * stat.correct / stat.total < 60).length;
-  const sumTotal = filtered.reduce((sum, row) => sum + row.total, 0);
-  const sumPoints = filtered.reduce((sum, row) => sum + row.points, 0);
+  const sumTotal = official.reduce((sum, row) => sum + row.total, 0);
+  const sumPoints = official.reduce((sum, row) => sum + row.points, 0);
   const overall = sumTotal > 0 ? Math.round(100 * sumPoints / sumTotal) : 0;
   const trendPoints = trend.map(result => ({
     label: new Date(result.taken_at).toLocaleString(intlLocale(), { timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short' }),
@@ -279,7 +288,7 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
       </Card>
       {showTests && results && <>
         <div className="mt-5"><KpiTiles tiles={[
-          { label: tr('Test urinishlari'), value: filtered.length, hint: admin ? tr('{0} ta talaba qatnashgan', new Set(filtered.map(row => row.student_id)).size) : tr('topshirilgan testlar'), tone: 'primary', icon: <ListChecks size={20} /> },
+          { label: tr('Test urinishlari'), value: official.length, hint: admin ? tr('{0} ta talaba qatnashgan', new Set(official.map(row => row.student_id)).size) : tr('topshirilgan testlar'), tone: 'primary', icon: <ListChecks size={20} /> },
           { label: tr('O‘rtacha natija'), value: sumTotal ? overall : null, suffix: sumTotal ? '%' : undefined, hint: sumTotal ? tr('{0} ta savol asosida', sumTotal) : tr('Natija mavjud emas'), tone: !sumTotal ? 'info' : overall >= 80 ? 'success' : overall >= 60 ? 'warning' : 'danger', icon: <Gauge size={20} /> },
           { label: tr('Natijasi bor mavzular'), value: mapStats.size, suffix: ' / ' + topics.length, hint: tr('qolganlarida ma’lumot hali yo‘q'), tone: 'info', icon: <Activity size={20} /> },
           { label: tr('Bo‘shliq kuzatilgan mavzu'), value: gapCount, hint: tr('60% dan past natija'), tone: gapCount ? 'danger' : 'success', icon: <ShieldAlert size={20} /> },
@@ -308,13 +317,13 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
               </button></td>
               <td data-label={tr('Guruh')}>{row.group}</td>
               <td data-label={tr('Testlar')}>{row.attempts}</td>
-              <td data-label={tr('To‘g‘ri javoblar')}>{row.points} / {row.total}</td>
+              <td data-label={tr('To‘g‘ri javoblar')}>{row.points} / {row.total}{row.actual > row.points && ' (' + row.actual + ')'}</td>
               <td data-label={tr('Natija')}><strong>{(100 * row.points / row.total).toFixed(2).replace('.', ',')}%</strong></td>
             </tr>)}</tbody>
           </table></div> : <p>{tr('Bu tanlov bo‘yicha reyting uchun test natijasi yo‘q.')}</p>}
         </Card>}
         {admin && <Card title={tr('Testlar · guruhlar bo‘yicha')} className="mt-5">
-          <div className="admin-summary"><strong>{tr('{0} ta test urinish', filtered.length)}</strong><strong>{tr('{0} ta qatnashgan talaba', new Set(filtered.map(row => row.student_id)).size)}</strong></div>
+          <div className="admin-summary"><strong>{tr('{0} ta test urinish', official.length)}</strong><strong>{tr('{0} ta qatnashgan talaba', new Set(official.map(row => row.student_id)).size)}</strong></div>
           {testGroups.size ? bars([...testGroups.values()].filter(row => row.total > 0)
             .map(row => ({ ...row, percent: Math.round(100 * row.points / row.total), wrong: row.total - row.points }))) : <p>{tr('Bu tanlov uchun test natijasi yo‘q.')}</p>}
         </Card>}
@@ -352,7 +361,9 @@ export function CabinetResultsPage({ admin = false }: { admin?: boolean }) {
               <div key={result.attempt_id} className="card card--pad">
                 <strong>{admin ? result.student + ' · ' : ''}{mode}</strong>
                 <div>{selectedTopic && <span>{tr('{0}-mavzu kesimi ·', selectedTopic.globalOrder)}{' '}</span>}
-                  {result.total ? result.points + ' / ' + result.total + ' · ' + Math.round(100 * result.points / result.total) + '%' : '—'}</div>
+                  {!result.total ? '—' : isVoid(result) ? '0 / ' + result.total + ' (' + (result.actual ?? 0) + ')'
+                    : result.points + ' / ' + result.total + ' · ' + Math.round(100 * result.points / result.total) + '%'}</div>
+                {isVoid(result) && <div className="small muted">{tr('Saytdan {0} marta chiqilgan, natija rasmiy hisoblanmagan', result.away ?? 0)}</div>}
                 <small>{new Date(result.taken_at).toLocaleString(intlLocale(), { timeZone: 'Asia/Tashkent' })}</small>
                 <details className="mt-3">
                   <summary>{tr('Savolma-savol tafsilot')}</summary>

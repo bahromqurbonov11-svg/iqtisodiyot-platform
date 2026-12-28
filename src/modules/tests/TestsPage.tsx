@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clock, ListChecks, TimerOff } from 'lucide-react';
+import { Clock, ListChecks, TimerOff, TriangleAlert } from 'lucide-react';
 import { Button, Card, PageHeader } from '@/components/ui';
 import { catalogService } from '@/services/catalog.service';
 import { useAuth } from '@/services/auth/AuthContext';
@@ -25,7 +25,8 @@ export function TestsPage({ initialTopic }: { initialTopic?: number }) {
   return <TestSession key={user?.id ?? 'guest'} initialTopic={initialTopic} />;
 }
 
-type Draft = { attempt: Attempt; index: number; deadline: number; answers: number[]; topic?: string; count?: string };
+/** away — server tasdiqlagan chiqishlar soni; notice — talaba hali “Tanishdim” demagan chiqish raqami. */
+type Draft = { attempt: Attempt; index: number; deadline: number; answers: number[]; topic?: string; count?: string; away?: number; notice?: number };
 
 function TestSession({ initialTopic }: { initialTopic?: number }) {
   useI18n();
@@ -37,15 +38,18 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     try {
       const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as Draft | null;
       const hiddenAt = Number(sessionStorage.getItem(storageKey + ':hidden'));
-      if (hiddenAt && Date.now() - hiddenAt >= AWAY_LIMIT_MS) {
-        sessionStorage.removeItem(storageKey);
-        sessionStorage.removeItem(storageKey + ':hidden');
-        return;
-      }
       if (saved?.attempt?.questions.length &&
           (saved.attempt.deadline ? saved.answers.length === saved.index : saved.answers.length === saved.attempt.questions.length) &&
           Number.isInteger(saved.index) && saved.index >= 0 && saved.index <= saved.attempt.questions.length &&
-          Number.isFinite(saved.deadline)) return saved;
+          Number.isFinite(saved.deadline)) {
+        // Sahifa yopilib qayta ochilgan bo‘lsa ham chiqish hisoblanadi, test esa o‘sha joyidan davom etadi.
+        if (!saved.notice && saved.index < saved.attempt.questions.length && hiddenAt && Date.now() - hiddenAt >= AWAY_LIMIT_MS) {
+          saved.notice = (saved.away ?? 0) + 1;
+          sessionStorage.setItem(storageKey, JSON.stringify(saved));
+        }
+        sessionStorage.removeItem(storageKey + ':hidden');
+        return saved;
+      }
     } catch { /* The test can still run without browser storage. */ }
   });
   const [topic, setTopic] = useState(draft?.topic ?? initialTopic?.toString() ?? '');
@@ -57,7 +61,10 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
   const serverDeadline = useRef<number | undefined>(undefined);
   const clockRevision = useRef(0);
   const generation = useRef(0);
-  const [restart, setRestart] = useState(false);
+  const [away, setAway] = useState(draft?.away ?? 0);
+  const [notice, setNotice] = useState(draft?.notice ?? 0);
+  const absence = useRef({ away, notice });
+  absence.current = { away, notice };
   const [deadline, setDeadline] = useState(draft?.deadline ?? 0);
   const [seconds, setSeconds] = useState(() => draft ? Math.max(0, Math.ceil((draft.deadline - Date.now()) / 1000)) : 90);
   const [count, setCount] = useState(draft?.count ?? '20');
@@ -97,7 +104,7 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
   function saveDraft(value?: Draft) {
     if (!storageKey) return;
     try {
-      if (value) sessionStorage.setItem(storageKey, JSON.stringify({ ...value, topic, count }));
+      if (value) sessionStorage.setItem(storageKey, JSON.stringify({ ...value, topic, count, ...absence.current }));
       else {
         sessionStorage.removeItem(storageKey);
         sessionStorage.removeItem(storageKey + ':hidden');
@@ -136,17 +143,12 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     };
   }, [attempt, score]);
 
-  useAwayReset(Boolean(attempt && score === undefined), () => {
-    serverDeadline.current = undefined;
-    generation.current++;
-    window.clearTimeout(pickTimer.current);
-    saveDraft();
-    setAttempt(undefined);
-    setBusy(false);
-    setPicked(null);
-    setFeedback(undefined);
-    setRestart(true);
-    resolving.current = false;
+  // Hamma savolga javob berilgach chiqish natijaga ta’sir qilmaydi, shuning uchun u hisoblanmaydi.
+  useAwayReset(Boolean(attempt && score === undefined && index < attempt.questions.length), () => {
+    if (!attempt || absence.current.notice) return;
+    absence.current = { away, notice: away + 1 };
+    setNotice(away + 1);
+    saveDraft({ attempt, index, deadline, answers });
   }, at => {
     if (!storageKey) return;
     try {
@@ -155,20 +157,25 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     } catch { /* The active tab still enforces the limit. */ }
   });
 
-  useEffect(() => {
-    if (!restart) return;
-    function resume() {
-      if (document.hidden) return;
-      setRestart(false);
-      void startTest(tr('Test sahifasi kamida 3 soniya yashirin qoldi. Yangi urinish boshlandi.'));
+  /** “Tanishdim va davom etish”: chiqish serverga yozilgachgina savol qaytadan ochiladi. */
+  async function resumeTest() {
+    if (!attempt) return;
+    setBusy(true);
+    setMessage('');
+    const { data, error } = await supabase.rpc('econ_test_away', { target_attempt: attempt.id, seen: notice });
+    setBusy(false);
+    if (error || typeof data !== 'number') {
+      setMessage(tr('Davom etib bo‘lmadi. Internetni tekshirib, qayta urining.'));
+      return;
     }
-    document.addEventListener('visibilitychange', resume);
-    resume();
-    return () => document.removeEventListener('visibilitychange', resume);
-  }, [restart]);
+    absence.current = { away: data, notice: 0 };
+    setAway(data);
+    setNotice(0);
+    saveDraft({ attempt, index, deadline, answers });
+  }
 
   useEffect(() => {
-    if (!attempt || index >= attempt.questions.length || !deadline) return;
+    if (!attempt || notice || index >= attempt.questions.length || !deadline) return;
     const tick = () => {
       if (attempt.deadline && serverDeadline.current === undefined) return;
       const millis = attempt.deadline ? serverDeadline.current! - performance.now() : deadline - Date.now();
@@ -181,13 +188,13 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     };
     const timer = window.setInterval(tick, 200);
     return () => window.clearInterval(timer);
-  }, [attempt, index, deadline]);
+  }, [attempt, index, deadline, notice]);
 
   useEffect(() => () => window.clearTimeout(pickTimer.current), []);
 
   /** Javob tanlanganda belgi ko‘rinib turadi, so‘ng savol silliq almashadi. */
   function choose(choice: number) {
-    if (!attempt || resolving.current || document.hidden || (attempt.deadline && serverDeadline.current === undefined)) return;
+    if (!attempt || notice || resolving.current || document.hidden || (attempt.deadline && serverDeadline.current === undefined)) return;
     resolving.current = true;
     if (attempt.deadline) {
       setPicked(choice);
@@ -241,10 +248,10 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     resolving.current = false;
   }
 
-  async function startTest(notice = '') {
+  async function startTest() {
     if (topicLocked) return;
     setBusy(true);
-    setMessage(notice);
+    setMessage('');
     const { data, error } = await supabase.rpc('econ_start_selected_test', {
       question_limit: effectiveCount === 'all' ? null : Number(effectiveCount),
       wanted_topic: topic ? Number(topic) : null,
@@ -268,6 +275,9 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
     resolving.current = false;
     setDeadline(nextDeadline);
     setAnswers(nextAnswers);
+    absence.current = { away: 0, notice: 0 };
+    setAway(0);
+    setNotice(0);
     saveDraft({ attempt: data, index: 0, deadline: nextDeadline, answers: nextAnswers });
     setScore(undefined);
   }
@@ -339,13 +349,25 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
                 <li><ListChecks size={16} aria-hidden /> {selectedCount !== undefined ? tr('{0} ta savol', selectedCount) : tr('Barcha mavjud savollar')}</li>
                 <li><Clock size={16} aria-hidden />{' '}{tr('Har bir savolga 90 soniya')}</li>
                 <li><TimerOff size={16} aria-hidden />{' '}{tr('Vaqt tugasa — javob xato hisoblanadi')}</li>
-                <li>{tr('Sahifa 3 soniya yoki ko‘proq yashirin qolsa, test yakunlanmagan urinish sifatida bekor qilinadi.')}</li>
+                <li>{tr('Test paytida saytdan chiqmang: ikkinchi marta chiqilsa, natija rasmiy hisoblanmaydi')}</li>
               </ul>
               <Button disabled={busy || topicLocked} onClick={() => void startTest()}>{tr('Boshlash')}</Button>
             </div>
           </Card>
         )}
-        {attempt && score === undefined && (
+        {attempt && score === undefined && notice > 0 && (
+          <Card className="test-away">
+            <div role="alertdialog" aria-labelledby="test-away-title" aria-describedby="test-away-text" className="stack">
+              <TriangleAlert size={40} aria-hidden />
+              <h2 id="test-away-title">{notice < VOID_AFTER ? tr('Siz saytdan chiqib, yana qaytib kirdingiz') : tr('Siz saytdan ikkinchi marta chiqib ketdingiz')}</h2>
+              <p id="test-away-text">{notice < VOID_AFTER
+                ? tr('Shunday holat yana takrorlansa, test natijasi bekor qilinadi.')
+                : tr('Testni oxirigacha ishlashingiz mumkin, lekin natija rasmiy hisoblanmaydi: 0 ball yoziladi, haqiqiy natijangiz qavs ichida ko‘rsatiladi.')}</p>
+              <Button autoFocus disabled={busy} onClick={() => void resumeTest()}>{tr('Tanishdim va davom etish')}</Button>
+            </div>
+          </Card>
+        )}
+        {attempt && score === undefined && !notice && (
           <>
             {index < attempt.questions.length ? (
               <Card className="test-question" key={index}>
@@ -375,9 +397,14 @@ function TestSession({ initialTopic }: { initialTopic?: number }) {
         )}
         {attempt && score !== undefined && (
           <Card title={tr('Natija')} className="test-result">
-            <div className="test-score" role="img" aria-label={tr('Natija {0} foiz', Math.round(100 * score / attempt.questions.length))}>
+            {away >= VOID_AFTER ? <>
+              <div className="test-score is-void" role="img" aria-label={tr('Rasmiy natija 0, haqiqiy natija {0} / {1}', score, attempt.questions.length)}>
+                <b>0</b><span>({score} / {attempt.questions.length})</span>
+              </div>
+              <p><strong>{tr('Saytdan ikki marta chiqqaningiz uchun natija rasmiy hisoblanmadi. Qavs ichida haqiqiy natijangiz ko‘rsatilgan.')}</strong></p>
+            </> : <div className="test-score" role="img" aria-label={tr('Natija {0} foiz', Math.round(100 * score / attempt.questions.length))}>
               <b>{Math.round(100 * score / attempt.questions.length)}%</b><span>{score} / {attempt.questions.length}</span>
-            </div>
+            </div>}
             <p>{tr('{0} ta to‘g‘ri · {1} ta xato', score, attempt.questions.length - score)}</p>
             <p>{tr('{0} ta belgilanmagan (xato hisoblandi)', answers.filter(choice => choice === 4).length)}</p>
             <Button onClick={() => setAttempt(undefined)}>{tr('Yangi test')}</Button>
@@ -400,3 +427,4 @@ import { GuestTest } from './GuestTest';
 import { TopicAccessNotice, useTopicAccess } from '@/services/TopicAccess';
 import { tr, useI18n } from '@/i18n';
 import { useTexts } from '@/i18n/remote';
+import { VOID_AFTER } from '@/services/testAttempts';

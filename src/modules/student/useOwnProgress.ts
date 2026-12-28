@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/services/auth/AuthContext';
 import { supabase } from '@/services/supabase';
+import { isVoid } from '@/services/testAttempts';
 import { tr } from '@/i18n';
 
-type Attempt = { points: number; total: number; test_scope: number | null; taken_at: string; items?: { topic: number | null; correct: boolean }[] | null };
+type Attempt = { away?: number; points: number; total: number; test_scope: number | null; taken_at: string; items?: { topic: number | null; correct: boolean }[] | null };
 
 export function useOwnProgress() {
   const { user } = useAuth();
@@ -13,7 +14,7 @@ export function useOwnProgress() {
     if (!id) return;
     let active = true;
     void supabase.rpc('econ_analytics').then(({ data, error }) => {
-      if (active) setResult(error ? { id, error: true } : { id, attempts: data ?? [] });
+      if (active) setResult(error ? { id, error: true } : { id, attempts: ((data ?? []) as Attempt[]).filter(attempt => !isVoid(attempt)) });
     });
     return () => { active = false; };
   }, [id]);
